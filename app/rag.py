@@ -177,11 +177,12 @@ def llm_meta(adapter: LLMAdapter, reply) -> dict:
         model = model_of(reply, adapter)
         provider = getattr(reply, "provider", None) or adapter.provider
         label = "%s via %s" % (model, {"groq": "Groq", "openai": "OpenAI-compatible API"}.get(provider, provider))
-        return {"llm_used": True, "model": model, "llm_provider": provider, "answered_by": label, "llm_fallback_reason": None}
+        return {"llm_used": True, "model": model, "llm_provider": provider, "answered_by": label, "llm_fallback_reason": None,
+                "llm_notice": getattr(adapter, "notice", None)}
     configured = adapter.status().get("configured", False)
     reason = (getattr(adapter, "last_error", None) or "llm_unavailable") if configured else "llm_not_configured"
     return {"llm_used": False, "model": None, "llm_provider": adapter.provider, "answered_by": "template-fallback",
-            "llm_fallback_reason": reason}
+            "llm_fallback_reason": reason, "llm_notice": None}
 
 
 SAMPLE_NOTE = {

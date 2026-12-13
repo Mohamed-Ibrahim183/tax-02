@@ -273,12 +273,12 @@ def test_groq_adapter_request_shape_and_citation_cleanup():
 def test_groq_adapter_failures_fall_back_to_none():
     assert _groq(lambda r: httpx.Response(500, json={"error": "down"})).synthesize(question="q", lang="en", mode="external", contexts=["c"]) is None
     a = _groq(lambda r: httpx.Response(401, json={"error": "bad key"}))
-    assert a.chat(history=[], message="hi", lang="en", mode="external", contexts=["c"]) is None and a.last_error == "HTTP 401"
+    assert a.chat(history=[], message="hi", lang="en", mode="external", contexts=["c"]) is None and "HTTP 401" in a.last_error and "groq" in a.last_error
 
     def boom(request):
         raise httpx.ConnectError("no network")
     a = _groq(boom)
-    assert a.synthesize(question="q", lang="en", mode="external", contexts=["c"]) is None and a.last_error == "ConnectError"
+    assert a.synthesize(question="q", lang="en", mode="external", contexts=["c"]) is None and "ConnectError" in a.last_error
     assert _groq(lambda r: httpx.Response(200, json={"choices": [{"message": {"content": "  "}}]})).synthesize(
         question="q", lang="en", mode="external", contexts=["c"]) is None
     assert _groq(lambda r: httpx.Response(200, text="not json")).synthesize(question="q", lang="en", mode="external", contexts=["c"]) is None

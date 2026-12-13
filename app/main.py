@@ -5,6 +5,7 @@ import asyncio
 import base64
 import io
 import json
+import logging
 import os
 import re
 import time
@@ -19,6 +20,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
+log = logging.getLogger("tax02")
 ROOT = Path(__file__).resolve().parent.parent
 if os.environ.get("TAX_AI_DOTENV", "1") == "1":  # .env settings (GROQ_*, LLM_PROVIDER, tokens); real env vars win
     try:
@@ -236,7 +238,8 @@ def health() -> dict:
             "llm": assistant.adapter.name, "llm_status": assistant.adapter.status(), "auth": auth.status(), "database": "sqlite", "today": date.today().isoformat(),
             "retrieval_backend": info["retrieval_backend"], "embedding_provider": info["embedding_provider"],
             "retrieval": info, "asr_enabled": asr.is_enabled(), "asr": asr.status(), "ocr": ocr.status(),
-            "tts": tts.status(), "voice_call": {"websocket": "/api/voice/ws", "asr_enabled": asr.is_enabled()}}
+            "tts": tts.status(), "voice_call": {"websocket": "/api/voice/ws", "websocket_supported": ws_supported(),
+                                                "http_fallback": "/api/voice/turn", "asr_enabled": asr.is_enabled()}}
 
 
 @app.get("/api/search")
@@ -361,6 +364,13 @@ def tts_speak(body: TTSIn) -> Response:
 
 
 # ---------------------------------------------------------------- real-time voice call (WebSocket)
+def ws_supported() -> bool:
+    """True when the ASGI server has a WebSocket implementation (uvicorn needs 'websockets' or 'wsproto';
+    without one the browser's upgrade request gets a 404 and the call closes at once)."""
+    import importlib.util
+    return any(importlib.util.find_spec(m) is not None for m in ("websockets", "wsproto"))
+
+
 _AUDIO_EXT = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/wav": "wav", "audio/x-wav": "wav",
               "audio/mpeg": "mp3"}
 
@@ -384,8 +394,8 @@ async def voice_ws(ws: WebSocket) -> None:
         async with send_lock:
             await ws.send_text(json.dumps(obj, ensure_ascii=False, default=str))
 
-    await send({"type": "ready", "asr": asr.status(), "tts": tts.status(), "llm": assistant.adapter.status()})
     try:
+        await send({"type": "ready", "asr": asr.status(), "tts": tts.status(), "llm": assistant.adapter.status()})
         while True:
             msg = await ws.receive()
             if msg.get("type") == "websocket.disconnect":
@@ -420,6 +430,50 @@ async def voice_ws(ws: WebSocket) -> None:
                 await send({"type": "pong"})
     except WebSocketDisconnect:
         pass
+    except Exception as exc:  # never drop the socket silently: tell the page which part failed
+        log.exception("voice websocket failed")
+        try:
+            await send({"type": "error", "error": "voice_server_error",
+                        "message": "Voice server error (%s: %s)" % (type(exc).__name__, str(exc)[:200])})
+            await ws.close(code=1011)
+        except Exception:
+            pass
+
+
+@app.post("/api/voice/turn")
+async def voice_turn_http(file: UploadFile = File(...), lang: str = Form("auto"), mode: str = Form("external"),
+                          session_id: str | None = Form(None)) -> dict:
+    """Turn-by-turn voice (no WebSocket needed): audio in -> transcript + cited LLM answer + sentence audio out.
+    The UI switches to this automatically when the WebSocket cannot be opened."""
+    if lang not in ("auto", "ar", "en") or mode not in ("external", "internal"):
+        raise HTTPException(status_code=422, detail="invalid mode or lang")
+    data = await file.read()
+    if len(data) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="Audio larger than 25 MB")
+    if len(data) < 800:
+        return {"no_speech": True}
+    try:
+        result = await run_in_threadpool(asr.transcribe_detailed, data, file.filename or "turn.webm", lang)
+    except asr.ASRNotConfigured as exc:
+        raise HTTPException(status_code=503, detail={"error": "asr_not_configured", "message": str(exc)}) from exc
+    except asr.ASRError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    pii = mask_pii(result["text"])
+    if not pii.text.strip():
+        return {"no_speech": True}
+    resp = await run_in_threadpool(run_chat, pii.text, mode, lang, None, session_id, None, None, "qa", True, None)
+    out_lang = resp.get("lang") or "en"
+    audio, speak = [], []
+    for seq, snt in enumerate(tts.split_sentences(resp.get("answer") or "", final=True)[0][:12]):
+        try:
+            a = await run_in_threadpool(tts.synthesize, snt, out_lang)
+            audio.append({"type": "audio", "seq": seq, "text": snt, "lang": out_lang, "format": a["format"], "engine": a["engine"],
+                          "model": a["model"], "data": base64.b64encode(a["audio"]).decode()})
+        except tts.TTSUnavailable as exc:
+            speak.append({"type": "speak", "seq": seq, "text": tts.speakable(snt), "lang": out_lang, "engine": "browser", "reason": str(exc)})
+    return {"transcript": {"text": pii.text, "language": result.get("language"), "provider": result.get("provider"),
+                           "model": result.get("model"), "pii": pii.as_dict()},
+            "response": resp, "items": sorted(audio + speak, key=lambda x: x["seq"])}
 
 
 async def _voice_turn(send, cfg: dict, *, audio: bytes | None = None, text: str | None = None) -> None:
