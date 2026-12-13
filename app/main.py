@@ -1,17 +1,21 @@
 """FastAPI application: web UI + REST API for the TAX-02 bilingual tax facilitation assistant."""
 from __future__ import annotations
 
+import asyncio
+import base64
 import io
+import json
 import os
 import re
+import time
 import uuid
 from datetime import date
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -23,7 +27,7 @@ if os.environ.get("TAX_AI_DOTENV", "1") == "1":  # .env settings (GROQ_*, LLM_PR
     except ImportError:  # python-dotenv is in requirements.txt; tolerate a bare install
         pass
 
-from . import analytics, asr, auth, crm_handoff_stub, ingest, ocr  # noqa: E402
+from . import analytics, asr, auth, crm_handoff_stub, ingest, ocr, tts  # noqa: E402
 from .llm_adapter import get_adapter  # noqa: E402
 from .models import FacilitationPackage, parse_date  # noqa: E402
 from .official import load_corpus  # noqa: E402
@@ -146,14 +150,21 @@ def _as_list(value: list[str] | str) -> list[str]:
 # ---------------------------------------------------------------- chat core
 def _blank_response(lang: str, mode: str, answer: str) -> dict:
     return {"lang": lang, "mode": mode, "answer": answer, "disclaimer": DISCLAIMER[lang], "disclaimer_i18n": DISCLAIMER,
-            "sample_data_note": "", "llm_used": False, "confidence": 0.0, "topic_id": None, "matched": [], "citations": [],
+            "sample_data_note": "", "llm_used": False, "model": None, "llm_provider": None, "answered_by": "privacy-guard",
+            "llm_fallback_reason": "pii_only_message", "confidence": 0.0, "topic_id": None, "matched": [], "citations": [],
             "evidence": [], "is_expired": False, "is_expiring_soon": False, "expiry_warning": None,
             "expiry_warning_i18n": None, "follow_ups": DEFAULT_FOLLOW_UPS[lang][:3], "escalate": False,
             "escalation_reason": None, "escalation_summary": None, "clarifying_question": None, "structured": None}
 
 
+_HAS_WORD = re.compile(r"\w")
+
+
 def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, session_id: str | None,
-             query_override: str | None = None, extra_pii=None, channel: str = "qa") -> dict:
+             query_override: str | None = None, extra_pii=None, channel: str = "qa", voice: bool = False,
+             on_delta=None) -> dict:
+    """The single chat path (text UI, voice calls, /api/ai-chat alias): PII masking -> RAG retrieval ->
+    Groq LLM answer with citations and the model name (template answer, labelled as fallback, if the LLM fails)."""
     pii = mask_pii(message)
     if extra_pii is not None and extra_pii.detected:
         pii.detected = True
@@ -170,15 +181,17 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
         hist = [{"role": h["role"], "content": mask_pii(h["content"]).text} for h in history]
 
     query = _REDACTED.sub(" ", query_override if query_override is not None else masked).strip()
-    if not tokenize(query):
-        # Nothing but personal identifiers (or nothing at all): remind about privacy, do not escalate.
+    if not _HAS_WORD.search(query):
+        # Nothing but personal identifiers (or punctuation): remind about privacy, do not escalate.
+        # (Greetings and stopword-only messages such as "hi" / "مرحبا" are NOT blocked here any more:
+        # they go to the assistant, which lets the LLM reply.)
         text = ("لم أستلم سؤالًا واضحًا. يرجى كتابة سؤالك عن التيسيرات الضريبية دون إرسال أرقام قومية أو أرقام تسجيل ضريبي."
                 if resolved_lang == "ar" else
                 "I did not receive a clear question. Please ask about tax facilitations without sharing national IDs or tax registration numbers.")
         resp = _blank_response(resolved_lang, mode, text)
     else:
         resp = assistant.answer(query, mode=mode, lang=resolved_lang, history=hist, session_id=session.id,
-                                conversational=channel == "ai_chat")
+                                conversational=True, voice=voice, on_delta=on_delta)
 
     store.new_turn(session.id, "user", masked, resolved_lang)
     store.new_turn(session.id, "assistant", resp["answer"], resolved_lang,
@@ -222,7 +235,8 @@ def health() -> dict:
     return {"status": "ok", "packages": len(pkgs), "official_documents": sum(1 for p in pkgs if p.source == "official"),
             "llm": assistant.adapter.name, "llm_status": assistant.adapter.status(), "auth": auth.status(), "database": "sqlite", "today": date.today().isoformat(),
             "retrieval_backend": info["retrieval_backend"], "embedding_provider": info["embedding_provider"],
-            "retrieval": info, "asr_enabled": asr.is_enabled(), "asr": asr.status(), "ocr": ocr.status()}
+            "retrieval": info, "asr_enabled": asr.is_enabled(), "asr": asr.status(), "ocr": ocr.status(),
+            "tts": tts.status(), "voice_call": {"websocket": "/api/voice/ws", "asr_enabled": asr.is_enabled()}}
 
 
 @app.get("/api/search")
@@ -247,15 +261,12 @@ def chat(req: ChatRequest) -> dict:
 
 @app.post("/api/ai-chat")
 def ai_chat(req: AIChatRequest) -> dict:
-    """Conversational "Chat with AI" mode: multi-turn, the LLM sees the (PII-masked) history and every turn
-    re-runs retrieval over the whole corpus; the reply is written only from those passages and cited.
-    Without an LLM (no key / provider down) it falls back to the deterministic grounded answer."""
+    """Deprecated alias of /api/chat (the separate "Chat with AI" tab was merged into the Assistant tab).
+    Same pipeline: retrieval -> LLM with history -> cited answer naming the model; counted as channel ai_chat."""
     if not req.message.strip():
         raise HTTPException(status_code=422, detail="message must not be empty")
     history = [h.model_dump() for h in req.history] if req.history is not None else None
-    resp = run_chat(req.message, req.mode, req.lang, history, req.session_id, channel="ai_chat")
-    resp["llm_provider"] = assistant.adapter.provider
-    return resp
+    return run_chat(req.message, req.mode, req.lang, history, req.session_id, channel="ai_chat")
 
 
 @app.get("/api/roles")
@@ -331,6 +342,188 @@ async def asr_transcribe(file: UploadFile = File(...), lang: str = Form("auto"))
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     pii = mask_pii(result["text"])
     return {**result, "text": pii.text, "pii": pii.as_dict()}
+
+
+class TTSIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+    lang: Literal["ar", "en"] = "ar"
+
+
+@app.post("/api/tts")
+def tts_speak(body: TTSIn) -> Response:
+    """Speak one sentence (WAV). 503 + {"fallback": "browser"} when no server voice is available."""
+    try:
+        out = tts.synthesize(body.text, body.lang)
+    except tts.TTSUnavailable as exc:
+        raise HTTPException(status_code=503, detail={"error": "tts_unavailable", "message": str(exc),
+                                                     "fallback": "browser speechSynthesis"}) from exc
+    return Response(out["audio"], media_type="audio/wav", headers={"X-TTS-Engine": out["engine"], "X-TTS-Model": out["model"]})
+
+
+# ---------------------------------------------------------------- real-time voice call (WebSocket)
+_AUDIO_EXT = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/wav": "wav", "audio/x-wav": "wav",
+              "audio/mpeg": "mp3"}
+
+
+@app.websocket("/api/voice/ws")
+async def voice_ws(ws: WebSocket) -> None:
+    """Real-time voice conversation.
+
+    client -> {"type":"start","lang":"auto|ar|en","mode":"external|internal","session_id":..,"mime":"audio/webm"}
+              binary audio frames (MediaRecorder chunks of the current utterance, streamed while the user speaks)
+              {"type":"end"}  (end of utterance: VAD silence or push-to-talk release)   |  {"type":"text","text":..}
+    server -> ready, transcribing, transcript, delta (LLM tokens), audio (base64 WAV per sentence, in order) or
+              speak (browser speechSynthesis fallback), answer (the full /api/chat response), turn_end (+timings), error
+    Same pipeline as /api/chat: Groq Whisper -> PII masking -> RAG -> Groq LLM (streamed) -> sentence TTS."""
+    await ws.accept()
+    cfg = {"lang": "auto", "mode": "external", "session_id": None, "mime": "audio/webm"}
+    buf = bytearray()
+    send_lock = asyncio.Lock()
+
+    async def send(obj: dict) -> None:
+        async with send_lock:
+            await ws.send_text(json.dumps(obj, ensure_ascii=False, default=str))
+
+    await send({"type": "ready", "asr": asr.status(), "tts": tts.status(), "llm": assistant.adapter.status()})
+    try:
+        while True:
+            msg = await ws.receive()
+            if msg.get("type") == "websocket.disconnect":
+                break
+            if msg.get("bytes") is not None:
+                buf += msg["bytes"]
+                if len(buf) > MAX_AUDIO_BYTES:
+                    buf.clear()
+                    await send({"type": "error", "message": "Audio larger than 25 MB"})
+                continue
+            try:
+                data = json.loads(msg.get("text") or "{}")
+            except ValueError:
+                await send({"type": "error", "message": "invalid JSON"})
+                continue
+            kind = data.get("type")
+            if kind in ("start", "config"):
+                for k in ("lang", "mode", "session_id", "mime"):
+                    if data.get(k) is not None:
+                        cfg[k] = data[k]
+                cfg["lang"] = cfg["lang"] if cfg["lang"] in ("auto", "ar", "en") else "auto"
+                cfg["mode"] = cfg["mode"] if cfg["mode"] in ("external", "internal") else "external"
+                if kind == "start":
+                    buf.clear()
+            elif kind == "end":
+                audio = bytes(buf)
+                buf.clear()
+                await _voice_turn(send, cfg, audio=audio)
+            elif kind == "text" and str(data.get("text") or "").strip():
+                await _voice_turn(send, cfg, text=str(data["text"])[:4000])
+            elif kind == "ping":
+                await send({"type": "pong"})
+    except WebSocketDisconnect:
+        pass
+
+
+async def _voice_turn(send, cfg: dict, *, audio: bytes | None = None, text: str | None = None) -> None:
+    t0 = time.perf_counter()
+    ms = lambda: int((time.perf_counter() - t0) * 1000)  # noqa: E731
+    timings: dict = {}
+    if audio is not None:
+        if len(audio) < 800:
+            await send({"type": "no_speech"})
+            await send({"type": "turn_end", "timings": {"total_ms": ms()}})
+            return
+        await send({"type": "transcribing"})
+        ext = _AUDIO_EXT.get(str(cfg.get("mime") or "").split(";")[0].strip(), "webm")
+        try:
+            result = await run_in_threadpool(asr.transcribe_detailed, audio, "turn." + ext, cfg["lang"])
+        except asr.ASRNotConfigured as exc:
+            await send({"type": "error", "error": "asr_not_configured", "message": str(exc)})
+            await send({"type": "turn_end", "timings": {"total_ms": ms()}})
+            return
+        except asr.ASRError as exc:
+            await send({"type": "error", "error": "asr_failed", "message": str(exc)})
+            await send({"type": "turn_end", "timings": {"total_ms": ms()}})
+            return
+        timings["asr_ms"] = ms()
+        pii = mask_pii(result["text"])
+        text = pii.text
+        await send({"type": "transcript", "text": text, "language": result.get("language"), "provider": result.get("provider"),
+                    "model": result.get("model"), "pii": pii.as_dict()})
+        if not text.strip():
+            await send({"type": "no_speech"})
+            await send({"type": "turn_end", "timings": {**timings, "total_ms": ms()}})
+            return
+    lang = cfg["lang"] if cfg["lang"] in ("ar", "en") else detect_lang(_REDACTED.sub(" ", text or ""))
+    loop = asyncio.get_running_loop()
+    events: asyncio.Queue = asyncio.Queue()
+    sentences: asyncio.Queue = asyncio.Queue()
+
+    def on_delta(d: str) -> None:
+        loop.call_soon_threadsafe(events.put_nowait, ("delta", d))
+
+    def work() -> dict:
+        return run_chat(text, cfg["mode"], cfg["lang"], None, cfg.get("session_id"), voice=True, on_delta=on_delta)
+
+    fut = loop.run_in_executor(None, work)
+    fut.add_done_callback(lambda f: loop.call_soon_threadsafe(events.put_nowait, ("done", None)))
+
+    async def speaker() -> None:
+        seq = 0
+        while True:
+            item = await sentences.get()
+            if item is None:
+                return
+            sentence, task = item
+            try:
+                out = await task
+                payload = {"type": "audio", "seq": seq, "text": sentence, "lang": lang, "format": out["format"],
+                           "engine": out["engine"], "model": out["model"], "data": base64.b64encode(out["audio"]).decode()}
+            except tts.TTSUnavailable as exc:
+                payload = {"type": "speak", "seq": seq, "text": tts.speakable(sentence), "lang": lang, "engine": "browser",
+                           "reason": str(exc)}
+            if "first_audio_ms" not in timings:
+                timings["first_audio_ms"] = ms()
+            await send(payload)
+            seq += 1
+
+    def queue_sentence(sentence: str) -> None:
+        if tts.speakable(sentence):
+            sentences.put_nowait((sentence, asyncio.ensure_future(run_in_threadpool(tts.synthesize, sentence, lang))))
+
+    spk = asyncio.create_task(speaker())
+    pending, streamed = "", False
+    while True:
+        kind, val = await events.get()
+        if kind == "delta":
+            if not streamed:
+                timings["first_token_ms"] = ms()
+                streamed = True
+            await send({"type": "delta", "text": val})
+            pending += val
+            done, pending = tts.split_sentences(pending)
+            for snt in done:
+                queue_sentence(snt)
+        else:
+            break
+    try:
+        resp = fut.result()
+    except Exception as exc:  # pragma: no cover - run_chat handles LLM failures itself
+        sentences.put_nowait(None)
+        await spk
+        await send({"type": "error", "error": "chat_failed", "message": type(exc).__name__})
+        await send({"type": "turn_end", "timings": {**timings, "total_ms": ms()}})
+        return
+    if streamed:
+        for snt in tts.split_sentences(pending, final=True)[0]:
+            queue_sentence(snt)
+    else:  # template fallback / no streaming: speak the final answer
+        for snt in tts.split_sentences(resp.get("answer") or "", final=True)[0][:12]:
+            queue_sentence(snt)
+    sentences.put_nowait(None)
+    resp["channel"] = "voice"
+    await send({"type": "answer", "response": resp})
+    await spk
+    cfg["session_id"] = resp.get("session_id") or cfg.get("session_id")
+    await send({"type": "turn_end", "timings": {**timings, "total_ms": ms()}})
 
 
 def _pkg_view(p: FacilitationPackage, today: date) -> dict:

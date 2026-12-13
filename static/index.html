@@ -60,7 +60,6 @@
   <div id="devBanner" class="devbanner" hidden data-i18n="dev_banner">⚠ Dev mode — admin and super-admin areas are open because ADMIN_TOKEN / SUPERADMIN_TOKEN are not set.</div>
   <nav class="tabs" id="tabs">
     <button data-tab="chat" class="active" data-roles="customer admin superadmin" data-i18n="tab_chat">Assistant</button>
-    <button data-tab="aichat" data-roles="customer admin superadmin" data-i18n="tab_aichat">Chat with AI</button>
     <button data-tab="admin" data-roles="admin superadmin" data-i18n="tab_admin">Admin Console</button>
     <button data-tab="tickets" data-roles="admin superadmin" data-i18n="tab_tickets">Escalation Tickets <span class="badge" id="ticketBadge">0</span></button>
     <button data-tab="stats" data-roles="superadmin" data-i18n="tab_stats">Statistics</button>
@@ -77,6 +76,21 @@
         </aside>
 
         <section class="chatcol">
+          <div class="chathead">
+            <span class="llmtag" id="llmTag"></span>
+            <button type="button" class="callbtn" id="callBtn" data-i18n="call_start">📞 Start voice call</button>
+            <button type="button" class="ghost" id="newChat" data-i18n="ai_new">New conversation</button>
+          </div>
+          <div id="callPanel" class="callpanel" hidden>
+            <span class="calldot" id="callDot"></span>
+            <b id="callStatus"></b>
+            <span class="hint" id="callStats"></span>
+            <label class="hint"><span data-i18n="call_lang">Speech language</span>
+              <select id="callLang"><option value="ui" data-i18n="call_lang_ui">Interface language</option><option value="auto" data-i18n="call_lang_auto">Auto-detect</option><option value="ar">العربية</option><option value="en">English</option></select></label>
+            <label class="hint"><input type="checkbox" id="pttToggle"> <span data-i18n="call_ptt">Push-to-talk</span></label>
+            <button type="button" class="ghost" id="pttBtn" hidden data-i18n="call_hold">Hold to talk</button>
+            <button type="button" class="callend" id="endCallBtn" data-i18n="call_end">End call</button>
+          </div>
           <div id="piiBanner" class="banner pii" hidden></div>
           <div id="messages" class="messages" aria-live="polite"></div>
           <form id="composer" class="composer" autocomplete="off">
@@ -98,22 +112,6 @@
           <h2 class="mt" data-i18n="embed_title">Embed this assistant</h2>
           <pre class="code" id="embedSnippet"></pre>
         </aside>
-      </div>
-    </section>
-
-    <!-- AI CHAT (multi-turn, retrieval on every turn) -->
-    <section id="tab-aichat" class="tab">
-      <div class="aichat">
-        <section class="chatcol">
-          <div class="aihead"><div><b data-i18n="ai_title">Chat with AI</b><p class="hint" data-i18n="ai_hint">A normal conversation: every message searches all official documents, sample packages and admin uploads; answers cite the sources and say so when the corpus does not cover something.</p></div>
-            <span class="llmtag" id="llmTag"></span><button type="button" class="ghost" id="aiNew" data-i18n="ai_new">New conversation</button></div>
-          <div id="aiMessages" class="messages" aria-live="polite"></div>
-          <form id="aiComposer" class="composer" autocomplete="off">
-            <input type="text" id="aiInput" maxlength="4000" data-i18n-ph="ph_ai" placeholder="Message the AI assistant…">
-            <button type="submit" class="send" id="aiSend" data-i18n="send">Send</button>
-          </form>
-          <p class="disclaimer" id="aiDisclaimer"></p>
-        </section>
       </div>
     </section>
 

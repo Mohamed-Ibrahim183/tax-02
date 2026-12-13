@@ -14,7 +14,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 
 from .embeddings import EmbeddingProvider, cosine_many, get_provider
-from .llm_adapter import LLMAdapter, NullAdapter
+from .llm_adapter import LLMAdapter, NullAdapter, model_of
 from .models import FacilitationPackage
 from .store import Store, bullets
 
@@ -155,6 +155,35 @@ ADMIN_DOC_NOTE = {
     "ar": "المقتطفات مأخوذة من مستند أو رابط أضافه مسؤول النظام (قد يحتوي على أخطاء استخراج/OCR)؛ راجع المصدر الأصلي.",
     "en": "Excerpts come from a document or link added by an administrator (may contain extraction/OCR errors); check the original source.",
 }
+_GREETING_RE = re.compile(
+    r"^\s*(hi+|hey+|hello+|hiya|yo|good\s+(morning|afternoon|evening|night)|how\s+are\s+you\S*|thanks?(\s+you)?|thank\s+you"
+    r"|ok(ay)?|bye|goodbye|who\s+are\s+you|what\s+can\s+you\s+do"
+    r"|مرحب[اًا]*|اهلا|أهلا|أهلًا|اهلًا|هاي|هلا|السلام\s+عليكم\S*|سلام|صباح\s+\S+|مساء\s+\S+|ازيك|إزيك|ازيكم|عامل\s+ايه|شكرا\S*|شكرًا|تمام|مين\s+انت|انت\s+مين)"
+    r"[\s!?.؟،,]*$", re.I)
+SMALLTALK_FALLBACK = {
+    "ar": "أهلًا بك! أنا مساعد التيسيرات والحوافز الضريبية. اسألني مثلًا عن النظام الضريبي المبسط للمشروعات الصغيرة، أو الإعفاء من غرامات التأخير، أو إنهاء النزاعات الضريبية.",
+    "en": "Hello! I'm the tax facilitation assistant. Ask me, for example, about the simplified tax regime for small businesses, late-payment penalty waivers or settling tax disputes.",
+}
+
+
+def is_smalltalk(message: str) -> bool:
+    """Greetings / thanks / "how are you" — answered by the LLM directly (no retrieval, no escalation)."""
+    return bool(_GREETING_RE.match(message or ""))
+
+
+def llm_meta(adapter: LLMAdapter, reply) -> dict:
+    """Which model wrote this answer, for the API (model / answered_by) and the UI label."""
+    if reply:
+        model = model_of(reply, adapter)
+        provider = getattr(reply, "provider", None) or adapter.provider
+        label = "%s via %s" % (model, {"groq": "Groq", "openai": "OpenAI-compatible API"}.get(provider, provider))
+        return {"llm_used": True, "model": model, "llm_provider": provider, "answered_by": label, "llm_fallback_reason": None}
+    configured = adapter.status().get("configured", False)
+    reason = (getattr(adapter, "last_error", None) or "llm_unavailable") if configured else "llm_not_configured"
+    return {"llm_used": False, "model": None, "llm_provider": adapter.provider, "answered_by": "template-fallback",
+            "llm_fallback_reason": reason}
+
+
 SAMPLE_NOTE = {
     "ar": "المحتوى مستند إلى بيانات نموذجية منظمة وليس نصًا قانونيًا رسميًا أو شاملًا.",
     "en": "Content is based on structured starter sample data, not official or exhaustive legal text.",
@@ -346,9 +375,11 @@ class Assistant:
     # ---- main entry ----------------------------------------------------
     def answer(self, message: str, *, mode: str = "external", lang: str = "auto",
                history: list[dict] | None = None, today: date | None = None,
-               session_id: str = "-", conversational: bool = False) -> dict:
-        """Grounded answer. conversational=True (AI chat mode) lets the LLM see the conversation history
-        and write the reply from this turn's fresh retrieval results (adapter.chat instead of synthesize)."""
+               session_id: str = "-", conversational: bool = False, voice: bool = False, on_delta=None) -> dict:
+        """Grounded answer: retrieval first, then the LLM writes the reply from the retrieved passages (cited).
+        conversational=True (the chat UI) lets the LLM see the conversation history (adapter.chat instead of
+        synthesize). on_delta streams the LLM tokens (voice calls). Greetings / small talk go straight to the
+        LLM without retrieval or escalation. Every response says which model wrote it (model / answered_by)."""
         self._ensure_fresh()
         today = today or date.today()
         mode = mode if mode in ("external", "internal") else "external"
@@ -356,10 +387,16 @@ class Assistant:
         lang = lang if lang in ("ar", "en") else detect_lang(message)
 
         wants_human = bool(_HUMAN_RE.search(message))
-        hits, best_cov = self.retrieve(message)
         prev_users = [h.get("content", "") for h in history if h.get("role") == "user"]
         cur = tokenize(message)
-        if conversational and prev_users and 0 < len(cur) <= 6:
+        if not wants_human and (is_smalltalk(message) or (not cur and not prev_users)):
+            return self._smalltalk(message, history, lang, mode, voice, on_delta)
+        if not cur and prev_users:  # "tell me more" / "and then?": only stopwords -> stay on the previous topic
+            message_q = prev_users[-1] + " " + message
+        else:
+            message_q = message
+        hits, best_cov = self.retrieve(message_q)
+        if conversational and prev_users and 0 < len(cur) <= 6 and (hits or all(t in self._df for t in cur)):
             # AI chat mode: a short follow-up ("and the rates?") is retrieved together with the previous user
             # turn, so the conversation keeps its topic; a new topic still ranks through its own words.
             ctx_hits, ctx_cov = self.retrieve(prev_users[-1] + " " + message)
@@ -379,11 +416,14 @@ class Assistant:
         if wants_human or not hits:
             reason = "user_requested_human" if wants_human else ("out_of_scope" if best_cov < MIN_COVERAGE else "low_confidence")
             resp = self._escalation(base, message, history, lang, mode, reason, session_id, wants_human)
+            said = None
             if conversational and not wants_human:
                 # Let the LLM say (in context) that the corpus does not cover this; never invent an answer.
-                said = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=[])
+                said = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=[],
+                                         voice=voice, on_delta=on_delta)
                 if said:
-                    resp["answer"], resp["llm_used"] = said + "\n\n" + ESCALATION_NOTE[lang], True
+                    resp["answer"] = said + "\n\n" + ESCALATION_NOTE[lang]
+            resp.update(llm_meta(self.adapter, said))
             return resp
 
         top = hits[0]
@@ -422,7 +462,8 @@ class Assistant:
         llm_used = False
         contexts = [self._context(h.pkg, message, lang) for h in used]
         if conversational:
-            rewritten = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=contexts)
+            rewritten = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=contexts,
+                                          voice=voice, on_delta=on_delta)
         else:
             rewritten = self.adapter.synthesize(question=message, lang=lang, mode=mode, contexts=contexts)
         if rewritten:
@@ -451,6 +492,21 @@ class Assistant:
             "clarifying_question": None,
             "structured": structured,
         }
+        resp.update(llm_meta(self.adapter, rewritten))
+        return resp
+
+    def _smalltalk(self, message: str, history: list[dict], lang: str, mode: str, voice: bool, on_delta) -> dict:
+        said = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=[],
+                                 smalltalk=True, voice=voice, on_delta=on_delta)
+        resp = {"lang": lang, "mode": mode, "disclaimer": DISCLAIMER[lang], "disclaimer_i18n": DISCLAIMER,
+                "sample_data_note": "", "answer": said or SMALLTALK_FALLBACK[lang], "confidence": 0.0, "topic_id": None,
+                "matched": [], "citations": [], "evidence": [], "is_expired": False, "is_expiring_soon": False,
+                "expiry_warning": None, "expiry_warning_i18n": None, "follow_ups": DEFAULT_FOLLOW_UPS[lang][:3],
+                "escalate": False, "escalation_reason": None, "escalation_summary": None, "clarifying_question": None,
+                "structured": None, "smalltalk": True,
+                "retrieval": {"backend": RETRIEVAL_BACKEND, "embedding_provider": self.embedder.name,
+                              "embedding_dim": self.embedder.dim}}
+        resp.update(llm_meta(self.adapter, said))
         return resp
 
     # ---- builders ------------------------------------------------------
