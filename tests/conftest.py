@@ -7,6 +7,10 @@ from pathlib import Path
 _tmp = tempfile.mkdtemp(prefix="tax02-test-")
 os.environ["TAX_AI_DB"] = str(Path(_tmp) / "test.db")
 os.environ.pop("OPENAI_API_KEY", None)
+os.environ["TAX_AI_DOTENV"] = "0"             # never read the developer's .env (Groq key) in tests
+os.environ["LLM_PROVIDER"] = "none"           # deterministic answers; the Groq adapter is tested with mocked HTTP
+for _var in ("GROQ_API_KEY", "ADMIN_TOKEN", "SUPERADMIN_TOKEN"):
+    os.environ.pop(_var, None)                # dev mode by default; role tests set tokens with monkeypatch
 os.environ.pop("ASR_ENABLED", None)
 os.environ["TAX_AI_LOAD_OFFICIAL"] = "0"      # starter dataset only -> deterministic API tests
 os.environ["EMBEDDING_PROVIDER"] = "hashing"  # offline dense vectors (no model download in CI)
