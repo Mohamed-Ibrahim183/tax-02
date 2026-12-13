@@ -1,8 +1,8 @@
 """Bilingual (Arabic / Egyptian colloquial / English) grounded retrieval + answer engine.
 
 Pipeline: PII-masked query -> normalize (AR/EN, colloquial map, stemming, stopwords)
--> hybrid scoring (BM25 over weighted fields + keyword-phrase bonus + idf-weighted
-coverage confidence) -> strict grounded answer built ONLY from matched entries
+-> hybrid scoring (dense vector cosine similarity over embedded passages [app/embeddings.py]
++ BM25 over weighted fields + keyword-phrase bonus + idf-weighted coverage confidence) -> strict grounded answer built ONLY from matched entries
 (+ optional LLM rephrasing through app/llm_adapter.py) -> citations, expiry check,
 disclaimer, 3 follow-ups, or apology + clarifying question + human escalation.
 """
@@ -13,6 +13,7 @@ import re
 from collections import Counter
 from datetime import date, datetime, timezone
 
+from .embeddings import EmbeddingProvider, cosine_many, get_provider
 from .llm_adapter import LLMAdapter, NullAdapter
 from .models import FacilitationPackage
 from .store import Store, bullets
@@ -146,6 +147,10 @@ DISCLAIMER = {
     "ar": "تنبيه: هذه الإجابة استرشادية فقط ولا تُعد فتوى ضريبية أو رأيًا قانونيًا ملزمًا. للحصول على قرار نهائي يرجى الرجوع إلى النص الرسمي أو التواصل مع مصلحة الضرائب المصرية.",
     "en": "Disclaimer: this answer is advisory only and is not a legally binding tax ruling (fatwa) or legal opinion. For a final decision please refer to the official text or contact the Egyptian Tax Authority.",
 }
+OFFICIAL_NOTE = {
+    "ar": "المقتطفات مأخوذة آليًا من وثيقة رسمية منشورة على بوابة مصلحة الضرائب المصرية (قد تحتوي على أخطاء استخراج/OCR)؛ راجع النص الأصلي.",
+    "en": "Excerpts were extracted automatically from an official document published on the ETA portal (may contain extraction/OCR errors); check the original text.",
+}
 SAMPLE_NOTE = {
     "ar": "المحتوى مستند إلى بيانات نموذجية منظمة وليس نصًا قانونيًا رسميًا أو شاملًا.",
     "en": "Content is based on structured starter sample data, not official or exhaustive legal text.",
@@ -192,22 +197,48 @@ _ELIG_RE = re.compile(r"^(الأهلية|الاهلية|النطاق|المست�
 
 MIN_SCORE = 1.0
 MIN_COVERAGE = 0.2
+OFFICIAL_MIN_COVERAGE = 0.34  # long official documents match stray words more easily -> stricter lexical gate
 K1, B_ = 1.5, 0.75
+DENSE_WEIGHT = 4.0  # hybrid score = BM25 + phrase bonus + DENSE_WEIGHT * best passage cosine
+RETRIEVAL_BACKEND = "hybrid: dense-vector cosine + BM25 + keyword-phrase bonus"
 
 
 class Hit:
-    __slots__ = ("pkg", "score", "coverage")
+    __slots__ = ("pkg", "score", "coverage", "lexical", "dense")
 
-    def __init__(self, pkg: FacilitationPackage, score: float, coverage: float) -> None:
+    def __init__(self, pkg: FacilitationPackage, score: float, coverage: float,
+                 lexical: float = 0.0, dense: float = 0.0) -> None:
         self.pkg, self.score, self.coverage = pkg, score, coverage
+        self.lexical, self.dense = lexical, dense
 
 
 class Assistant:
-    def __init__(self, store: Store, adapter: LLMAdapter | None = None) -> None:
+    def __init__(self, store: Store, adapter: LLMAdapter | None = None,
+                 embedder: EmbeddingProvider | None = None) -> None:
         self.store = store
         self.adapter = adapter or NullAdapter()
+        self.embedder = embedder or get_provider(tokenizer=tokenize)
         self._loaded_version = -1
         self.reload()
+
+    def retrieval_info(self) -> dict:
+        stats = self.store.embedding_stats()
+        return {"retrieval_backend": RETRIEVAL_BACKEND, "embedding_provider": self.embedder.name,
+                "embedding_dim": self.embedder.dim, "dense_weight": DENSE_WEIGHT,
+                "dense_threshold": self.embedder.dense_threshold, "dense_floor": self.embedder.dense_floor,
+                "indexed_vectors": len(self._vec_owner),
+                "embedded_chunks": stats["embedded_chunks"], "total_chunks": stats["chunks"]}
+
+    def _index_vectors(self, chunks) -> None:
+        """Embed every passage that has no vector for the current provider, persist, and build the matrix."""
+        todo = [c for c in chunks if c.embedding is None or c.embedding_model != self.embedder.name]
+        if todo:
+            vecs = self.embedder.embed([c.text for c in todo])
+            for c, v in zip(todo, vecs):
+                c.embedding, c.embedding_model = v, self.embedder.name
+            self.store.set_chunk_embeddings([(c.id, c.embedding) for c in todo], self.embedder.name)
+        self._vec_matrix = [c.embedding for c in chunks if c.embedding]
+        self._vec_owner = [c.package_id for c in chunks if c.embedding]
 
     # ---- index ---------------------------------------------------------
     def reload(self) -> None:
@@ -237,9 +268,12 @@ class Assistant:
         self._n = len(self._docs)
         self._loaded_version = self.store.version
         chunks: dict[tuple[str, str], list[str]] = {}
-        for c in self.store.list_chunks():
-            chunks.setdefault((c.package_id, c.lang), []).append(c.text)
+        all_chunks = self.store.list_chunks()
+        for c in all_chunks:
+            if c.position >= 0:  # position -1 = header passage (vector index only)
+                chunks.setdefault((c.package_id, c.lang), []).append(c.text)
         self._chunks = chunks
+        self._index_vectors(all_chunks)
 
     def _ensure_fresh(self) -> None:
         if self._loaded_version != self.store.version:
@@ -256,6 +290,13 @@ class Assistant:
             return [], 0.0
         qjoined = " " + " ".join(tokenize(query)) + " "
         total_idf = sum(self._idf(t) if t in self._df else math.log(1 + (self._n + 0.5) / 0.5) for t in terms) or 1.0
+        dense_by_pkg: dict[str, float] = {}
+        if self._vec_matrix:
+            sims = cosine_many(self.embedder.embed_one(query), self._vec_matrix)
+            for pid, sim in zip(self._vec_owner, sims):
+                if sim > dense_by_pkg.get(pid, -1.0):
+                    dense_by_pkg[pid] = sim
+        dense_min = self.embedder.dense_threshold
         hits: list[Hit] = []
         for p, tf, phrases in zip(self.packages, self._docs, self._phrases):
             dl = sum(tf.values())
@@ -272,9 +313,15 @@ class Assistant:
             if score > 0:
                 score += min(bonus, 3.0)
             coverage = min(1.0, matched_idf / total_idf)
-            hits.append(Hit(p, score, coverage))
+            dense = max(0.0, dense_by_pkg.get(p.id, 0.0))
+            hits.append(Hit(p, score + DENSE_WEIGHT * dense, coverage, lexical=score, dense=dense))
         hits.sort(key=lambda h: h.score, reverse=True)
-        confident = [h for h in hits if h.score >= MIN_SCORE and h.coverage >= MIN_COVERAGE]
+        # Gate: a lexical match with enough query coverage, OR a strong dense (semantic) match on its own.
+        floor = self.embedder.dense_floor if self._vec_matrix else 0.0
+        confident = [h for h in hits
+                     if (h.lexical >= MIN_SCORE and h.dense >= floor
+                         and h.coverage >= (OFFICIAL_MIN_COVERAGE if h.pkg.source == "official" else MIN_COVERAGE))
+                     or h.dense >= dense_min]
         return confident, (hits[0].coverage if hits else 0.0)
 
     def _evidence(self, pkg: FacilitationPackage, query: str, lang: str, k: int = 2) -> list[str]:
@@ -308,7 +355,9 @@ class Assistant:
                 hits, best_cov = self.retrieve(prev_users[-1] + " " + message)
 
         base = {"lang": lang, "mode": mode, "disclaimer": DISCLAIMER[lang], "disclaimer_i18n": DISCLAIMER,
-                "sample_data_note": SAMPLE_NOTE[lang], "llm_used": False}
+                "sample_data_note": SAMPLE_NOTE[lang], "llm_used": False,
+                "retrieval": {"backend": RETRIEVAL_BACKEND, "embedding_provider": self.embedder.name,
+                              "embedding_dim": self.embedder.dim}}
 
         if wants_human or not hits:
             reason = "user_requested_human" if wants_human else ("out_of_scope" if best_cov < MIN_COVERAGE else "low_confidence")
@@ -316,6 +365,8 @@ class Assistant:
 
         top = hits[0]
         related = [h for h in hits[1:3] if h.score >= 0.6 * top.score]
+        if top.pkg.source == "official":
+            base["sample_data_note"] = OFFICIAL_NOTE[lang]
         used = [top] + related
         expired = [h.pkg for h in used if h.pkg.is_expired(today)]
         soon = [h.pkg for h in used if (not h.pkg.is_expired(today)) and (h.pkg.days_left(today) is not None) and h.pkg.days_left(today) <= 30]
@@ -334,7 +385,10 @@ class Assistant:
                 "en": "Heads-up: " + "; ".join("\"%s\" ends on %s (%d days left)" % (p.title_en, p.expiry_date, p.days_left(today)) for p in soon) + ".",
             }
 
+        self._last_query = message
         evidence = self._evidence(top.pkg, message, lang)
+        if not evidence and top.pkg.source == "official" and lang != "ar":
+            evidence = self._evidence(top.pkg, message, "ar")
         if mode == "internal":
             answer, structured = self._internal_answer(top.pkg, related, lang, today, evidence)
         else:
@@ -356,7 +410,8 @@ class Assistant:
             "llm_used": llm_used,
             "confidence": round(top.coverage, 2),
             "topic_id": top.pkg.id,
-            "matched": [{"id": h.pkg.id, "title_ar": h.pkg.title_ar, "title_en": h.pkg.title_en, "score": round(h.score, 2)} for h in used],
+            "matched": [{"id": h.pkg.id, "title_ar": h.pkg.title_ar, "title_en": h.pkg.title_en, "score": round(h.score, 2),
+                         "bm25": round(h.lexical, 2), "dense": round(h.dense, 3), "source": h.pkg.source} for h in used],
             "citations": [self._citation(h.pkg, lang, today) for h in used],
             "evidence": evidence,
             "is_expired": bool(expired),
@@ -379,10 +434,20 @@ class Assistant:
                 "reference_en": p.source_reference_en, "source_url": p.source_url, "effective_date": p.effective_date,
                 "expiry_date": p.expiry_date, "is_expired": p.is_expired(today)}
 
+    def _points(self, p: FacilitationPackage, lang: str) -> list[str]:
+        """Bullets to show. Official documents are long: show only the passages closest to the query."""
+        if p.source == "official":
+            q = getattr(self, "_last_query", "")
+            pts = self._evidence(p, q, lang, k=3) or self._evidence(p, q, "ar", k=3)
+            if not pts:
+                pts = self._chunks.get((p.id, lang), [])[:2] or self._chunks.get((p.id, "ar"), [])[:2]
+            return [x if len(x) <= 600 else x[:600] + "…" for x in pts]
+        return bullets(p.details(lang))
+
     def _external_answer(self, p: FacilitationPackage, related: list[Hit], lang: str, today: date) -> str:
         L = LABELS[lang]
         lines = [INTRO["external"][lang], "", "**%s**" % p.title(lang), p.summary(lang), ""]
-        lines += ["- " + b for b in bullets(p.details(lang))]
+        lines += ["- " + b for b in self._points(p, lang)]
         lines += ["", "%s: %s — %s: %s" % (L["ref"], p.reference(lang), L["eff"], p.effective_date)]
         if related:
             lines += ["", RELATED[lang]] + ["- " + h.pkg.title(lang) for h in related]
@@ -391,7 +456,7 @@ class Assistant:
     def _internal_answer(self, p: FacilitationPackage, related: list[Hit], lang: str, today: date,
                          evidence: list[str]) -> tuple[str, dict]:
         L = LABELS[lang]
-        pts = bullets(p.details(lang))
+        pts = self._points(p, lang)
         elig = [b for b in pts if _ELIG_RE.match(b)] or pts[:1]
         key = [b for b in pts if b not in elig]
         decree = "%s — %s (%s %s | %s %s)" % (p.title(lang), p.reference(lang), L["eff"], p.effective_date, L["exp"], p.expiry_date or L["none"])

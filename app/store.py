@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS legal_citations (
     source_url TEXT, effective_date TEXT, expiry_date TEXT
 );
 CREATE TABLE IF NOT EXISTS document_chunks (
-    id TEXT PRIMARY KEY, package_id TEXT, lang TEXT, position INTEGER, text TEXT
+    id TEXT PRIMARY KEY, package_id TEXT, lang TEXT, position INTEGER, text TEXT,
+    embedding TEXT, embedding_model TEXT
 );
 CREATE TABLE IF NOT EXISTS chat_sessions (id TEXT PRIMARY KEY, created_at TEXT, lang TEXT, mode TEXT);
 CREATE TABLE IF NOT EXISTS chat_turns (
@@ -72,6 +73,10 @@ class Store:
         self._db.row_factory = sqlite3.Row
         with self._lock:
             self._db.executescript(_SCHEMA)
+            cols = {r[1] for r in self._db.execute("PRAGMA table_info(document_chunks)").fetchall()}
+            for col in ("embedding", "embedding_model"):  # migrate databases created by v1.0
+                if col not in cols:
+                    self._db.execute("ALTER TABLE document_chunks ADD COLUMN %s TEXT" % col)
             self._db.commit()
         self.version = 0  # bumped on every knowledge change so the RAG index can reload
 
@@ -98,6 +103,10 @@ class Store:
             marks = ",".join("?" for _ in d)
             self._db.execute("INSERT OR REPLACE INTO facilitation_packages (%s) VALUES (%s)" % (cols, marks), list(d.values()))
             self._db.execute("DELETE FROM legal_citations WHERE package_id=?", (pkg.id,))
+            # keep already-computed vectors for unchanged passages (no re-embedding on every restart)
+            prev = {(r["lang"], r["text"]): (r["embedding"], r["embedding_model"]) for r in self._db.execute(
+                "SELECT lang, text, embedding, embedding_model FROM document_chunks WHERE package_id=? AND embedding IS NOT NULL",
+                (pkg.id,)).fetchall()}
             self._db.execute("DELETE FROM document_chunks WHERE package_id=?", (pkg.id,))
             cit = LegalCitation(_uid("cit"), pkg.id, pkg.source_reference_ar, pkg.source_reference_en,
                                 pkg.source_url, pkg.effective_date, pkg.expiry_date)
@@ -105,10 +114,16 @@ class Store:
                              (cit.id, cit.package_id, cit.reference_ar, cit.reference_en,
                               cit.source_url, cit.effective_date, cit.expiry_date))
             for lang in ("ar", "en"):
-                for i, text in enumerate(bullets(pkg.details(lang))):
+                header = " ".join(x for x in (pkg.title(lang), pkg.summary(lang),
+                                              " ".join(pkg.keywords_ar if lang == "ar" else pkg.keywords_en)) if x)
+                passages = [(-1, header)] + list(enumerate(bullets(pkg.details(lang))))
+                for i, text in passages:
+                    if not text.strip():
+                        continue
                     ch = DocumentChunk(_uid("chk"), pkg.id, lang, i, text)
-                    self._db.execute("INSERT INTO document_chunks VALUES (?,?,?,?,?)",
-                                     (ch.id, ch.package_id, ch.lang, ch.position, ch.text))
+                    vec, model = prev.get((lang, text), (None, None))
+                    self._db.execute("INSERT INTO document_chunks VALUES (?,?,?,?,?,?,?)",
+                                     (ch.id, ch.package_id, ch.lang, ch.position, ch.text, vec, model))
             self._db.commit()
             self.version += 1
 
@@ -142,7 +157,27 @@ class Store:
     def list_chunks(self) -> list[DocumentChunk]:
         with self._lock:
             rows = self._db.execute("SELECT * FROM document_chunks ORDER BY package_id, lang, position").fetchall()
-        return [DocumentChunk(**dict(r)) for r in rows]
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["embedding"] = json.loads(d["embedding"]) if d.get("embedding") else None
+            out.append(DocumentChunk(**d))
+        return out
+
+    def set_chunk_embeddings(self, items: list[tuple[str, list[float]]], model: str) -> None:
+        """Persist dense vectors for chunks (does not bump the knowledge version)."""
+        with self._lock:
+            self._db.executemany("UPDATE document_chunks SET embedding=?, embedding_model=? WHERE id=?",
+                                 [(json.dumps([round(x, 6) for x in vec]), model, cid) for cid, vec in items])
+            self._db.commit()
+
+    def embedding_stats(self) -> dict:
+        with self._lock:
+            total = self._db.execute("SELECT COUNT(*) FROM document_chunks").fetchone()[0]
+            done = self._db.execute("SELECT COUNT(*) FROM document_chunks WHERE embedding IS NOT NULL").fetchone()[0]
+            models = [r[0] for r in self._db.execute(
+                "SELECT DISTINCT embedding_model FROM document_chunks WHERE embedding_model IS NOT NULL").fetchall()]
+        return {"chunks": total, "embedded_chunks": done, "models": models}
 
     def list_citations(self) -> list[LegalCitation]:
         with self._lock:

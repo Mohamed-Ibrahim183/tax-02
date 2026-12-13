@@ -81,3 +81,4 @@ body.embed .topbar .sub,body.embed .tabs,body.embed .side{display:none}
 body.embed .layout{grid-template-columns:1fr}body.embed main{padding:.4rem}body.embed .topbar{padding:.5rem .8rem}
 @media (max-width:1100px){.layout{grid-template-columns:1fr}.side{order:2}.chatcol{order:1}.messages{max-height:60vh}.grid2{grid-template-columns:1fr}}
 @media (max-width:560px){.row2{grid-template-columns:1fr}.msg{max-width:100%}main{padding:.6rem}.topbar{padding:.6rem}}
+.sysinfo{list-style:none;padding:0}.sysinfo li{margin:.15rem 0;word-break:break-word}

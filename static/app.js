@@ -23,7 +23,12 @@
       kpi_total: "Total queries", kpi_esc: "Escalations", kpi_rate: "Escalation rate", kpi_exp: "Expired-deadline hits", kpi_open: "Open tickets",
       split_lang: "Arabic vs English", split_mode: "External vs Internal", ar: "Arabic", en: "English", external: "External", internal: "Internal",
       added: "Added ✓ — searchable now.", delete: "Delete", custom: "custom", builtin: "built-in", no_tickets: "No escalations yet.", handed: "Handed off",
-      sample_note: "Sample data"
+      sample_note: "Sample data", see_official: "see official text", official: "official",
+      sys_title: "AI pipeline status", sys_retrieval: "Retrieval", sys_embed: "Embeddings", sys_asr: "Speech-to-text (Whisper)",
+      sys_ocr: "OCR (scanned PDF / image)", sys_docs: "Official ETA documents indexed", off: "not configured",
+      recording: "Recording… tap 🎤 again to stop and transcribe.", transcribing: "Transcribing with Whisper…",
+      asr_fallback: "Server Whisper unavailable — using the browser's speech recognition.", asr_failed: "Could not transcribe the audio",
+      mic_denied: "Microphone permission denied.", ocr_used: "Text extracted with OCR"
     },
     ar: {
       app_title: "مساعد التيسيرات الضريبية الذكي", app_sub: "هاكاثون إيمباكت ITIDA 2026 · المسار TAX-02 · بيانات نموذجية للتجربة",
@@ -46,7 +51,12 @@
       kpi_total: "إجمالي الأسئلة", kpi_esc: "التحويلات", kpi_rate: "نسبة التحويل", kpi_exp: "أسئلة عن مهل منتهية", kpi_open: "تذاكر مفتوحة",
       split_lang: "عربي مقابل إنجليزي", split_mode: "خارجي مقابل داخلي", ar: "عربي", en: "إنجليزي", external: "خارجي", internal: "داخلي",
       added: "تمت الإضافة ✓ — متاحة للبحث الآن.", delete: "حذف", custom: "مضاف", builtin: "أساسي", no_tickets: "لا توجد تحويلات بعد.", handed: "تم التسليم",
-      sample_note: "بيانات نموذجية"
+      sample_note: "بيانات نموذجية", see_official: "راجع النص الرسمي", official: "رسمي",
+      sys_title: "حالة مكونات الذكاء الاصطناعي", sys_retrieval: "الاسترجاع", sys_embed: "التضمينات المتجهية", sys_asr: "تحويل الصوت إلى نص (Whisper)",
+      sys_ocr: "التعرف الضوئي (PDF ممسوح / صور)", sys_docs: "وثائق رسمية مفهرسة من مصلحة الضرائب", off: "غير مفعّل",
+      recording: "جارٍ التسجيل… اضغط 🎤 مرة أخرى للإيقاف والتحويل إلى نص.", transcribing: "جارٍ تحويل الصوت إلى نص عبر Whisper…",
+      asr_fallback: "خدمة Whisper على الخادم غير متاحة — سيتم استخدام التعرف الصوتي في المتصفح.", asr_failed: "تعذر تحويل الصوت إلى نص",
+      mic_denied: "تم رفض إذن الميكروفون.", ocr_used: "تم استخراج النص بالتعرف الضوئي (OCR)"
     }
   };
   var PRESETS = {
@@ -57,7 +67,7 @@
          "ازاي أتعفى من غرامات التأخير؟", "هل يمكنني تعديل الإقرار الضريبي دون غرامات؟", "إزاي أعمل مقاصة للرصيد الدائن؟",
          "سجلت نشاطي غير الرسمي حديثًا، ما المزايا المتاحة؟", "هل نافذة التسوية المبكرة ما زالت متاحة؟", "ما الخدمات التي تقدمها خدمات المستثمرين؟"]
   };
-  var state = { ui: "en", mode: "external", session: null, file: null, busy: false, lastDisclaimer: null, tickets: [] };
+  var state = { ui: "ar", mode: "external", session: null, file: null, busy: false, lastDisclaimer: null, tickets: [], health: null };
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var t = function (k) { return (I18N[state.ui] && I18N[state.ui][k]) || I18N.en[k] || k; };
@@ -114,13 +124,13 @@
   function showTab(name) {
     $$("#tabs button").forEach(function (b) { b.classList.toggle("active", b.dataset.tab === name); });
     $$(".tab").forEach(function (s) { s.classList.toggle("active", s.id === "tab-" + name); });
-    if (name === "admin") { loadAnalytics(); loadKb(); }
+    if (name === "admin") { loadAnalytics(); loadKb(); loadHealth(); }
     if (name === "tickets") loadTickets();
   }
 
   /* ---------- chat ---------- */
   function scrollDown() { var m = $("#messages"); m.scrollTop = m.scrollHeight; }
-  function userBubble(text) { var m = el("div", "msg user", text); $("#messages").appendChild(m); scrollDown(); }
+  function userBubble(text) { var m = el("div", "msg user", text); $("#messages").appendChild(m); scrollDown(); return m; }
   function ask(text) { $("#input").value = text; submit(); }
   function submit(ev) {
     if (ev) ev.preventDefault();
@@ -128,7 +138,7 @@
     var text = $("#input").value.trim();
     if (!text && !state.file) return;
     state.busy = true; $("#sendBtn").disabled = true;
-    userBubble((text || "") + (state.file ? (text ? "  " : "") + "📎 " + state.file.name : ""));
+    var bubble = userBubble((text || "") + (state.file ? (text ? "  " : "") + "📎 " + state.file.name : ""));
     $("#input").value = "";
     var wait = el("div", "msg bot"); wait.innerHTML = '<span class="typing">' + esc(t("thinking")) + "</span>"; $("#messages").appendChild(wait); scrollDown();
     var req;
@@ -138,7 +148,11 @@
       req = api("/api/chat/upload", { method: "POST", body: fd });
     } else req = post("/api/chat", { message: text, mode: state.mode, lang: "auto", session_id: state.session });
     state.file = null; $("#fileChip").hidden = true; $("#fileInput").value = "";
-    req.then(function (r) { wait.remove(); renderBot(r); }).catch(function (e) { wait.remove(); var m = el("div", "msg bot", t("error") + " (" + e.message + ")"); $("#messages").appendChild(m); })
+    req.then(function (r) {
+      wait.remove();
+      if (r.pii && r.pii.detected && r.masked_message) bubble.textContent = r.masked_message;  // never keep raw IDs on screen
+      renderBot(r);
+    }).catch(function (e) { wait.remove(); var m = el("div", "msg bot", t("error") + " (" + e.message + ")"); $("#messages").appendChild(m); })
       .then(function () { state.busy = false; $("#sendBtn").disabled = false; loadTickets(true); });
   }
   function renderBot(r) {
@@ -151,7 +165,7 @@
       msg.appendChild(el("div", "hint", t("sources")));
       var pills = el("div", "pills");
       r.citations.forEach(function (c) {
-        var a = el("a", "pill" + (c.is_expired ? " expired" : ""), "📄 " + shortRef(c.reference) + " · " + t("effective") + " " + c.effective_date + (c.expiry_date ? " · " + t("expires") + " " + c.expiry_date : "") + (c.is_expired ? " · " + t("expired") : ""));
+        var a = el("a", "pill" + (c.is_expired ? " expired" : ""), "📄 " + shortRef(c.reference) + " · " + t("effective") + " " + (c.effective_date || t("see_official")) + (c.expiry_date ? " · " + t("expires") + " " + c.expiry_date : "") + (c.is_expired ? " · " + t("expired") : ""));
         a.href = c.source_url; a.target = "_blank"; a.rel = "noopener"; a.title = c.title; pills.appendChild(a);
       });
       msg.appendChild(pills);
@@ -163,6 +177,7 @@
       r.follow_ups.slice(0, 3).forEach(function (q) { var c = el("button", "chip", q); c.type = "button"; c.onclick = function () { ask(q); }; chips.appendChild(c); });
       msg.appendChild(chips);
     }
+    if (r.attachment && r.attachment.extraction === "ocr") msg.appendChild(el("div", "hint", "🔍 " + t("ocr_used") + " — " + r.attachment.filename));
     $("#messages").appendChild(msg); scrollDown();
     if (r.disclaimer) $("#disclaimer").textContent = r.disclaimer + "  ·  " + (r.sample_data_note || "");
     var pb = $("#piiBanner");
@@ -193,19 +208,67 @@
     c.appendChild(act); return c;
   }
 
-  /* ---------- voice (Web Speech API) ---------- */
-  var recog = null;
+  /* ---------- voice: MediaRecorder -> POST /api/asr (server Whisper), Web Speech API fallback ---------- */
+  var recog = null, recorder = null, chunks = [];
+  function asrReady() { return !!(state.health && state.health.asr && state.health.asr.enabled); }
   function mic() {
+    if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+    if (recog) { recog.stop(); return; }
+    if (asrReady() && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { record(); return; }
+    if (state.health && !asrReady()) toast(t("asr_fallback"));
+    webSpeech();
+  }
+  function record() {
+    var btn = $("#micBtn");
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      chunks = [];
+      var mime = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].filter(function (m) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m); })[0];
+      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      recorder.onstop = function () {
+        btn.classList.remove("rec"); stream.getTracks().forEach(function (tr) { tr.stop(); });
+        var type = recorder.mimeType || "audio/webm"; recorder = null;
+        var ext = type.indexOf("ogg") >= 0 ? "ogg" : (type.indexOf("mp4") >= 0 ? "m4a" : "webm");
+        sendAudio(new Blob(chunks, { type: type }), "recording." + ext);
+      };
+      recorder.start(); btn.classList.add("rec"); toast(t("recording"));
+    }).catch(function () { toast(t("mic_denied")); webSpeech(); });
+  }
+  function sendAudio(blob, name) {
+    var fd = new FormData(); fd.append("file", blob, name); fd.append("lang", state.ui);
+    toast(t("transcribing")); $("#micBtn").disabled = true;
+    api("/api/asr", { method: "POST", body: fd }).then(function (r) {
+      $("#input").value = r.text || ""; $("#input").focus();
+      if (r.pii && r.pii.detected) { var pb = $("#piiBanner"); pb.textContent = "🔒 " + (state.ui === "ar" ? r.pii.reminder_ar : r.pii.reminder_en); pb.hidden = false; }
+    }).catch(function (e) {
+      var d = e.data && e.data.detail; toast(t("asr_failed") + ": " + (d && d.message ? d.message : e.message));
+      if (e.data && d && d.error === "asr_not_configured") webSpeech();
+    }).then(function () { $("#micBtn").disabled = false; });
+  }
+  function webSpeech() {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { toast(t("mic_unsupported")); return; }
     var btn = $("#micBtn");
-    if (recog) { recog.stop(); return; }
     recog = new SR(); recog.lang = state.ui === "ar" ? "ar-EG" : "en-US"; recog.interimResults = true; recog.continuous = false;
     recog.onstart = function () { btn.classList.add("rec"); toast(t("listening")); };
     recog.onresult = function (e) { var s = ""; for (var i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; $("#input").value = s; };
     recog.onerror = function () { toast(t("mic_unsupported")); };
     recog.onend = function () { btn.classList.remove("rec"); recog = null; if ($("#input").value.trim()) $("#input").focus(); };
     try { recog.start(); } catch (e) { recog = null; toast(t("mic_unsupported")); }
+  }
+  function loadHealth() {
+    return api("/api/health").then(function (h) { state.health = h; renderSys(); return h; }).catch(function () {});
+  }
+  function renderSys() {
+    var h = state.health, box = $("#sysInfo"); if (!h || !box) return; box.innerHTML = "";
+    var r = h.retrieval || {};
+    [[t("sys_retrieval"), h.retrieval_backend],
+     [t("sys_embed"), h.embedding_provider + (r.embedding_dim ? " · dim " + r.embedding_dim : "") + " · " + (r.embedded_chunks || 0) + "/" + (r.total_chunks || 0)],
+     [t("sys_asr"), h.asr && h.asr.enabled ? h.asr.provider + (h.asr.model ? " (" + h.asr.model + ")" : "") : t("off")],
+     [t("sys_ocr"), h.ocr && h.ocr.available ? "tesseract " + h.ocr.ocr_lang : t("off")],
+     [t("sys_docs"), String(h.official_documents || 0)]].forEach(function (x) {
+      var li = el("li"); li.appendChild(el("b", null, x[0] + ": ")); li.appendChild(el("span", null, x[1])); box.appendChild(li);
+    });
   }
 
   /* ---------- deadlines widget ---------- */
@@ -247,7 +310,7 @@
       var tb = $("#kbTable tbody"); tb.innerHTML = "";
       k.entries.forEach(function (e) {
         var tr = el("tr"); tr.appendChild(el("td", null, e.id)); tr.appendChild(el("td", null, state.ui === "ar" ? e.title_ar : e.title_en));
-        tr.appendChild(el("td", null, e.category + " · " + (e.source === "custom" ? t("custom") : t("builtin")))); tr.appendChild(el("td", null, e.effective_date));
+        tr.appendChild(el("td", null, e.category + " · " + (e.source === "custom" ? t("custom") : (e.source === "official" ? t("official") : t("builtin"))))); tr.appendChild(el("td", null, e.effective_date || "—"));
         tr.appendChild(el("td", null, (e.expiry_date || "—") + (e.is_expired ? " ⚠" : "")));
         var td = el("td");
         if (e.source === "custom") { var d = el("button", "ghost", t("delete")); d.onclick = function () { api("/api/knowledge/" + e.id, { method: "DELETE" }).then(loadKb); }; td.appendChild(d); }
@@ -293,11 +356,12 @@
     $$("#langSeg button").forEach(function (b) { b.onclick = function () { state.ui = b.dataset.ui; $("#messages").innerHTML = ""; applyUi(); }; });
     $$("#tabs button").forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
     $("#micBtn").onclick = mic;
+    $("#audioInput").onchange = function (e) { var f = e.target.files[0]; if (f) sendAudio(f, f.name); e.target.value = ""; };
     $("#fileInput").onchange = function (e) { var f = e.target.files[0]; if (f) { state.file = f; var c = $("#fileChip"); c.textContent = "📎 " + t("file_attached") + ": " + f.name; c.hidden = false; } };
     $("#refreshAnalytics").onclick = loadAnalytics;
     $("#kbForm").addEventListener("submit", submitKb);
     $("#embedSnippet").textContent = '<script src="' + location.origin + '/embed.js" defer></' + 'script>';
-    var nav = (navigator.language || "en").toLowerCase(); state.ui = nav.indexOf("ar") === 0 ? "ar" : "en";
-    applyUi(); loadTickets(true);
+    var qs = /[?&]lang=(ar|en)/.exec(location.search); state.ui = qs ? qs[1] : "ar";  // Arabic-first UI
+    applyUi(); loadTickets(true); loadHealth();
   });
 })();

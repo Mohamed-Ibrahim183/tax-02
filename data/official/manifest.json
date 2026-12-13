@@ -1,0 +1,185 @@
+{
+  "portal": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+  "documents": [
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2025-02/the_tax_incentives_and_facilitation_guide.v1.pdf",
+      "file": "the_tax_incentives_and_facilitation_guide.v1.pdf",
+      "title_ar": "الحزمة الأولي من التسهيلات الضريبية",
+      "id": "eta-the-tax-incentives-and-facilitation-guide-v1",
+      "title_en": "First Package of Tax Facilitations — Tax Incentives and Facilitations Guide (v1)",
+      "title_en_is_translation": true,
+      "doc_type": "guide",
+      "portal_upload_month": "2025-02",
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.148.of_.2026.pdf",
+      "file": "law.no_.148.of_.2026.pdf",
+      "title_ar": "القانون الصادر برقم 148 لسنة 2026 تعديل بعض أحكام قانون رقم 147 لسنة 1984 بفرض رسم تنمية الموارد المالية للدولة",
+      "id": "eta-law-no-148-of-2026",
+      "title_en": "Law No. 148 of 2026 amending Law No. 147 of 1984 imposing the State Financial Resources Development Fee",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "portal_upload_month": "2026-08",
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.of_.2026.pdf",
+      "file": "law.no_.149.of_.2026.pdf",
+      "title_ar": "القانون الصادر برقم 149 لسنة 2026 تعديل بعض أحكام قانون الضريبة على القيمة المضافة الصادر بالقانون رقم 67 لسنة 2016",
+      "id": "eta-law-no-149-of-2026",
+      "title_en": "Law No. 149 of 2026 amending the Value Added Tax Law issued by Law No. 67 of 2016",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "portal_upload_month": "2026-08",
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.150.of_.2026.pdf",
+      "file": "law.no_.150.of_.2026.pdf",
+      "title_ar": "القانون الصادر برقم 150 لسنة 2026 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2026",
+      "id": "eta-law-no-150-of-2026",
+      "title_en": "Law No. 150 of 2026 amending certain provisions of the Unified Tax Procedures Law (Law No. 206)",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "portal_upload_month": "2026-08",
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf",
+      "file": "law.no_.151.of_.2026.pdf",
+      "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+      "id": "eta-law-no-151-of-2026",
+      "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "portal_upload_month": "2026-08",
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf",
+      "file": "law.no_.152.of_.2026.pdf",
+      "title_ar": "القانون الصادر برقم 152 لسنة 2026 بتجديد العمل بالقانون رقم 79 لسنة 2016 في شأن إنهاء المنازعات الضريبية",
+      "id": "eta-law-no-152-of-2026",
+      "title_en": "Law No. 152 of 2026 renewing Law No. 79 of 2016 on ending tax disputes",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "portal_upload_month": "2026-08",
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.153.of_.2026.pdf",
+      "file": "law.no_.153.of_.2026.pdf",
+      "title_ar": "القانون الصادر برقم 153 لسنة 2026 بتعديل بعض أحكام قانون ضريبة الدمغة الصادر بالقانون رقم 111 لسنة 1980",
+      "id": "eta-law-no-153-of-2026",
+      "title_en": "Law No. 153 of 2026 amending the Stamp Tax Law issued by Law No. 111 of 1980",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "portal_upload_month": "2026-08",
+      "effective_date": null
+    },
+    {
+      "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.5.of_.2025.pdf",
+      "file": "law_no.5.of_.2025.pdf",
+      "title_ar": "القانون الصادر برقم 5 لسنة 2025 في شأن تسوية أوضاع بعض الممولين و المكلفين",
+      "id": "eta-law-no-5-of-2025",
+      "title_en": "Law No. 5 of 2025 on settling the status of certain taxpayers and persons in charge",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "portal_upload_month": "2025-02",
+      "effective_date": null
+    },
+    {
+      "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.6.of_.2025.pdf",
+      "file": "law_no.6.of_.2025.pdf",
+      "title_ar": "القانون الصادر برقم 6 لسنة 2025 بشأن بعض الحوافز و التيسيرات الضريبية للمشروعات التي لا يتجاوز حجم أعمالها السنوي عشرين مليون جنيه",
+      "id": "eta-law-no-6-of-2025",
+      "title_en": "Law No. 6 of 2025 on tax incentives and facilitations for projects with annual turnover not exceeding EGP 20 million",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "portal_upload_month": "2025-02",
+      "effective_date": null
+    },
+    {
+      "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.7.of_.2025.pdf",
+      "file": "law_no.7.of_.2025.pdf",
+      "title_ar": "القانون الصادر برقم 7 لسنة 2025 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2020",
+      "id": "eta-law-no-7-of-2025",
+      "title_en": "Law No. 7 of 2025 amending the Unified Tax Procedures Law issued by Law No. 206 of 2020",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "portal_upload_month": "2025-02",
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2025-05/qarar_no.167_of_2025.pdf",
+      "file": "qarar_no.167_of_2025.pdf",
+      "title_ar": "قرار رقم 167 لسنة 2025 بمد مدة الثلاثة شهور المنصوص عليها في المادتين (2/الفقرة الثانية/1) و(6) من القانون رقم 5 لسنة 2025",
+      "id": "eta-qarar-no-167-of-2025",
+      "title_en": "Decision No. 167 of 2025 extending the three-month period in Articles 2 and 6 of Law No. 5 of 2025",
+      "title_en_is_translation": true,
+      "doc_type": "decision",
+      "portal_upload_month": "2025-05",
+      "title_ar_override": true,
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2025-03/decision.no_.90.of_.2025.pdf",
+      "file": "decision.no_.90.of_.2025.pdf",
+      "title_ar": "القرار رقم 90 لسنة 2025 (ملف ممسوح ضوئيًا)",
+      "id": "eta-decision-no-90-of-2025",
+      "title_en": "Decision No. 90 of 2025 (scanned PDF; title from the file name)",
+      "title_en_is_translation": true,
+      "doc_type": "decision",
+      "portal_upload_month": "2025-03",
+      "title_ar_override": true,
+      "effective_date": null
+    },
+    {
+      "url": "https://www.eta.gov.eg/sites/default/files/2025-05/instructions.no_.17.of_.2025.pdf",
+      "file": "instructions.no_.17.of_.2025.pdf",
+      "title_ar": "تعليمات تنفيذية رقم 17 لسنة 2025",
+      "id": "eta-instructions-no-17-of-2025",
+      "title_en": "Executive Instructions No. 17 of 2025",
+      "title_en_is_translation": true,
+      "doc_type": "instructions",
+      "portal_upload_month": "2025-05",
+      "effective_date": null
+    },
+    {
+      "url": "https://www.eta.gov.eg/sites/default/files/2025-05/instructions.no_.25.of_.2025.pdf",
+      "file": "instructions.no_.25.of_.2025.pdf",
+      "title_ar": "تعليمات تنفيذية رقم 25 لسنة 2025",
+      "id": "eta-instructions-no-25-of-2025",
+      "title_en": "Executive Instructions No. 25 of 2025",
+      "title_en_is_translation": true,
+      "doc_type": "instructions",
+      "portal_upload_month": "2025-05",
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2025-03/nmwdhj_1_tysyrat_tlb_tswyt_nza_0.pdf",
+      "file": "nmwdhj_1_tysyrat_tlb_tswyt_nza_0.pdf",
+      "title_ar": "نموذج 1 تيسيرات (طلب تسوية نزاع)",
+      "id": "eta-nmwdhj-1-tysyrat-tlb-tswyt-nza-0",
+      "title_en": "Facilitations Form 1 — dispute settlement request",
+      "title_en_is_translation": true,
+      "doc_type": "form",
+      "portal_upload_month": "2025-03",
+      "effective_date": null
+    },
+    {
+      "url": "https://eta.gov.eg/sites/default/files/2025-03/nmwdhj_2_tysyrat_tlb_mhasbt_n_tsrf_qary_-arbah_rasmalyt_0.pdf",
+      "file": "nmwdhj_2_tysyrat_tlb_mhasbt_n_tsrf_qary_-arbah_rasmalyt_0.pdf",
+      "title_ar": "نموذج 2 تيسيرات (طلب محاسبة عن تصرف عقاري /ارباح رأسمالية)",
+      "id": "eta-nmwdhj-2-tysyrat-tlb-mhasbt-n-tsrf-qary-arbah-rasmalyt-0",
+      "title_en": "Facilitations Form 2 — request for accounting on a real-estate disposal / capital gains",
+      "title_en_is_translation": true,
+      "doc_type": "form",
+      "portal_upload_month": "2025-03",
+      "effective_date": null
+    }
+  ],
+  "discovered_at": "2026-12-13T15:19:37+00:00",
+  "note": "Exact official URLs and Arabic titles as published on the ETA portal page. English titles are unofficial translations. effective_date is left null on purpose: verify it from the Official Gazette text rather than guessing."
+}

@@ -10,13 +10,15 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import analytics, asr_stub, crm_handoff_stub
+from . import analytics, asr, crm_handoff_stub, ocr
 from .llm_adapter import get_adapter
 from .models import FacilitationPackage, parse_date
+from .official import load_corpus
 from .privacy import mask_pii
 from .rag import DEFAULT_FOLLOW_UPS, DISCLAIMER, Assistant, detect_lang, tokenize
 from .store import Store
@@ -24,12 +26,15 @@ from .store import Store
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = os.environ.get("TAX_AI_DB", str(ROOT / "data" / "tax02.db"))
 SEED_PATH = ROOT / "data" / "tax_packages.json"
+OFFICIAL_CORPUS = Path(os.environ.get("TAX_AI_OFFICIAL_CORPUS", str(ROOT / "data" / "official_corpus.json")))
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+MAX_AUDIO_BYTES = 25 * 1024 * 1024
 _REDACTED = re.compile(r"\[[A-Z_]+_REDACTED\]")
 
 store = Store(DB_PATH)
 store.seed_from_json(SEED_PATH)
-assistant = Assistant(store, get_adapter())
+OFFICIAL_LOADED = load_corpus(store, OFFICIAL_CORPUS) if os.environ.get("TAX_AI_LOAD_OFFICIAL", "1") == "1" else 0
+assistant = Assistant(store, get_adapter())  # embeds every passage (startup indexing) for hybrid retrieval
 
 app = FastAPI(title="TAX-02 Tax Facilitation AI Assistant",
               description="Bilingual (AR/EN) grounded assistant for Egyptian tax facilitation packages — "
@@ -147,6 +152,7 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
         store.new_event(session_id=session.id, lang=resolved_lang, mode=mode, topic_id=resp["topic_id"],
                         question=masked, escalated=resp["escalate"], expired_hit=resp["is_expired"])
     resp["pii"] = pii.as_dict()
+    resp["masked_message"] = masked  # lets the UI replace the user's bubble with the PII-masked text
     resp["session_id"] = session.id
     return resp
 
@@ -157,6 +163,11 @@ def index() -> FileResponse:
     return FileResponse(ROOT / "static" / "index.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(ROOT / "static" / "favicon.svg", media_type="image/svg+xml")
+
+
 @app.get("/embed.js", include_in_schema=False)
 def embed_js() -> FileResponse:
     return FileResponse(ROOT / "static" / "embed.js", media_type="application/javascript")
@@ -164,8 +175,24 @@ def embed_js() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "packages": len(store.list_packages()), "llm": assistant.adapter.name,
-            "asr_enabled": asr_stub.is_enabled(), "database": "sqlite", "today": date.today().isoformat()}
+    pkgs = store.list_packages()
+    info = assistant.retrieval_info()
+    return {"status": "ok", "packages": len(pkgs), "official_documents": sum(1 for p in pkgs if p.source == "official"),
+            "llm": assistant.adapter.name, "database": "sqlite", "today": date.today().isoformat(),
+            "retrieval_backend": info["retrieval_backend"], "embedding_provider": info["embedding_provider"],
+            "retrieval": info, "asr_enabled": asr.is_enabled(), "asr": asr.status(), "ocr": ocr.status()}
+
+
+@app.get("/api/search")
+def search(q: str, k: int = 5) -> dict:
+    """Retrieval debug view for judges: hybrid scores (dense cosine + BM25) per entry. Query is PII-masked."""
+    masked = _REDACTED.sub(" ", mask_pii(q).text)
+    assistant._ensure_fresh()
+    hits, best_cov = assistant.retrieve(masked)
+    return {"query": masked, "retrieval": assistant.retrieval_info(), "best_coverage": round(best_cov, 3),
+            "hits": [{"id": h.pkg.id, "title_ar": h.pkg.title_ar, "title_en": h.pkg.title_en, "source": h.pkg.source,
+                      "score": round(h.score, 3), "bm25": round(h.lexical, 3), "dense": round(h.dense, 3),
+                      "coverage": round(h.coverage, 3)} for h in hits[:max(1, min(k, 20))]]}
 
 
 @app.post("/api/chat")
@@ -176,26 +203,19 @@ def chat(req: ChatRequest) -> dict:
     return run_chat(req.message, req.mode, req.lang, history, req.session_id)
 
 
-def _extract_text(filename: str, data: bytes) -> str:
-    name = filename.lower()
-    if name.endswith(".txt"):
-        for enc in ("utf-8-sig", "utf-16", "cp1256"):
-            try:
-                return data.decode(enc)
-            except (UnicodeDecodeError, UnicodeError):
-                continue
-        return data.decode("utf-8", errors="replace")
-    if name.endswith(".pdf"):
-        try:
-            from pypdf import PdfReader
-        except ImportError as exc:
-            raise HTTPException(status_code=501, detail="PDF support needs 'pip install pypdf'") from exc
-        try:
-            reader = PdfReader(io.BytesIO(data))
-            return "\n".join((page.extract_text() or "") for page in reader.pages)
-        except Exception as exc:
-            raise HTTPException(status_code=422, detail="Could not read the PDF: %s" % exc) from exc
-    raise HTTPException(status_code=415, detail="Only .txt and .pdf files are supported")
+UPLOAD_TYPES = (".txt", ".pdf") + ocr.IMAGE_EXTENSIONS
+
+
+def _extract_text(filename: str, data: bytes) -> tuple[str, str]:
+    """Return (text, method): plain-text | text-layer | ocr (scanned PDFs and images, ara+eng)."""
+    if not (filename or "").lower().endswith(UPLOAD_TYPES):
+        raise HTTPException(status_code=415, detail="Supported files: .txt, .pdf, .png, .jpg, .jpeg, .webp, .tif, .tiff, .bmp")
+    try:
+        return ocr.extract_document(filename, data)
+    except ocr.OCRUnavailable as exc:
+        raise HTTPException(status_code=501, detail="OCR unavailable: %s" % exc) from exc
+    except ocr.ExtractionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/chat/upload")
@@ -206,26 +226,36 @@ async def chat_upload(file: UploadFile = File(...), question: str = Form(""), mo
     data = await file.read()
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="File larger than 5 MB")
-    text = _extract_text(file.filename or "", data).strip()
+    text, method = _extract_text(file.filename or "", data)
+    text = text.strip()
     doc_pii = mask_pii(text)
     doc_text = doc_pii.text
     if not question.strip() and not doc_text:
-        raise HTTPException(status_code=422, detail="No question and no extractable text (scanned PDFs need OCR — not in the MVP)")
+        raise HTTPException(status_code=422, detail="No question and no extractable text was found in the file (OCR found no readable text)")
     q_masked = mask_pii(question).text
     query = q_masked if len(tokenize(_REDACTED.sub(" ", q_masked))) >= 2 else (q_masked + " " + doc_text[:800]).strip()
     shown = (q_masked or "(document)") + " [attached: %s]" % (file.filename or "file")
     resp = run_chat(shown, mode, lang, None, session_id, query_override=query, extra_pii=doc_pii)
     resp["attachment"] = {"filename": file.filename, "chars": len(text), "preview": doc_text[:300],
-                          "pii_in_document": doc_pii.detected}
+                          "pii_in_document": doc_pii.detected, "extraction": method}
     return resp
 
 
 @app.post("/api/asr")
-async def asr(file: UploadFile = File(...), lang: str = Form("ar")) -> dict:
+async def asr_transcribe(file: UploadFile = File(...), lang: str = Form("auto")) -> dict:
+    """Server-side Whisper transcription of a recorded / uploaded audio clip. The transcript is PII-masked."""
+    data = await file.read()
+    if len(data) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="Audio larger than 25 MB")
     try:
-        return {"text": asr_stub.transcribe(await file.read(), file.filename or "audio.webm", lang)}
-    except asr_stub.ASRNotConfigured as exc:
-        raise HTTPException(status_code=501, detail=str(exc)) from exc
+        result = await run_in_threadpool(asr.transcribe_detailed, data, file.filename or "audio.webm", lang)
+    except asr.ASRNotConfigured as exc:
+        raise HTTPException(status_code=503, detail={"error": "asr_not_configured", "message": str(exc),
+                                                     "fallback": "browser Web Speech API"}) from exc
+    except asr.ASRError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    pii = mask_pii(result["text"])
+    return {**result, "text": pii.text, "pii": pii.as_dict()}
 
 
 def _pkg_view(p: FacilitationPackage, today: date) -> dict:

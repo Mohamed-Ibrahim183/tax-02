@@ -1,0 +1,7 @@
+# Optional local ML stack. Not needed for tests/CI (offline hashing embeddings + mocked/skip-able ASR).
+# CPU-only torch keeps the download small:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-ml.txt
+sentence-transformers>=3.0   # multilingual dense embeddings (EMBEDDING_PROVIDER=auto picks it once the model is cached)
+faster-whisper>=1.1          # local / sovereign Whisper ASR for POST /api/asr (ASR_MODEL=tiny|base|small|medium)
+av>=11,<16                   # PyAV audio decoding; faster-whisper 1.2 is not compatible with av 16+

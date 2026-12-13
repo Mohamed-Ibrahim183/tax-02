@@ -5,7 +5,19 @@
 
 **English** · [العربية](#العربية)
 
-> ⚠️ **Data disclaimer.** `data/tax_packages.json` is **structured STARTER SAMPLE data** modelled on the Egyptian Tax Authority facilitation portal ([source](https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt)). It is **not** official or exhaustive legal text; thresholds, percentages and dates are illustrative (one entry is a deliberately fictitious expired deadline for demo). Always verify against the official source. Answers are **advisory only — not a binding tax ruling (فتوى ضريبية)**.
+## What's new in v1.1: all TAX-02 gaps closed
+
+| Gap | Now | Where |
+|---|---|---|
+| Vector retrieval | **Hybrid retrieval**: dense embeddings (multilingual sentence-transformers, OpenAI-compatible API, or an offline hashing embedder) + BM25 + phrase bonus. Every passage is embedded at start-up and on admin hot-add; scores are visible in `GET /api/search` and `/api/health` | `app/embeddings.py`, `app/rag.py` |
+| Server-side Whisper | `POST /api/asr` transcribes .webm/.wav/.mp3/.m4a/.ogg with local **faster-whisper** or the **OpenAI Whisper API**; HTTP 503 with setup steps if neither is configured. The UI records with MediaRecorder (Web Speech fallback) and also accepts audio uploads | `app/asr.py` (re-exported by `app/asr_stub.py`), `static/app.js` |
+| Scanned PDFs & images | Text layer first, then **Tesseract OCR (ara+eng)** via pdftoppm for image-only PDFs; .png/.jpg/.jpeg/.webp/.tiff uploads | `app/ocr.py`, `POST /api/chat/upload` |
+| Browser UI tests | Real headless-Chromium **Playwright** suite (RTL load with zero console errors, language toggle, citations/disclaimer/3 follow-ups, staff mode, PII masking, admin analytics + live hot-add) | `tests/test_ui_playwright.py` |
+| Official ETA data | **16 official PDFs** from the ETA facilitation portal downloaded and extracted (9 text layer, 7 OCR) and indexed as `source="official"` with exact URLs | `data/OFFICIAL_SOURCES.md`, `data/ingest_eta.py`, `data/official_corpus.json` |
+| Stage-1 proposal | Arabic proposal with an English executive summary, covering all 8 ITIDA sections | `docs/STAGE1_PROPOSAL.md` |
+| Pitch deck | 10-slide deck + editable generator | `docs/TAX-02_Pitch_Deck.pptx`, `scripts/generate_pitch_deck.py` |
+
+> ⚠️ **Data disclaimer.** The official corpus (`data/official_corpus.json`) is text extracted automatically from 16 official ETA PDFs (extraction/OCR errors possible; the PDF prevails). `data/tax_packages.json` is **structured STARTER SAMPLE data** modelled on the Egyptian Tax Authority facilitation portal ([source](https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt)). It is **not** official or exhaustive legal text; thresholds, percentages and dates are illustrative (one entry is a deliberately fictitious expired deadline for demo). Always verify against the official source. Answers are **advisory only — not a binding tax ruling (فتوى ضريبية)**.
 
 ---
 
@@ -20,7 +32,7 @@
 | External 24/7 chat for taxpayers & investors | Web UI **External mode** (`static/`), `POST /api/chat` `mode=external` |
 | Internal tool for ETA Investor Services staff | **Internal mode**: decree summary, eligibility bullets, suggested script + copy button (`rag.py`) |
 | Understands Egyptian colloquial Arabic & English, replies in simple MSA / English | Colloquial + verb-form normalization, AR/EN stemming (`rag.py`), `lang=auto` detection |
-| Text, voice, and document (text/scan/PDF) input | Text; **mic button** (Web Speech API); `POST /api/chat/upload` (.txt/.pdf); Whisper adapter stub (`asr_stub.py`, `POST /api/asr`) |
+| Text, voice, and document (text/scan/PDF) input | Text; **mic button** records audio → server **Whisper** (`POST /api/asr`, Web Speech fallback) + audio-file upload; `POST /api/chat/upload` (.txt, PDF, **scanned PDF / images via OCR ara+eng**) |
 | Answers only from sources, cites reference + effective date | Strict grounding: answer built only from matched entries; `citations[]` with reference, URL, effective/expiry dates |
 | Warn on expired deadlines | `is_expired` + bilingual `expiry_warning`, banner in UI, deadlines widget (`/api/deadlines`) |
 | Advisory only, not a ruling | `disclaimer` (AR+EN) in **every** response + UI footer |
@@ -38,7 +50,7 @@ flowchart LR
   U[Taxpayer / Investor / ETA staff] -->|text · voice · .txt/.pdf| UI[Web UI RTL/LTR + embed.js]
   UI --> API[FastAPI app/main.py]
   API --> PII[PII Guard privacy.py]
-  PII --> RAG[Hybrid retrieval rag.py<br/>AR/EN normalization + BM25 + phrase bonus]
+  PII --> RAG[Hybrid retrieval rag.py<br/>dense embeddings + BM25 + phrase bonus]
   RAG --> KB[(SQLite store.py<br/>packages · citations · chunks)]
   RAG --> LLM[LLM adapter stub<br/>optional, offline by default]
   RAG --> ANS[Grounded answer + citations + expiry check + disclaimer + 3 follow-ups]
@@ -54,16 +66,16 @@ flowchart LR
 MVP persists to **SQLite** (stdlib, zero setup, file `data/tax02.db`, git-ignored); `db/schema.sql` is the PostgreSQL + pgvector migration for the full version.
 
 ### 5. Tech stack
-Python 3.10+ · FastAPI · Pydantic · SQLite · `pypdf` · vanilla JS/CSS (no build step) · Web Speech API · optional OpenAI-compatible LLM · Docker. **No API key required.**
+Python 3.10+ · FastAPI · Pydantic · SQLite · NumPy · `pypdf` · Tesseract OCR + poppler · optional sentence-transformers & faster-whisper (`requirements-ml.txt`) · vanilla JS/CSS (no build step) · MediaRecorder + Web Speech API · optional OpenAI-compatible LLM/embeddings/Whisper · Playwright · Docker. **No API key required.**
 
 ### 6. MVP vs full version
 | Area | MVP (this repo) | Full MoF production version |
 |---|---|---|
-| Retrieval | BM25 + phrase bonus + coverage confidence, offline | Hybrid BM25 + multilingual embeddings in **pgvector**, reranker |
+| Retrieval | **Hybrid dense vectors + BM25** (embeddings stored per chunk in SQLite) | Same hybrid in **pgvector** (db/schema.sql) + reranker |
 | LLM | Deterministic templates; optional OpenAI-compatible adapter | Sovereign / in-country LLM with guardrails & eval set |
-| Speech | Browser Web Speech API | Self-hosted **Whisper** ASR (`asr_stub.py`) |
-| Documents | .txt, text-layer PDF | OCR for scans (Arabic), table extraction |
-| Knowledge | Sample data + admin hot-add | Legal-team workflow: versioning, approval, amendments feed from official gazette |
+| Speech | **Server Whisper** (faster-whisper `tiny` by default, or Whisper API) + Web Speech fallback | Larger sovereign Whisper models, telephony/IVR |
+| Documents | .txt, text-layer PDF, **scanned PDF + image OCR** (ara+eng) | Table extraction, handwriting |
+| Knowledge | 16 **official ETA PDFs** + starter sample entries + admin hot-add | Legal-team workflow: versioning, approval, verified effective dates, gazette feed |
 | Handoff | Ticket + copy/download + CRM stub | Real CRM / call-centre integration, SLA, agent console |
 | Auth | None (demo) | SSO, RBAC for admin & staff mode, audit log |
 | Ops | Docker compose | Kubernetes, monitoring, rate limiting, WAF |
@@ -72,30 +84,52 @@ Python 3.10+ · FastAPI · Pydantic · SQLite · `pypdf` · vanilla JS/CSS (no b
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+sudo apt-get install tesseract-ocr tesseract-ocr-ara poppler-utils   # OCR (macOS: brew install tesseract tesseract-lang poppler)
 uvicorn app.main:app --reload                           # open http://127.0.0.1:8000
 pytest                                                  # run the test-suite
 docker compose up --build                               # or: one-command Docker deployment
+
+# optional local ML (multilingual embeddings + local Whisper)
+pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements-ml.txt
+# optional browser tests + deck generator
+pip install -r requirements-dev.txt && python -m playwright install chromium
 ```
-Optional: `OPENAI_API_KEY` (+ `OPENAI_BASE_URL`, `OPENAI_MODEL`) lets an LLM rephrase the grounded answer; without it everything is deterministic and offline. `TAX_AI_DB` changes the SQLite path.
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `EMBEDDING_PROVIDER` | `auto` | `auto` · `openai` · `sentence-transformers` · `hashing` (auto = OpenAI if key, else cached sentence-transformers model, else offline hashing) |
+| `EMBEDDING_MODEL` / `EMBEDDING_BASE_URL` | `paraphrase-multilingual-MiniLM-L12-v2` / OpenAI | embedding model / OpenAI-compatible base URL |
+| `ASR_PROVIDER` | `auto` | `auto` · `faster-whisper` · `openai` · `none` |
+| `ASR_MODEL` | `tiny` | faster-whisper model (`small`/`medium` = better Egyptian Arabic) |
+| `OCR_LANG` | `ara+eng` | Tesseract languages |
+| `TAX_AI_LOAD_OFFICIAL` | `1` | index `data/official_corpus.json` at start-up |
+| `OPENAI_API_KEY` (+ `OPENAI_BASE_URL`, `OPENAI_MODEL`) | (unset) | optional LLM rephrasing / embeddings / Whisper API |
+| `TAX_AI_DB` | `data/tax02.db` | SQLite path |
+
+**Tests.** `pytest` runs API, embeddings/hybrid retrieval, OCR (real Tesseract when installed, mocked fallback test otherwise), ASR (real faster-whisper transcription of `tests/fixtures/sample_en.wav` when installed; OpenAI path mocked) and the Playwright UI suite (skipped if no Chromium). CI needs no paid keys: tests force the offline hashing embedder.
 
 ### 8. Project layout
 ```
-app/            main.py (API) · rag.py (retrieval+answers) · privacy.py · store.py · models.py · analytics.py
-                llm_adapter.py · asr_stub.py · crm_handoff_stub.py
-data/           tax_packages.json  (starter sample knowledge, 8 entries)
+app/            main.py (API) · rag.py (hybrid retrieval+answers) · embeddings.py · asr.py (+asr_stub.py shim) · ocr.py
+                official.py · privacy.py · store.py · models.py · analytics.py · llm_adapter.py · crm_handoff_stub.py
+data/           tax_packages.json (starter sample, 8 entries) · official_corpus.json (16 official ETA PDFs, extracted)
+                official/manifest.json · ingest_eta.py · OFFICIAL_SOURCES.md
+docs/           STAGE1_PROPOSAL.md · TAX-02_Pitch_Deck.pptx
+scripts/        generate_pitch_deck.py
 db/schema.sql   PostgreSQL + pgvector schema (full version)
 static/         index.html · styles.css · app.js · embed.js
-tests/          conftest.py · test_api.py
+tests/          conftest.py · test_api.py · test_features.py · test_ui_playwright.py · fixtures/sample_en.wav
 Dockerfile · docker-compose.yml · requirements.txt · LICENSE (MIT)
 ```
 
 ### 9. API reference
 | Method & path | Purpose |
 |---|---|
-| `GET /api/health` | Status, package count, LLM/ASR mode |
+| `GET /api/health` | Status, packages, official docs, `retrieval_backend`, `embedding_provider`, vector index stats, ASR + OCR status |
+| `GET /api/search?q=` | Retrieval debug: hybrid / dense / BM25 scores per entry (PII-masked query) |
 | `POST /api/chat` | `{message, mode: external\|internal, lang: auto\|ar\|en, history?, session_id?}` → answer, `citations`, `is_expired`/`expiry_warning`, `disclaimer`, `follow_ups[3]`, `escalate`/`escalation_summary`/`ticket`, `structured` (internal), `pii`, `session_id` |
-| `POST /api/chat/upload` | multipart: `file` (.txt/.pdf), `question`, `mode`, `lang`, `session_id` |
-| `POST /api/asr` | Whisper adapter stub (501 until implemented) |
+| `POST /api/chat/upload` | multipart: `file` (.txt, .pdf, scanned .pdf, .png/.jpg/.jpeg/.webp/.tiff), `question`, `mode`, `lang`, `session_id` → `attachment.extraction` = plain-text / text-layer / ocr |
+| `POST /api/asr` | multipart `file` (.webm/.wav/.mp3/.m4a/.ogg), `lang` → `{text (PII-masked), provider, model, duration}`; 503 + setup hint if no ASR backend |
 | `GET /api/knowledge` · `POST /api/knowledge` · `DELETE /api/knowledge/{id}` | List / hot-add / remove (custom entries only) |
 | `GET /api/deadlines` | Active / expiring / expired facilitations |
 | `GET /api/analytics` | Totals, top topics & questions, AR/EN & mode split, escalation rate, expired-deadline hits |
@@ -127,13 +161,21 @@ Interactive docs: `/docs`.
 
 > ⚠️ **تنبيه:** ملف `data/tax_packages.json` يحتوي **بيانات نموذجية منظمة للتجربة فقط** مستوحاة من بوابة التيسيرات بمصلحة الضرائب المصرية، وليست نصًا قانونيًا رسميًا أو شاملًا، والأرقام والمواعيد توضيحية (أحد الإدخالات مهلة منتهية افتراضية لعرض ميزة التنبيه). الإجابات **استرشادية وليست فتوى ضريبية**.
 
+### الجديد في الإصدار 1.1
+- **استرجاع هجين بالمتجهات:** تضمينات متعددة اللغات (sentence-transformers أو واجهة متوافقة مع OpenAI أو بديل حتمي يعمل دون إنترنت) + BM25، مع عرض الدرجات في `/api/search` و`/api/health` (`app/embeddings.py`).
+- **Whisper على الخادم:** `POST /api/asr` عبر faster-whisper محليًا أو Whisper API، وزر ميكروفون يسجل الصوت ويرسله، مع رفع ملفات صوتية (`app/asr.py`).
+- **OCR للملفات الممسوحة والصور:** Tesseract عربي/إنجليزي (`app/ocr.py`).
+- **اختبارات واجهة حقيقية في المتصفح:** Playwright (`tests/test_ui_playwright.py`).
+- **وثائق رسمية:** تم جلب **16 ملف PDF رسميًا** من بوابة مصلحة الضرائب واستخراج نصوصها وفهرستها (`data/OFFICIAL_SOURCES.md`، `data/ingest_eta.py`).
+- **المقترح الفني للمرحلة الأولى:** `docs/STAGE1_PROPOSAL.md` · **العرض التقديمي:** `docs/TAX-02_Pitch_Deck.pptx` (ومولده `scripts/generate_pitch_deck.py`).
+
 ### ٢. مطابقة متطلبات المسار للمزايا
 | المتطلب | في المشروع |
 |---|---|
 | محادثة 24/7 للممولين والمستثمرين | الوضع **الخارجي** في الواجهة و`POST /api/chat` |
 | أداة داخلية لموظفي خدمات المستثمرين | الوضع **الداخلي**: ملخص القرار، بنود الأهلية، نص مقترح مع زر نسخ |
 | فهم العامية المصرية والإنجليزية والرد بفصحى مبسطة | توحيد/تجذيع عربي وإنجليزي وقاموس عامية في `rag.py` |
-| نص وصوت ومستندات | الكتابة، زر الميكروفون (Web Speech API)، رفع `.txt/.pdf`، ومحوّل Whisper تجريبي |
+| نص وصوت ومستندات | الكتابة، تسجيل صوتي يُحوَّل إلى نص عبر **Whisper على الخادم** (مع بديل Web Speech) ورفع ملف صوتي، ورفع `.txt/.pdf` و**ملفات PDF الممسوحة والصور مع OCR عربي/إنجليزي** |
 | الالتزام بالمصادر وذكر المرجع وتاريخ السريان | إجابة مبنية فقط على الإدخالات المطابقة + `citations` |
 | تنبيه انتهاء المهلة | `is_expired` وتنبيه ثنائي اللغة + لوحة المواعيد |
 | إجابة استرشادية فقط | إخلاء مسؤولية عربي/إنجليزي في كل رد |
@@ -151,6 +193,7 @@ Interactive docs: `/docs`.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+sudo apt-get install tesseract-ocr tesseract-ocr-ara poppler-utils   # للتعرف الضوئي OCR
 uvicorn app.main:app --reload      # ثم افتح http://127.0.0.1:8000
 pytest                             # تشغيل الاختبارات
 docker compose up --build          # أو التشغيل بأمر واحد عبر Docker
@@ -158,7 +201,7 @@ docker compose up --build          # أو التشغيل بأمر واحد عب�
 لا حاجة لأي مفتاح API؛ ويمكن اختياريًا ضبط `OPENAI_API_KEY` لإعادة صياغة الإجابة المستندة للمصادر.
 
 ### ٥. خارطة الطريق: النسخة التجريبية مقابل الكاملة
-استرجاع هجين بالتضمينات (pgvector) · نموذج لغوي سيادي · Whisper ذاتي الاستضافة · OCR للمستندات الممسوحة · سير عمل قانوني لاعتماد الإدخالات · ربط حقيقي بنظام CRM ومركز الاتصال · صلاحيات وتدقيق · نشر على Kubernetes.
+نقل الاسترجاع الهجين إلى pgvector · نموذج لغوي سيادي · نماذج Whisper أكبر · إدخال دليل الدعم الفني للمرحلة الثانية · التحقق من تواريخ السريان من الجريدة الرسمية · سير عمل قانوني لاعتماد الإدخالات · ربط حقيقي بنظام CRM ومركز الاتصال · صلاحيات وتدقيق · نشر على Kubernetes.
 
 ### ٦. 🎬 سيناريو العرض أمام لجنة التحكيم (٤ دقائق)
 ١) تقديم المشكلة (٢٠ث) ← ٢) سؤال بالعامية: «عايز اسجل مشروعي الصغير ازاي في النظام المبسط» مع المرجع وتاريخ السريان وأزرار المتابعة ← ٣) التبديل للإنجليزية واستخدام الميكروفون ← ٤) سؤال عن التسوية المبكرة لإظهار **تنبيه انتهاء المهلة** ← ٥) إدخال رقم قومي لإظهار **تنبيه الخصوصية** ← ٦) وضع **مساعد الموظفين**: ملخص القرار ونص مقترح مع زر النسخ ← ٧) سؤال خارج النطاق لإظهار **الاعتذار والتحويل لموظف** وتنزيل الملخص وCRM ← ٨) **لوحة الإدارة**: إضافة قرار جديد فورًا والسؤال عنه + لوحة التحليلات ← ٩) خارطة الطريق.
