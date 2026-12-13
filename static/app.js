@@ -28,7 +28,26 @@
       sys_ocr: "OCR (scanned PDF / image)", sys_docs: "Official ETA documents indexed", off: "not configured",
       recording: "Recording… tap 🎤 again to stop and transcribe.", transcribing: "Transcribing with Whisper…",
       asr_fallback: "Server Whisper unavailable — using the browser's speech recognition.", asr_failed: "Could not transcribe the audio",
-      mic_denied: "Microphone permission denied.", ocr_used: "Text extracted with OCR"
+      mic_denied: "Microphone permission denied.", ocr_used: "Text extracted with OCR",
+      role_title: "Choose how you want to use the assistant", role_sub: "You can switch role at any time from the top bar.",
+      role_customer: "Customer", role_customer_d: "Ask questions and chat with the AI assistant", role_default: "Default",
+      role_admin: "Admin", role_admin_d: "Upload files and links into the knowledge base",
+      role_superadmin: "Super Admin", role_superadmin_d: "Usage statistics and navigation trends",
+      token_label: "Access token", continue: "Continue", token_bad: "Invalid token for this role.", switch_role: "Switch role",
+      dev_note: "Dev mode: ADMIN_TOKEN / SUPERADMIN_TOKEN are not set, so every role is open.",
+      dev_banner: "⚠ Dev mode — admin and super-admin areas are open because ADMIN_TOKEN / SUPERADMIN_TOKEN are not set.",
+      tab_aichat: "Chat with AI", tab_stats: "Statistics", ai_title: "Chat with AI",
+      ai_hint: "A normal conversation: every message searches all official documents, sample packages and admin uploads; answers cite the sources and say so when the corpus does not cover something.",
+      ai_new: "New conversation", ph_ai: "Message the AI assistant…", ai_welcome: "Hi! Let's talk about Egyptian tax facilitations. I search the official documents on every message and cite them; if something isn't covered I'll tell you.",
+      llm_on: "LLM", llm_off: "Deterministic (no LLM)", llm_used: "Written by the LLM from the cited sources", llm_fallback: "LLM unavailable — deterministic grounded answer",
+      ingest_title: "Upload files & links to the knowledge base", ingest_hint: "PDF (text or scanned), images, .txt, .docx or a web page / PDF link. Text is extracted (OCR when needed), split into passages and embedded into the vector index immediately.",
+      up_file: "File", up_title: "Title (optional)", up_btn: "Upload & ingest", url_label: "Link (http/https)", url_btn: "Fetch & ingest",
+      src_title: "Admin-added sources", th_kind: "Type", th_method: "Extraction", th_chars: "Chars", th_chunks: "Passages", th_status: "Status",
+      ingesting: "Extracting and indexing…", ingested: "Indexed ✓", k_upload: "file", k_url: "link", no_sources: "No admin-added sources yet.",
+      stats_title: "Usage statistics", p_day: "Day", p_week: "Week", p_month: "Month", p_year: "Year", st_series: "Questions over time",
+      st_channel: "Customer Q&A vs Chat with AI", st_nav: "Navigation trends (page / tab views)", st_roles: "Role switches",
+      qa: "Q&A", ai_chat: "AI chat", kpi_questions: "Questions", kpi_views: "Page / tab views", none_yet: "No data for this period yet.",
+      forbidden: "Not allowed for your role — switch role and enter a valid token."
     },
     ar: {
       app_title: "مساعد التيسيرات الضريبية الذكي", app_sub: "هاكاثون إيمباكت ITIDA 2026 · المسار TAX-02 · بيانات نموذجية للتجربة",
@@ -56,7 +75,26 @@
       sys_ocr: "التعرف الضوئي (PDF ممسوح / صور)", sys_docs: "وثائق رسمية مفهرسة من مصلحة الضرائب", off: "غير مفعّل",
       recording: "جارٍ التسجيل… اضغط 🎤 مرة أخرى للإيقاف والتحويل إلى نص.", transcribing: "جارٍ تحويل الصوت إلى نص عبر Whisper…",
       asr_fallback: "خدمة Whisper على الخادم غير متاحة — سيتم استخدام التعرف الصوتي في المتصفح.", asr_failed: "تعذر تحويل الصوت إلى نص",
-      mic_denied: "تم رفض إذن الميكروفون.", ocr_used: "تم استخراج النص بالتعرف الضوئي (OCR)"
+      mic_denied: "تم رفض إذن الميكروفون.", ocr_used: "تم استخراج النص بالتعرف الضوئي (OCR)",
+      role_title: "اختر طريقة استخدام المساعد", role_sub: "يمكنك تغيير الدور في أي وقت من الشريط العلوي.",
+      role_customer: "عميل", role_customer_d: "اطرح أسئلتك وتحدث مع المساعد الذكي", role_default: "افتراضي",
+      role_admin: "مسؤول", role_admin_d: "رفع الملفات وإضافة الروابط إلى قاعدة المعرفة",
+      role_superadmin: "مسؤول أعلى", role_superadmin_d: "إحصاءات الاستخدام واتجاهات التصفح",
+      token_label: "رمز الدخول", continue: "متابعة", token_bad: "رمز غير صحيح لهذا الدور.", switch_role: "تغيير الدور",
+      dev_note: "وضع التطوير: لم يتم ضبط ADMIN_TOKEN / SUPERADMIN_TOKEN، لذا كل الأدوار مفتوحة.",
+      dev_banner: "⚠ وضع التطوير — لوحات المسؤول والمسؤول الأعلى مفتوحة لعدم ضبط ADMIN_TOKEN / SUPERADMIN_TOKEN.",
+      tab_aichat: "محادثة مع الذكاء الاصطناعي", tab_stats: "الإحصاءات", ai_title: "محادثة مع الذكاء الاصطناعي",
+      ai_hint: "محادثة طبيعية: كل رسالة تبحث في جميع الوثائق الرسمية والبيانات النموذجية وما رفعه المسؤول؛ الإجابات تذكر المصادر وتوضح إن لم تغطِّ قاعدة المعرفة السؤال.",
+      ai_new: "محادثة جديدة", ph_ai: "اكتب رسالتك للمساعد الذكي…", ai_welcome: "أهلًا! خلينا نتكلم عن التيسيرات الضريبية. أبحث في الوثائق الرسمية مع كل رسالة وأذكر المصدر، وإن لم يكن الموضوع مغطى سأخبرك بذلك.",
+      llm_on: "نموذج لغوي", llm_off: "إجابات ثابتة (بدون نموذج لغوي)", llm_used: "صاغها النموذج اللغوي من المصادر المذكورة", llm_fallback: "النموذج اللغوي غير متاح — إجابة ثابتة من المصادر",
+      ingest_title: "رفع ملفات وروابط إلى قاعدة المعرفة", ingest_hint: "ملفات PDF (نصية أو ممسوحة) أو صور أو ‎.txt‎ أو ‎.docx‎ أو رابط صفحة / ملف PDF. يُستخرج النص (بالتعرف الضوئي عند الحاجة) ويُقسَّم إلى فقرات ويُضاف إلى الفهرس المتجهي فورًا.",
+      up_file: "الملف", up_title: "العنوان (اختياري)", up_btn: "رفع وفهرسة", url_label: "الرابط (http/https)", url_btn: "جلب وفهرسة",
+      src_title: "المصادر المضافة من المسؤول", th_kind: "النوع", th_method: "الاستخراج", th_chars: "الأحرف", th_chunks: "الفقرات", th_status: "الحالة",
+      ingesting: "جارٍ الاستخراج والفهرسة…", ingested: "تمت الفهرسة ✓", k_upload: "ملف", k_url: "رابط", no_sources: "لا توجد مصادر مضافة بعد.",
+      stats_title: "إحصاءات الاستخدام", p_day: "يوم", p_week: "أسبوع", p_month: "شهر", p_year: "سنة", st_series: "الأسئلة عبر الزمن",
+      st_channel: "أسئلة العملاء مقابل المحادثة مع الذكاء الاصطناعي", st_nav: "اتجاهات التصفح (مشاهدات الصفحات والتبويبات)", st_roles: "تغيير الأدوار",
+      qa: "سؤال وجواب", ai_chat: "محادثة ذكية", kpi_questions: "الأسئلة", kpi_views: "مشاهدات الصفحات", none_yet: "لا توجد بيانات لهذه الفترة بعد.",
+      forbidden: "غير مسموح لدورك — غيّر الدور وأدخل رمزًا صحيحًا."
     }
   };
   var PRESETS = {
@@ -67,7 +105,12 @@
          "ازاي أتعفى من غرامات التأخير؟", "هل يمكنني تعديل الإقرار الضريبي دون غرامات؟", "إزاي أعمل مقاصة للرصيد الدائن؟",
          "سجلت نشاطي غير الرسمي حديثًا، ما المزايا المتاحة؟", "هل نافذة التسوية المبكرة ما زالت متاحة؟", "ما الخدمات التي تقدمها خدمات المستثمرين؟"]
   };
-  var state = { ui: "ar", mode: "external", session: null, file: null, busy: false, lastDisclaimer: null, tickets: [], health: null };
+  var state = { ui: "ar", mode: "external", session: null, file: null, busy: false, lastDisclaimer: null, tickets: [], health: null,
+    role: null, token: "", devMode: false, pendingRole: null, aiSession: null, aiHistory: [], aiBusy: false, period: "week", embed: false };
+  var LS_ROLE = "tax02.role", SS_TOKEN = "tax02.token";
+  function store(k, v, session) { try { var s = session ? sessionStorage : localStorage; if (v == null) s.removeItem(k); else s.setItem(k, v); } catch (e) {} }
+  function recall(k, session) { try { return (session ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } }
+  function isAdmin() { return state.role === "admin" || state.role === "superadmin"; }
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var t = function (k) { return (I18N[state.ui] && I18N[state.ui][k]) || I18N.en[k] || k; };
@@ -94,6 +137,8 @@
     function fallback() { var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove(); done(); }
   }
   function api(path, opts) {
+    opts = opts || {}; opts.headers = opts.headers || {};
+    if (state.token) opts.headers["X-Role-Token"] = state.token;  // the server re-checks the role on every protected route
     return fetch(path, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.detail || r.statusText); e.data = j; throw e; } return j; });
     });
@@ -110,7 +155,10 @@
     $("#modeHint").textContent = state.mode === "internal" ? t("hint_internal") : t("hint_external");
     renderPresets(); loadDeadlines(); if (!$("#messages").children.length) welcome();
     if ($("#tab-admin").classList.contains("active")) { loadAnalytics(); loadKb(); }
-    renderTickets();
+    renderTickets(); renderRoleChip(); renderLlmTag();
+    if (!$("#aiMessages").children.length) aiWelcome();
+    $("#aiDisclaimer").textContent = t("disclaimer");
+    if ($("#tab-stats").classList.contains("active")) loadStats();
   }
   function renderPresets() {
     var box = $("#presets"); box.innerHTML = "";
@@ -121,11 +169,66 @@
     state.mode = mode; $$("#modeSeg button").forEach(function (b) { b.classList.toggle("active", b.dataset.mode === mode); });
     $("#modeHint").textContent = mode === "internal" ? t("hint_internal") : t("hint_external");
   }
-  function showTab(name) {
+  function showTab(name, silent) {
     $$("#tabs button").forEach(function (b) { b.classList.toggle("active", b.dataset.tab === name); });
     $$(".tab").forEach(function (s) { s.classList.toggle("active", s.id === "tab-" + name); });
-    if (name === "admin") { loadAnalytics(); loadKb(); loadHealth(); }
+    if (name === "admin") { loadAnalytics(); loadKb(); loadHealth(); loadSources(); }
     if (name === "tickets") loadTickets();
+    if (name === "stats") loadStats();
+    if (name === "aichat") setTimeout(function () { $("#aiInput").focus(); }, 0);
+    if (!silent) track("tab_view", name);
+  }
+
+  /* ---------- roles (customer default · admin · superadmin) ---------- */
+  function track(event, target) {
+    try {
+      fetch("/api/track", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: event, target: target, role: state.role || "customer", session_id: state.session || null }) }).catch(function () {});
+    } catch (e) {}
+  }
+  function openRoleScreen() {
+    var rs = $("#roleScreen"); rs.hidden = false; $("#tokenForm").hidden = true; $("#tokenMsg").textContent = ""; state.pendingRole = null;
+    $$("#roleCards .rolecard").forEach(function (c) { c.classList.toggle("sel", c.dataset.role === (state.role || "customer")); });
+    $$("#roleLangSeg button").forEach(function (b) { b.classList.toggle("active", b.dataset.ui === state.ui); });
+    $("#roleDevNote").hidden = !state.devMode;
+  }
+  function pickRole(role) {
+    $$("#roleCards .rolecard").forEach(function (c) { c.classList.toggle("sel", c.dataset.role === role); });
+    if (role === "customer") { setRole("customer", ""); return; }
+    if (state.devMode) { setRole(role, ""); return; }
+    state.pendingRole = role; $("#tokenForm").hidden = false; $("#tokenMsg").textContent = ""; $("#tokenInput").value = ""; $("#tokenInput").focus();
+  }
+  function submitToken(ev) {
+    ev.preventDefault();
+    var role = state.pendingRole, tok = $("#tokenInput").value.trim(); if (!role) return;
+    fetch("/api/auth/check?role=" + role, { headers: { "X-Role-Token": tok } }).then(function (r) {
+      if (r.ok) setRole(role, tok); else $("#tokenMsg").textContent = "✗ " + t("token_bad");
+    }).catch(function () { $("#tokenMsg").textContent = "✗ " + t("error"); });
+  }
+  function setRole(role, token) {
+    var prev = state.role;
+    state.role = role; state.token = token || "";
+    store(LS_ROLE, role); store(SS_TOKEN, state.token || null, true);
+    $("#roleScreen").hidden = true;
+    applyRole(prev !== role);
+    if (prev !== role) track("role_switch", role);
+  }
+  function applyRole(goHome) {
+    var role = state.role || "customer";
+    $$("#tabs button").forEach(function (b) { var ok = (b.dataset.roles || "").split(" ").indexOf(role) >= 0; b.hidden = !ok; });
+    var active = $("#tabs button.active");
+    if (goHome || !active || active.hidden) showTab(role === "superadmin" ? "stats" : (role === "admin" ? "admin" : "chat"), true);
+    $("#devBanner").hidden = !(state.devMode && role !== "customer");
+    document.body.dataset.role = role;
+    renderRoleChip();
+    if (isAdmin()) loadTickets(true);
+  }
+  function renderRoleChip() { var n = $("#roleName"); if (n) n.textContent = "👤 " + t("role_" + (state.role || "customer")); }
+  function renderLlmTag() {
+    var tag = $("#llmTag"); if (!tag) return; var h = state.health;
+    var st = h && h.llm_status; var on = st && st.configured;
+    tag.textContent = on ? "✨ " + t("llm_on") + ": " + st.provider + " · " + st.model : t("llm_off");
+    tag.classList.toggle("on", !!on);
   }
 
   /* ---------- chat ---------- */
@@ -153,10 +256,32 @@
       if (r.pii && r.pii.detected && r.masked_message) bubble.textContent = r.masked_message;  // never keep raw IDs on screen
       renderBot(r);
     }).catch(function (e) { wait.remove(); var m = el("div", "msg bot", t("error") + " (" + e.message + ")"); $("#messages").appendChild(m); })
-      .then(function () { state.busy = false; $("#sendBtn").disabled = false; loadTickets(true); });
+      .then(function () { state.busy = false; $("#sendBtn").disabled = false; if (isAdmin()) loadTickets(true); });
   }
-  function renderBot(r) {
-    state.session = r.session_id || state.session;
+
+  /* ---------- Chat with AI: multi-turn, POST /api/ai-chat with the conversation history ---------- */
+  function aiWelcome() { var m = el("div", "msg bot"); m.innerHTML = md(t("ai_welcome")); $("#aiMessages").appendChild(m); }
+  function aiNew() { state.aiHistory = []; state.aiSession = null; $("#aiMessages").innerHTML = ""; aiWelcome(); track("chat_mode", "ai_new"); }
+  function submitAi(ev) {
+    if (ev) ev.preventDefault();
+    if (state.aiBusy) return;
+    var text = $("#aiInput").value.trim(); if (!text) return;
+    state.aiBusy = true; $("#aiSend").disabled = true; $("#aiInput").value = "";
+    var box = $("#aiMessages");
+    var bubble = el("div", "msg user", text); box.appendChild(bubble);
+    var wait = el("div", "msg bot"); wait.innerHTML = '<span class="typing">' + esc(t("thinking")) + "</span>"; box.appendChild(wait); box.scrollTop = box.scrollHeight;
+    post("/api/ai-chat", { message: text, lang: "auto", mode: state.mode, history: state.aiHistory.slice(-20), session_id: state.aiSession })
+      .then(function (r) {
+        wait.remove(); state.aiSession = r.session_id || state.aiSession;
+        var shown = r.masked_message || text; if (r.pii && r.pii.detected) bubble.textContent = shown;
+        state.aiHistory.push({ role: "user", content: shown }); state.aiHistory.push({ role: "assistant", content: String(r.answer || "").slice(0, 3000) });
+        renderBot(r, box);
+      }).catch(function (e) { wait.remove(); box.appendChild(el("div", "msg bot", t("error") + " (" + e.message + ")")); })
+      .then(function () { state.aiBusy = false; $("#aiSend").disabled = false; });
+  }
+  function renderBot(r, box) {
+    box = box || $("#messages");
+    if (box.id === "messages") state.session = r.session_id || state.session;
     var msg = el("div", "msg bot");
     if (r.expiry_warning) { var b = el("div", "banner " + (r.is_expired ? "expiry" : "soon")); b.textContent = (r.is_expired ? "⚠ " : "⏳ ") + r.expiry_warning; msg.appendChild(b); }
     var body = el("div"); body.innerHTML = md(stripWarning(r)); msg.appendChild(body);
@@ -164,9 +289,10 @@
     if (r.citations && r.citations.length) {
       msg.appendChild(el("div", "hint", t("sources")));
       var pills = el("div", "pills");
-      r.citations.forEach(function (c) {
-        var a = el("a", "pill" + (c.is_expired ? " expired" : ""), "📄 " + shortRef(c.reference) + " · " + t("effective") + " " + (c.effective_date || t("see_official")) + (c.expiry_date ? " · " + t("expires") + " " + c.expiry_date : "") + (c.is_expired ? " · " + t("expired") : ""));
-        a.href = c.source_url; a.target = "_blank"; a.rel = "noopener"; a.title = c.title; pills.appendChild(a);
+      r.citations.forEach(function (c, i) {
+        var linkable = /^https?:\/\//.test(c.source_url || "");
+        var a = el(linkable ? "a" : "span", "pill" + (c.is_expired ? " expired" : ""), "[" + (i + 1) + "] 📄 " + shortRef(c.reference) + " · " + t("effective") + " " + (c.effective_date || t("see_official")) + (c.expiry_date ? " · " + t("expires") + " " + c.expiry_date : "") + (c.is_expired ? " · " + t("expired") : ""));
+        if (linkable) { a.href = c.source_url; a.target = "_blank"; a.rel = "noopener"; } a.title = c.title; pills.appendChild(a);
       });
       msg.appendChild(pills);
     }
@@ -178,7 +304,10 @@
       msg.appendChild(chips);
     }
     if (r.attachment && r.attachment.extraction === "ocr") msg.appendChild(el("div", "hint", "🔍 " + t("ocr_used") + " — " + r.attachment.filename));
-    $("#messages").appendChild(msg); scrollDown();
+    if (box.id === "aiMessages" && !r.escalate) msg.appendChild(el("div", "hint llmnote", r.llm_used ? "✨ " + t("llm_used") : t("llm_fallback")));
+    else if (r.llm_used) msg.appendChild(el("div", "hint llmnote", "✨ " + t("llm_used")));
+    box.appendChild(msg); box.scrollTop = box.scrollHeight;
+    if (box.id === "aiMessages") return;
     if (r.disclaimer) $("#disclaimer").textContent = r.disclaimer + "  ·  " + (r.sample_data_note || "");
     var pb = $("#piiBanner");
     if (r.pii && r.pii.detected) { pb.textContent = "🔒 " + (r.lang === "ar" ? r.pii.reminder_ar : r.pii.reminder_en); pb.hidden = false; } else pb.hidden = true;
@@ -195,11 +324,18 @@
     return wrap;
   }
   function escCard(r) {
+    if (r.ticket && !isAdmin()) {
+      var c0 = el("div", "esc"); c0.appendChild(el("b", null, "🧑‍💼 " + t("esc_title") + " — " + t("ticket") + " " + r.ticket.id));
+      c0.appendChild(el("pre", null, r.escalation_summary || ""));
+      var a0 = el("div", "actions"); var cp0 = el("button", "ghost", "📋 " + t("copy")); cp0.type = "button"; cp0.onclick = function () { copy(r.escalation_summary); }; a0.appendChild(cp0);
+      var dl0 = el("a", "ghost", "⬇ " + t("download")); dl0.href = "/api/escalations/" + r.ticket.id + "/download"; dl0.style.textDecoration = "none"; a0.appendChild(dl0);
+      c0.appendChild(a0); return c0;
+    }
     var c = el("div", "esc"); c.appendChild(el("b", null, "🧑‍💼 " + t("esc_title") + (r.ticket ? " — " + t("ticket") + " " + r.ticket.id : "")));
     c.appendChild(el("pre", null, r.escalation_summary || ""));
     var act = el("div", "actions");
     var cp = el("button", "ghost", "📋 " + t("copy")); cp.type = "button"; cp.onclick = function () { copy(r.escalation_summary); }; act.appendChild(cp);
-    if (r.ticket) {
+    if (r.ticket && isAdmin()) {
       var dl = el("a", "ghost", "⬇ " + t("download")); dl.href = "/api/escalations/" + r.ticket.id + "/download"; dl.style.textDecoration = "none"; act.appendChild(dl);
       var crm = el("button", "ghost", "🔗 " + t("crm")); crm.type = "button";
       crm.onclick = function () { api("/api/escalations/" + r.ticket.id + "/handoff", { method: "POST" }).then(function (x) { toast(x.crm.crm_reference); crm.disabled = true; loadTickets(true); }); };
@@ -257,7 +393,7 @@
     try { recog.start(); } catch (e) { recog = null; toast(t("mic_unsupported")); }
   }
   function loadHealth() {
-    return api("/api/health").then(function (h) { state.health = h; renderSys(); return h; }).catch(function () {});
+    return api("/api/health").then(function (h) { state.health = h; renderSys(); renderLlmTag(); return h; }).catch(function () {});
   }
   function renderSys() {
     var h = state.health, box = $("#sysInfo"); if (!h || !box) return; box.innerHTML = "";
@@ -266,6 +402,7 @@
      [t("sys_embed"), h.embedding_provider + (r.embedding_dim ? " · dim " + r.embedding_dim : "") + " · " + (r.embedded_chunks || 0) + "/" + (r.total_chunks || 0)],
      [t("sys_asr"), h.asr && h.asr.enabled ? h.asr.provider + (h.asr.model ? " (" + h.asr.model + ")" : "") : t("off")],
      [t("sys_ocr"), h.ocr && h.ocr.available ? "tesseract " + h.ocr.ocr_lang : t("off")],
+     ["LLM", h.llm_status && h.llm_status.configured ? h.llm_status.provider + " · " + h.llm_status.model : t("off")],
      [t("sys_docs"), String(h.official_documents || 0)]].forEach(function (x) {
       var li = el("li"); li.appendChild(el("b", null, x[0] + ": ")); li.appendChild(el("span", null, x[1])); box.appendChild(li);
     });
@@ -327,9 +464,89 @@
       .catch(function (e) { var d = e.data && e.data.detail; $("#kbMsg").textContent = "✗ " + (typeof d === "string" ? d : JSON.stringify(d || e.message)); });
   }
 
+  /* ---------- admin: upload files / links -> OCR -> vector index ---------- */
+  function errText(e) { var d = e.data && e.data.detail; if (e.message === "Unauthorized" || e.message === "Forbidden" || (d && d.error === "forbidden")) return t("forbidden"); return typeof d === "string" ? d : (d && d.message) || e.message; }
+  function ingestDone(msgEl, r) { msgEl.textContent = t("ingested") + " — " + r.chars + " " + t("th_chars") + " · " + r.chunks + " " + t("th_chunks") + (r.ocr_used ? " · OCR" : "") ; loadSources(); loadKb(); }
+  function submitUpload(ev) {
+    ev.preventDefault(); var f = ev.target, file = f.elements.file.files[0]; if (!file) return;
+    var fd = new FormData(); fd.append("file", file); ["title", "effective_date", "expiry_date"].forEach(function (n) { fd.append(n, f.elements[n].value || ""); });
+    var m = $("#upMsg"); m.textContent = t("ingesting"); $("#upBtn").disabled = true;
+    api("/api/admin/upload", { method: "POST", body: fd }).then(function (r) { ingestDone(m, r); f.reset(); })
+      .catch(function (e) { m.textContent = "✗ " + errText(e); }).then(function () { $("#upBtn").disabled = false; });
+  }
+  function submitUrl(ev) {
+    ev.preventDefault(); var f = ev.target, body = {};
+    ["url", "title", "effective_date", "expiry_date"].forEach(function (n) { body[n] = f.elements[n].value || null; }); body.title = body.title || "";
+    var m = $("#urlMsg"); m.textContent = t("ingesting"); $("#urlBtn").disabled = true;
+    post("/api/admin/url", body).then(function (r) { ingestDone(m, r); f.reset(); })
+      .catch(function (e) { m.textContent = "✗ " + errText(e); }).then(function () { $("#urlBtn").disabled = false; });
+  }
+  function loadSources() {
+    if (!isAdmin()) return;
+    api("/api/admin/sources").then(function (r) {
+      var tb = $("#srcTable tbody"); tb.innerHTML = "";
+      if (!r.sources.length) { var tr0 = el("tr"); var td0 = el("td", "hint", t("no_sources")); td0.colSpan = 7; tr0.appendChild(td0); tb.appendChild(tr0); return; }
+      r.sources.forEach(function (s) {
+        var tr = el("tr"); tr.dataset.id = s.package_id;
+        var tdT = el("td"); if (/^https?:/.test(s.source_url || "")) { var a = el("a", null, s.title); a.href = s.source_url; a.target = "_blank"; a.rel = "noopener"; tdT.appendChild(a); } else tdT.textContent = s.title + (s.filename ? " (" + s.filename + ")" : "");
+        tr.appendChild(tdT); tr.appendChild(el("td", null, t(s.kind === "url" ? "k_url" : "k_upload")));
+        tr.appendChild(el("td", null, s.method + (s.ocr_used ? " · OCR" : ""))); tr.appendChild(el("td", null, String(s.chars)));
+        tr.appendChild(el("td", null, String(s.chunks))); tr.appendChild(el("td", null, s.status + " · " + s.indexed_vectors + " vec"));
+        var td = el("td"); var d = el("button", "ghost", t("delete")); d.type = "button";
+        d.onclick = function () { api("/api/admin/sources/" + s.package_id, { method: "DELETE" }).then(function () { loadSources(); loadKb(); }); };
+        td.appendChild(d); tr.appendChild(td); tb.appendChild(tr);
+      });
+    }).catch(function () {});
+  }
+
+  /* ---------- super admin: statistics (inline SVG charts, no dependencies) ---------- */
+  function svgEl(tag, attrs) { var e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function seriesChart(series) {
+    var W = 720, H = 200, P = 28, n = series.length, max = 1;
+    series.forEach(function (s) { max = Math.max(max, s.questions, s.views); });
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": t("st_series"), class: "chart" });
+    var bw = (W - 2 * P) / Math.max(n, 1);
+    [0, 0.5, 1].forEach(function (f) { var y = H - P - f * (H - 2 * P); svg.appendChild(svgEl("line", { x1: P, x2: W - P, y1: y, y2: y, class: "grid" })); var tx = svgEl("text", { x: 2, y: y + 4, class: "axis" }); tx.textContent = Math.round(f * max); svg.appendChild(tx); });
+    var pts = [];
+    series.forEach(function (s, i) {
+      var h = (H - 2 * P) * s.questions / max, x = P + i * bw;
+      var r = svgEl("rect", { x: x + bw * 0.15, y: H - P - h, width: Math.max(bw * 0.7, 1), height: h, class: "bq" }); var ti = svgEl("title", {}); ti.textContent = s.bucket + ": " + s.questions + " / " + s.escalations; r.appendChild(ti); svg.appendChild(r);
+      if (s.escalations) { var he = (H - 2 * P) * s.escalations / max; svg.appendChild(svgEl("rect", { x: x + bw * 0.15, y: H - P - he, width: Math.max(bw * 0.7, 1), height: he, class: "be" })); }
+      pts.push((x + bw / 2) + "," + (H - P - (H - 2 * P) * s.views / max));
+      if (i === 0 || i === n - 1 || (n > 12 && i % Math.ceil(n / 6) === 0)) { var lb = svgEl("text", { x: x + bw / 2, y: H - 8, class: "axis", "text-anchor": "middle" }); lb.textContent = s.bucket.slice(5); svg.appendChild(lb); }
+    });
+    svg.appendChild(svgEl("polyline", { points: pts.join(" "), class: "lv" }));
+    return svg;
+  }
+  function hbars(box, items, label) {
+    box.innerHTML = ""; if (!items.length) { box.appendChild(el("div", "hint", t("none_yet"))); return; }
+    var max = Math.max.apply(null, items.map(function (x) { return x.count; })) || 1;
+    items.forEach(function (x) { var row = el("div", "hbar"); row.appendChild(el("span", "hl", label(x))); var tr = el("span", "ht"); var fill = el("i"); fill.style.width = (100 * x.count / max) + "%"; tr.appendChild(fill); row.appendChild(tr); row.appendChild(el("b", null, String(x.count))); box.appendChild(row); });
+  }
+  function loadStats() {
+    if (state.role !== "superadmin") return;
+    $$("#periodSeg button").forEach(function (b) { b.classList.toggle("active", b.dataset.period === state.period); });
+    api("/api/stats?period=" + state.period).then(function (s) {
+      var k = $("#stKpis"); k.innerHTML = "";
+      var views = s.series.reduce(function (a, x) { return a + x.views; }, 0);
+      [["kpi_questions", s.total_questions], ["kpi_esc", s.escalations], ["kpi_rate", Math.round(s.escalation_rate * 100) + "%"], ["ai_chat", s.channel_split.ai_chat], ["kpi_views", views]].forEach(function (x) {
+        var d = el("div", "kpi"); d.appendChild(el("b", null, String(x[1]))); d.appendChild(el("span", null, t(x[0]))); k.appendChild(d);
+      });
+      var sc = $("#stSeries"); sc.innerHTML = ""; sc.appendChild(seriesChart(s.series));
+      $("#stLang").innerHTML = ""; $("#stLang").appendChild(bar(s.language_split.ar, s.language_split.en, t("ar"), t("en")));
+      $("#stChannel").innerHTML = ""; $("#stChannel").appendChild(bar(s.channel_split.qa, s.channel_split.ai_chat, t("qa"), t("ai_chat")));
+      hbars($("#stTopics"), s.top_topics, function (x) { return state.ui === "ar" ? x.title_ar : x.title_en; });
+      hbars($("#stNav"), s.navigation.views, function (x) { return t("tab_" + x.target) !== "tab_" + x.target ? t("tab_" + x.target) : x.target; });
+      hbars($("#stRoles"), s.navigation.role_switches.map(function (x) { return { count: x.count, role: x.role }; }), function (x) { return t("role_" + x.role); });
+      var q = $("#stQuestions"); q.innerHTML = ""; s.top_questions.forEach(function (x) { q.appendChild(el("li", null, x.question + " — " + x.count)); });
+      if (!s.top_questions.length) q.appendChild(el("li", "hint", t("none_yet")));
+    }).catch(function (e) { $("#stKpis").textContent = "✗ " + errText(e); });
+  }
+
   /* ---------- tickets ---------- */
   function loadTickets(silent) {
-    api("/api/escalations").then(function (r) { state.tickets = r.tickets; $("#ticketBadge").textContent = r.tickets.filter(function (x) { return x.status === "open"; }).length; if (!silent || $("#tab-tickets").classList.contains("active")) renderTickets(); });
+    if (!isAdmin()) return;
+    api("/api/escalations").then(function (r) { state.tickets = r.tickets; $("#ticketBadge").textContent = r.tickets.filter(function (x) { return x.status === "open"; }).length; if (!silent || $("#tab-tickets").classList.contains("active")) renderTickets(); }).catch(function () {});
   }
   function renderTickets() {
     var box = $("#ticketList"); box.innerHTML = "";
@@ -350,11 +567,21 @@
 
   /* ---------- init ---------- */
   document.addEventListener("DOMContentLoaded", function () {
-    if (/[?&]embed=1/.test(location.search)) document.body.classList.add("embed");
+    state.embed = /[?&]embed=1/.test(location.search);
+    if (state.embed) document.body.classList.add("embed");
     $("#composer").addEventListener("submit", submit);
     $$("#modeSeg button").forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
-    $$("#langSeg button").forEach(function (b) { b.onclick = function () { state.ui = b.dataset.ui; $("#messages").innerHTML = ""; applyUi(); }; });
+    $$("#langSeg button").forEach(function (b) { b.onclick = function () { state.ui = b.dataset.ui; $("#messages").innerHTML = ""; $("#aiMessages").innerHTML = ""; applyUi(); track("lang_switch", state.ui); }; });
     $$("#tabs button").forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
+    $$("#roleCards .rolecard").forEach(function (c) { c.onclick = function () { pickRole(c.dataset.role); }; });
+    $$("#roleLangSeg button").forEach(function (b) { b.onclick = function () { state.ui = b.dataset.ui; $("#messages").innerHTML = ""; $("#aiMessages").innerHTML = ""; applyUi(); openRoleScreen(); }; });
+    $("#tokenForm").addEventListener("submit", submitToken);
+    $("#switchRole").onclick = openRoleScreen;
+    $("#aiComposer").addEventListener("submit", submitAi);
+    $("#aiNew").onclick = aiNew;
+    $("#upForm").addEventListener("submit", submitUpload);
+    $("#urlForm").addEventListener("submit", submitUrl);
+    $$("#periodSeg button").forEach(function (b) { b.onclick = function () { state.period = b.dataset.period; loadStats(); }; });
     $("#micBtn").onclick = mic;
     $("#audioInput").onchange = function (e) { var f = e.target.files[0]; if (f) sendAudio(f, f.name); e.target.value = ""; };
     $("#fileInput").onchange = function (e) { var f = e.target.files[0]; if (f) { state.file = f; var c = $("#fileChip"); c.textContent = "📎 " + t("file_attached") + ": " + f.name; c.hidden = false; } };
@@ -362,6 +589,13 @@
     $("#kbForm").addEventListener("submit", submitKb);
     $("#embedSnippet").textContent = '<script src="' + location.origin + '/embed.js" defer></' + 'script>';
     var qs = /[?&]lang=(ar|en)/.exec(location.search); state.ui = qs ? qs[1] : "ar";  // Arabic-first UI
-    applyUi(); loadTickets(true); loadHealth();
+    state.role = recall(LS_ROLE); state.token = recall(SS_TOKEN, true) || "";
+    if (["customer", "admin", "superadmin"].indexOf(state.role) < 0) state.role = null;
+    if (state.embed) state.role = "customer";  // the embedded widget is always the customer experience
+    applyUi(); applyRole(); loadHealth(); track("page_view", state.embed ? "embed" : "home");
+    fetch("/api/roles").then(function (r) { return r.json(); }).then(function (a) {
+      state.devMode = !!a.dev_mode; applyRole();
+      if (!state.embed && (!state.role || (isAdmin() && !state.devMode && !state.token))) openRoleScreen();
+    }).catch(function () { if (!state.role && !state.embed) openRoleScreen(); });
   });
 })();

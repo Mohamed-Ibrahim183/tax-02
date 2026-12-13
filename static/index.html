@@ -9,6 +9,33 @@
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+  <!-- ROLE SELECTION (shown on first open and on "switch role") -->
+  <div id="roleScreen" class="rolescreen" hidden role="dialog" aria-modal="true" aria-labelledby="roleTitle">
+    <div class="rolebox card">
+      <div class="rolehead">
+        <span class="logo" aria-hidden="true">⚖</span>
+        <div>
+          <h2 id="roleTitle" data-i18n="role_title">Choose how you want to use the assistant</h2>
+          <p class="hint" data-i18n="role_sub">You can switch role at any time from the top bar.</p>
+        </div>
+        <div class="seg seg-light" role="group" aria-label="Language" id="roleLangSeg">
+          <button data-ui="ar" type="button">عربي</button><button data-ui="en" type="button">EN</button>
+        </div>
+      </div>
+      <div class="rolecards" id="roleCards">
+        <button type="button" class="rolecard" data-role="customer"><span class="ric">💬</span><b data-i18n="role_customer">Customer</b><small data-i18n="role_customer_d">Ask questions and chat with the AI assistant</small><em class="rdef" data-i18n="role_default">Default</em></button>
+        <button type="button" class="rolecard" data-role="admin"><span class="ric">🗂️</span><b data-i18n="role_admin">Admin</b><small data-i18n="role_admin_d">Upload files and links into the knowledge base</small></button>
+        <button type="button" class="rolecard" data-role="superadmin"><span class="ric">📊</span><b data-i18n="role_superadmin">Super Admin</b><small data-i18n="role_superadmin_d">Usage statistics and navigation trends</small></button>
+      </div>
+      <form id="tokenForm" class="tokenform" hidden autocomplete="off">
+        <label><span data-i18n="token_label">Access token</span><input type="password" id="tokenInput" autocomplete="off"></label>
+        <button type="submit" class="send" data-i18n="continue">Continue</button>
+        <p class="hint" id="tokenMsg"></p>
+      </form>
+      <p class="hint devnote" id="roleDevNote" hidden data-i18n="dev_note">Dev mode: ADMIN_TOKEN / SUPERADMIN_TOKEN are not set, so every role is open.</p>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">⚖</span>
@@ -18,6 +45,7 @@
       </div>
     </div>
     <div class="controls">
+      <div class="rolechip" id="roleChip"><span id="roleName"></span><button type="button" id="switchRole" data-i18n="switch_role">Switch role</button></div>
       <div class="seg" role="group" aria-label="Mode" id="modeSeg">
         <button data-mode="external" class="active" data-i18n="mode_external">Taxpayer / Investor</button>
         <button data-mode="internal" data-i18n="mode_internal">ETA Staff Copilot</button>
@@ -29,10 +57,13 @@
     </div>
   </header>
 
+  <div id="devBanner" class="devbanner" hidden data-i18n="dev_banner">⚠ Dev mode — admin and super-admin areas are open because ADMIN_TOKEN / SUPERADMIN_TOKEN are not set.</div>
   <nav class="tabs" id="tabs">
-    <button data-tab="chat" class="active" data-i18n="tab_chat">Assistant</button>
-    <button data-tab="admin" data-i18n="tab_admin">Admin Console</button>
-    <button data-tab="tickets" data-i18n="tab_tickets">Escalation Tickets <span class="badge" id="ticketBadge">0</span></button>
+    <button data-tab="chat" class="active" data-roles="customer admin superadmin" data-i18n="tab_chat">Assistant</button>
+    <button data-tab="aichat" data-roles="customer admin superadmin" data-i18n="tab_aichat">Chat with AI</button>
+    <button data-tab="admin" data-roles="admin superadmin" data-i18n="tab_admin">Admin Console</button>
+    <button data-tab="tickets" data-roles="admin superadmin" data-i18n="tab_tickets">Escalation Tickets <span class="badge" id="ticketBadge">0</span></button>
+    <button data-tab="stats" data-roles="superadmin" data-i18n="tab_stats">Statistics</button>
   </nav>
 
   <main>
@@ -70,8 +101,46 @@
       </div>
     </section>
 
+    <!-- AI CHAT (multi-turn, retrieval on every turn) -->
+    <section id="tab-aichat" class="tab">
+      <div class="aichat">
+        <section class="chatcol">
+          <div class="aihead"><div><b data-i18n="ai_title">Chat with AI</b><p class="hint" data-i18n="ai_hint">A normal conversation: every message searches all official documents, sample packages and admin uploads; answers cite the sources and say so when the corpus does not cover something.</p></div>
+            <span class="llmtag" id="llmTag"></span><button type="button" class="ghost" id="aiNew" data-i18n="ai_new">New conversation</button></div>
+          <div id="aiMessages" class="messages" aria-live="polite"></div>
+          <form id="aiComposer" class="composer" autocomplete="off">
+            <input type="text" id="aiInput" maxlength="4000" data-i18n-ph="ph_ai" placeholder="Message the AI assistant…">
+            <button type="submit" class="send" id="aiSend" data-i18n="send">Send</button>
+          </form>
+          <p class="disclaimer" id="aiDisclaimer"></p>
+        </section>
+      </div>
+    </section>
+
     <!-- ADMIN -->
     <section id="tab-admin" class="tab">
+      <div class="card mb">
+        <h2 data-i18n="ingest_title">Upload files &amp; links to the knowledge base</h2>
+        <p class="hint" data-i18n="ingest_hint">PDF (text or scanned), images, .txt, .docx or a web page / PDF link. Text is extracted (OCR when needed), split into passages and embedded into the vector index immediately.</p>
+        <div class="grid2">
+          <form id="upForm" class="kbform">
+            <label><span data-i18n="up_file">File</span><input type="file" name="file" id="upFile" required accept=".pdf,.txt,.md,.docx,.html,.htm,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp"></label>
+            <label><span data-i18n="up_title">Title (optional)</span><input name="title"></label>
+            <div class="row2"><label><span data-i18n="th_eff">Effective</span><input type="date" name="effective_date"></label><label><span data-i18n="th_exp">Expiry</span><input type="date" name="expiry_date"></label></div>
+            <button type="submit" class="send" id="upBtn" data-i18n="up_btn">Upload &amp; ingest</button>
+            <p id="upMsg" class="hint"></p>
+          </form>
+          <form id="urlForm" class="kbform">
+            <label><span data-i18n="url_label">Link (http/https)</span><input name="url" id="urlInput" type="url" required placeholder="https://portal.eta.gov.eg/ar/news/..."></label>
+            <label><span data-i18n="up_title">Title (optional)</span><input name="title"></label>
+            <div class="row2"><label><span data-i18n="th_eff">Effective</span><input type="date" name="effective_date"></label><label><span data-i18n="th_exp">Expiry</span><input type="date" name="expiry_date"></label></div>
+            <button type="submit" class="send" id="urlBtn" data-i18n="url_btn">Fetch &amp; ingest</button>
+            <p id="urlMsg" class="hint"></p>
+          </form>
+        </div>
+        <h3 data-i18n="src_title">Admin-added sources</h3>
+        <div class="tablewrap"><table id="srcTable"><thead><tr><th data-i18n="th_title">Title</th><th data-i18n="th_kind">Type</th><th data-i18n="th_method">Extraction</th><th data-i18n="th_chars">Chars</th><th data-i18n="th_chunks">Passages</th><th data-i18n="th_status">Status</th><th></th></tr></thead><tbody></tbody></table></div>
+      </div>
       <div class="grid2">
         <div class="card">
           <h2 data-i18n="analytics_title">FAQ Analytics Dashboard</h2>
@@ -104,6 +173,28 @@
         <h2 data-i18n="kb_title">Knowledge base</h2>
         <p class="hint" id="kbMeta"></p>
         <div class="tablewrap"><table id="kbTable"><thead><tr><th>ID</th><th data-i18n="th_title">Title</th><th data-i18n="th_cat">Category</th><th data-i18n="th_eff">Effective</th><th data-i18n="th_exp">Expiry</th><th></th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- SUPER ADMIN STATISTICS -->
+    <section id="tab-stats" class="tab">
+      <div class="card">
+        <div class="stathead"><h2 data-i18n="stats_title">Usage statistics</h2>
+          <div class="seg seg-light" role="group" aria-label="Period" id="periodSeg">
+            <button type="button" data-period="day" data-i18n="p_day">Day</button><button type="button" data-period="week" class="active" data-i18n="p_week">Week</button>
+            <button type="button" data-period="month" data-i18n="p_month">Month</button><button type="button" data-period="year" data-i18n="p_year">Year</button>
+          </div></div>
+        <div class="kpis" id="stKpis"></div>
+        <h3 data-i18n="st_series">Questions over time</h3>
+        <div id="stSeries" class="svgchart"></div>
+        <div class="grid2">
+          <div><h3 data-i18n="split_lang">Arabic vs English</h3><div id="stLang"></div>
+               <h3 data-i18n="st_channel">Customer Q&amp;A vs Chat with AI</h3><div id="stChannel"></div>
+               <h3 data-i18n="top_topics">Top topics</h3><div id="stTopics" class="hbars"></div></div>
+          <div><h3 data-i18n="st_nav">Navigation trends (page / tab views)</h3><div id="stNav" class="hbars"></div>
+               <h3 data-i18n="st_roles">Role switches</h3><div id="stRoles" class="hbars"></div>
+               <h3 data-i18n="top_questions">Top questions</h3><ol id="stQuestions" class="list"></ol></div>
+        </div>
       </div>
     </section>
 
