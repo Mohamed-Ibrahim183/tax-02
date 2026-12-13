@@ -106,7 +106,7 @@ def ask(page, text):
 
 def test_initial_load_is_arabic_rtl_without_errors(page):
     assert page.get_attribute("html", "dir") == "rtl" and page.get_attribute("html", "lang") == "ar"
-    assert page.inner_text("h1") == "مساعد التيسيرات الضريبية الذكي"
+    assert page.inner_text("h1") == "يوسر"
     assert page.locator("#presets .preset").count() == 8
     assert "فتوى" in page.inner_text("#disclaimer")
     page.wait_for_selector("#deadlines .dl")
@@ -117,11 +117,11 @@ def test_initial_load_is_arabic_rtl_without_errors(page):
 def test_language_toggle_ltr_and_back(page):
     page.click("#langSeg button[data-ui=en]")
     assert page.get_attribute("html", "dir") == "ltr"
-    assert page.inner_text("h1") == "Smart Tax Facilitation Assistant"
+    assert page.inner_text("h1") == "Yousr"
     assert page.get_attribute("#input", "placeholder").startswith("Ask about")
     page.click("#langSeg button[data-ui=ar]")
     assert page.get_attribute("html", "dir") == "rtl"
-    assert page.inner_text("h1") == "مساعد التيسيرات الضريبية الذكي"
+    assert page.inner_text("h1") == "يوسر"
     assert page.errors == [], page.errors
 
 

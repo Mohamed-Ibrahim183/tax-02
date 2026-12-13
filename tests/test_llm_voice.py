@@ -230,3 +230,14 @@ def test_voice_call_silence_and_asr_errors(client, llm, monkeypatch):
     monkeypatch.setattr(asr, "transcribe_detailed", broken)
     msgs = _call(client, [wav_bytes(0.5)])
     assert msgs[1]["type"] == "error" and msgs[1]["error"] == "asr_failed" and msgs[-1]["type"] == "turn_end"
+
+
+def test_branding_yousr_in_index_prompts_and_smalltalk_fallback(client):
+    from app.llm_adapter import SYSTEM_PROMPT
+    from app.rag import SMALLTALK_FALLBACK
+    html = client.get("/").text
+    assert "<title>يوسر · Yousr" in html and 'data-i18n="logo_text"' in html
+    js = client.get("/static/app.js").text
+    assert 'slogan: "الضرائب أصبحت أسهل"' in js and 'slogan: "Taxes have become easier"' in js and 'bot_name: "يوسر"' in js
+    assert "يوسر" in SYSTEM_PROMPT["ar"] and "Yousr" in SYSTEM_PROMPT["en"] and "الضرائب أصبحت أسهل" in SYSTEM_PROMPT["ar"]
+    assert "يوسر" in SMALLTALK_FALLBACK["ar"] and "Yousr" in SMALLTALK_FALLBACK["en"]

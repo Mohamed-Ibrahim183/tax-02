@@ -161,8 +161,8 @@ _GREETING_RE = re.compile(
     r"|مرحب[اًا]*|اهلا|أهلا|أهلًا|اهلًا|هاي|هلا|السلام\s+عليكم\S*|سلام|صباح\s+\S+|مساء\s+\S+|ازيك|إزيك|ازيكم|عامل\s+ايه|شكرا\S*|شكرًا|تمام|مين\s+انت|انت\s+مين)"
     r"[\s!?.؟،,]*$", re.I)
 SMALLTALK_FALLBACK = {
-    "ar": "أهلًا بك! أنا مساعد التيسيرات والحوافز الضريبية. اسألني مثلًا عن النظام الضريبي المبسط للمشروعات الصغيرة، أو الإعفاء من غرامات التأخير، أو إنهاء النزاعات الضريبية.",
-    "en": "Hello! I'm the tax facilitation assistant. Ask me, for example, about the simplified tax regime for small businesses, late-payment penalty waivers or settling tax disputes.",
+    "ar": "أهلًا بك! أنا يوسر — الضرائب أصبحت أسهل. اسألني مثلًا عن النظام الضريبي المبسط للمشروعات الصغيرة، أو الإعفاء من غرامات التأخير، أو إنهاء النزاعات الضريبية.",
+    "en": "Hello! I'm Yousr — taxes have become easier. Ask me, for example, about the simplified tax regime for small businesses, late-payment penalty waivers or settling tax disputes.",
 }
 
 
