@@ -42,7 +42,14 @@ CREATE TABLE IF NOT EXISTS escalation_tickets (
 );
 CREATE TABLE IF NOT EXISTS faq_analytics_events (
     id TEXT PRIMARY KEY, created_at TEXT, session_id TEXT, lang TEXT, mode TEXT,
-    topic_id TEXT, question TEXT, escalated INTEGER, expired_hit INTEGER
+    topic_id TEXT, question TEXT, escalated INTEGER, expired_hit INTEGER, channel TEXT DEFAULT 'qa'
+);
+CREATE TABLE IF NOT EXISTS nav_events (
+    id TEXT PRIMARY KEY, created_at TEXT, session_id TEXT, role TEXT, event TEXT, target TEXT
+);
+CREATE TABLE IF NOT EXISTS admin_sources (
+    package_id TEXT PRIMARY KEY, created_at TEXT, kind TEXT, title TEXT, source_url TEXT, filename TEXT,
+    method TEXT, ocr_used INTEGER, chars INTEGER, chunks INTEGER, status TEXT
 );
 """
 
@@ -77,6 +84,9 @@ class Store:
             for col in ("embedding", "embedding_model"):  # migrate databases created by v1.0
                 if col not in cols:
                     self._db.execute("ALTER TABLE document_chunks ADD COLUMN %s TEXT" % col)
+            ev_cols = {r[1] for r in self._db.execute("PRAGMA table_info(faq_analytics_events)").fetchall()}
+            if "channel" not in ev_cols:  # migrate databases created before the AI chat mode
+                self._db.execute("ALTER TABLE faq_analytics_events ADD COLUMN channel TEXT DEFAULT 'qa'")
             self._db.commit()
         self.version = 0  # bumped on every knowledge change so the RAG index can reload
 
@@ -132,6 +142,7 @@ class Store:
             cur = self._db.execute("DELETE FROM facilitation_packages WHERE id=? AND source='custom'", (package_id,))
             if cur.rowcount:
                 self._db.execute("DELETE FROM legal_citations WHERE package_id=?", (package_id,))
+                self._db.execute("DELETE FROM admin_sources WHERE package_id=?", (package_id,))
                 self._db.execute("DELETE FROM document_chunks WHERE package_id=?", (package_id,))
             self._db.commit()
             self.version += 1
@@ -263,9 +274,10 @@ class Store:
     # ---- analytics events -------------------------------------------------
     def add_event(self, ev: FaqAnalyticsEvent) -> None:
         with self._lock:
-            self._db.execute("INSERT INTO faq_analytics_events VALUES (?,?,?,?,?,?,?,?,?)",
+            self._db.execute("INSERT INTO faq_analytics_events (id, created_at, session_id, lang, mode, topic_id, question, "
+                             "escalated, expired_hit, channel) VALUES (?,?,?,?,?,?,?,?,?,?)",
                              (ev.id, ev.created_at, ev.session_id, ev.lang, ev.mode, ev.topic_id,
-                              ev.question, int(ev.escalated), int(ev.expired_hit)))
+                              ev.question, int(ev.escalated), int(ev.expired_hit), ev.channel or "qa"))
             self._db.commit()
 
     def list_events(self) -> list[FaqAnalyticsEvent]:
@@ -276,6 +288,7 @@ class Store:
             d = dict(r)
             d["escalated"] = bool(d["escalated"])
             d["expired_hit"] = bool(d["expired_hit"])
+            d["channel"] = d.get("channel") or "qa"
             out.append(FaqAnalyticsEvent(**d))
         return out
 
@@ -283,6 +296,46 @@ class Store:
         ev = FaqAnalyticsEvent(id=_uid("evt"), created_at=now_iso(), **kw)
         self.add_event(ev)
         return ev
+
+    # ---- navigation events (no PII: role / event / target slugs only) ------
+    def add_nav_event(self, *, session_id: str | None, role: str, event: str, target: str,
+                      created_at: str | None = None) -> None:
+        with self._lock:
+            self._db.execute("INSERT INTO nav_events VALUES (?,?,?,?,?,?)",
+                             (_uid("nav"), created_at or now_iso(), session_id or "", role, event, target))
+            self._db.commit()
+
+    def list_nav_events(self, since: str | None = None) -> list[dict]:
+        with self._lock:
+            if since:
+                rows = self._db.execute("SELECT * FROM nav_events WHERE created_at >= ? ORDER BY created_at", (since,)).fetchall()
+            else:
+                rows = self._db.execute("SELECT * FROM nav_events ORDER BY created_at").fetchall()
+        return [dict(r) for r in rows]
+
+    # ---- admin-added sources (uploads / links) ingestion metadata ----------
+    def add_admin_source(self, **kw) -> None:
+        cols = ("package_id", "created_at", "kind", "title", "source_url", "filename", "method", "ocr_used", "chars", "chunks", "status")
+        kw.setdefault("created_at", now_iso())
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO admin_sources (%s) VALUES (%s)" % (",".join(cols), ",".join("?" for _ in cols)),
+                             [kw.get(c) for c in cols])
+            self._db.commit()
+
+    def list_admin_sources(self) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM admin_sources ORDER BY created_at DESC").fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["ocr_used"] = bool(d["ocr_used"])
+            out.append(d)
+        return out
+
+    def count_chunks(self, package_id: str) -> int:
+        with self._lock:
+            return self._db.execute("SELECT COUNT(*) FROM document_chunks WHERE package_id=? AND position >= 0",
+                                    (package_id,)).fetchone()[0]
 
     def reset_events(self) -> None:
         with self._lock:

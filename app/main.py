@@ -9,21 +9,28 @@ from datetime import date
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import analytics, asr, crm_handoff_stub, ocr
-from .llm_adapter import get_adapter
-from .models import FacilitationPackage, parse_date
-from .official import load_corpus
-from .privacy import mask_pii
-from .rag import DEFAULT_FOLLOW_UPS, DISCLAIMER, Assistant, detect_lang, tokenize
-from .store import Store
-
 ROOT = Path(__file__).resolve().parent.parent
+if os.environ.get("TAX_AI_DOTENV", "1") == "1":  # .env settings (GROQ_*, LLM_PROVIDER, tokens); real env vars win
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(ROOT / ".env", override=False)
+    except ImportError:  # python-dotenv is in requirements.txt; tolerate a bare install
+        pass
+
+from . import analytics, asr, auth, crm_handoff_stub, ingest, ocr  # noqa: E402
+from .llm_adapter import get_adapter  # noqa: E402
+from .models import FacilitationPackage, parse_date  # noqa: E402
+from .official import load_corpus  # noqa: E402
+from .privacy import mask_pii  # noqa: E402
+from .rag import DEFAULT_FOLLOW_UPS, DISCLAIMER, Assistant, detect_lang, tokenize  # noqa: E402
+from .store import Store  # noqa: E402
+
 DB_PATH = os.environ.get("TAX_AI_DB", str(ROOT / "data" / "tax02.db"))
 SEED_PATH = ROOT / "data" / "tax_packages.json"
 OFFICIAL_CORPUS = Path(os.environ.get("TAX_AI_OFFICIAL_CORPUS", str(ROOT / "data" / "official_corpus.json")))
@@ -55,6 +62,39 @@ class ChatRequest(BaseModel):
     lang: Literal["auto", "ar", "en"] = "auto"
     history: list[HistoryItem] | None = None
     session_id: str | None = None
+
+
+class AIChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    lang: Literal["auto", "ar", "en"] = "auto"
+    mode: Literal["external", "internal"] = "external"
+    history: list[HistoryItem] | None = Field(default=None, max_length=40)
+    session_id: str | None = None
+
+
+class UrlIngestIn(BaseModel):
+    url: str = Field(min_length=8, max_length=2000)
+    title: str = Field(default="", max_length=200)
+    effective_date: str | None = None
+    expiry_date: str | None = None
+
+
+_SLUG = re.compile(r"^[a-z0-9][a-z0-9_:-]{0,47}$")
+
+
+class TrackIn(BaseModel):
+    event: Literal["page_view", "tab_view", "role_switch", "mode_switch", "lang_switch", "chat_mode"]
+    target: str = Field(min_length=1, max_length=48)
+    role: Literal["customer", "admin", "superadmin"] = "customer"
+    session_id: str | None = Field(default=None, max_length=64)
+
+    @field_validator("target")
+    @classmethod
+    def _target(cls, v: str) -> str:
+        v = v.strip().lower()
+        if not _SLUG.match(v):
+            raise ValueError("target must be a short slug (letters, digits, _ : -)")
+        return v
 
 
 class KnowledgeIn(BaseModel):
@@ -113,7 +153,7 @@ def _blank_response(lang: str, mode: str, answer: str) -> dict:
 
 
 def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, session_id: str | None,
-             query_override: str | None = None, extra_pii=None) -> dict:
+             query_override: str | None = None, extra_pii=None, channel: str = "qa") -> dict:
     pii = mask_pii(message)
     if extra_pii is not None and extra_pii.detected:
         pii.detected = True
@@ -137,7 +177,8 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
                 "I did not receive a clear question. Please ask about tax facilitations without sharing national IDs or tax registration numbers.")
         resp = _blank_response(resolved_lang, mode, text)
     else:
-        resp = assistant.answer(query, mode=mode, lang=resolved_lang, history=hist, session_id=session.id)
+        resp = assistant.answer(query, mode=mode, lang=resolved_lang, history=hist, session_id=session.id,
+                                conversational=channel == "ai_chat")
 
     store.new_turn(session.id, "user", masked, resolved_lang)
     store.new_turn(session.id, "assistant", resp["answer"], resolved_lang,
@@ -150,10 +191,11 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
         resp["ticket"] = ticket.to_dict()
     if tokenize(query):
         store.new_event(session_id=session.id, lang=resolved_lang, mode=mode, topic_id=resp["topic_id"],
-                        question=masked, escalated=resp["escalate"], expired_hit=resp["is_expired"])
+                        question=masked, escalated=resp["escalate"], expired_hit=resp["is_expired"], channel=channel)
     resp["pii"] = pii.as_dict()
     resp["masked_message"] = masked  # lets the UI replace the user's bubble with the PII-masked text
     resp["session_id"] = session.id
+    resp["channel"] = channel
     return resp
 
 
@@ -178,7 +220,7 @@ def health() -> dict:
     pkgs = store.list_packages()
     info = assistant.retrieval_info()
     return {"status": "ok", "packages": len(pkgs), "official_documents": sum(1 for p in pkgs if p.source == "official"),
-            "llm": assistant.adapter.name, "database": "sqlite", "today": date.today().isoformat(),
+            "llm": assistant.adapter.name, "llm_status": assistant.adapter.status(), "auth": auth.status(), "database": "sqlite", "today": date.today().isoformat(),
             "retrieval_backend": info["retrieval_backend"], "embedding_provider": info["embedding_provider"],
             "retrieval": info, "asr_enabled": asr.is_enabled(), "asr": asr.status(), "ocr": ocr.status()}
 
@@ -201,6 +243,39 @@ def chat(req: ChatRequest) -> dict:
         raise HTTPException(status_code=422, detail="message must not be empty")
     history = [h.model_dump() for h in req.history] if req.history is not None else None
     return run_chat(req.message, req.mode, req.lang, history, req.session_id)
+
+
+@app.post("/api/ai-chat")
+def ai_chat(req: AIChatRequest) -> dict:
+    """Conversational "Chat with AI" mode: multi-turn, the LLM sees the (PII-masked) history and every turn
+    re-runs retrieval over the whole corpus; the reply is written only from those passages and cited.
+    Without an LLM (no key / provider down) it falls back to the deterministic grounded answer."""
+    if not req.message.strip():
+        raise HTTPException(status_code=422, detail="message must not be empty")
+    history = [h.model_dump() for h in req.history] if req.history is not None else None
+    resp = run_chat(req.message, req.mode, req.lang, history, req.session_id, channel="ai_chat")
+    resp["llm_provider"] = assistant.adapter.provider
+    return resp
+
+
+@app.get("/api/roles")
+def roles_info() -> dict:
+    return auth.status()
+
+
+@app.get("/api/auth/check")
+def auth_check(role: Literal["admin", "superadmin"] = "admin", x_role_token: str | None = Header(default=None)) -> dict:
+    granted = auth.role_for_token(x_role_token)
+    ok = granted == "superadmin" or (role == "admin" and granted == "admin")
+    if not ok:
+        raise HTTPException(status_code=401 if not x_role_token else 403, detail="Invalid token for role %s" % role)
+    return {"ok": True, "role": role, "granted": granted, "dev_mode": auth.dev_mode()}
+
+
+@app.post("/api/track", status_code=204)
+def track(ev: TrackIn) -> None:
+    """Navigation trends (page/tab views, role switches). Stores slugs only: no PII, no free text."""
+    store.add_nav_event(session_id=ev.session_id, role=ev.role, event=ev.event, target=ev.target)
 
 
 UPLOAD_TYPES = (".txt", ".pdf") + ocr.IMAGE_EXTENSIONS
@@ -265,7 +340,7 @@ def _pkg_view(p: FacilitationPackage, today: date) -> dict:
     return d
 
 
-@app.get("/api/knowledge")
+@app.get("/api/knowledge", dependencies=[Depends(auth.require_admin)])
 def knowledge_list() -> dict:
     today = date.today()
     pkgs = store.list_packages()
@@ -278,7 +353,7 @@ def knowledge_list() -> dict:
     return {"meta": meta, "count": len(pkgs), "entries": [_pkg_view(p, today) for p in pkgs]}
 
 
-@app.post("/api/knowledge", status_code=201)
+@app.post("/api/knowledge", status_code=201, dependencies=[Depends(auth.require_admin)])
 def knowledge_add(body: KnowledgeIn) -> dict:
     if not (body.title_ar.strip() or body.title_en.strip()):
         raise HTTPException(status_code=422, detail="Provide title_ar or title_en")
@@ -315,7 +390,7 @@ def knowledge_add(body: KnowledgeIn) -> dict:
     return _pkg_view(pkg, date.today())
 
 
-@app.delete("/api/knowledge/{package_id}")
+@app.delete("/api/knowledge/{package_id}", dependencies=[Depends(auth.require_admin)])
 def knowledge_delete(package_id: str) -> dict:
     if not store.delete_package(package_id):
         raise HTTPException(status_code=404, detail="Only custom (admin-added) entries can be deleted")
@@ -338,12 +413,12 @@ def deadlines() -> dict:
     return {"today": today.isoformat(), "items": items}
 
 
-@app.get("/api/analytics")
+@app.get("/api/analytics", dependencies=[Depends(auth.require_admin)])
 def analytics_view() -> dict:
     return analytics.snapshot(store)
 
 
-@app.get("/api/escalations")
+@app.get("/api/escalations", dependencies=[Depends(auth.require_admin)])
 def escalations_list() -> dict:
     tickets = [t.to_dict() for t in store.list_tickets()]
     return {"count": len(tickets), "tickets": tickets}
@@ -367,9 +442,88 @@ def escalation_download(ticket_id: str) -> PlainTextResponse:
     return PlainTextResponse(t.summary, headers={"Content-Disposition": 'attachment; filename="%s.txt"' % t.id})
 
 
-@app.post("/api/escalations/{ticket_id}/handoff")
+@app.post("/api/escalations/{ticket_id}/handoff", dependencies=[Depends(auth.require_admin)])
 def escalation_handoff(ticket_id: str) -> dict:
     t = _ticket_or_404(ticket_id)
     result = crm_handoff_stub.push_ticket(t)
     store.update_ticket(t.id, status="handed_off", crm_reference=result["crm_reference"])
     return {"ticket": store.get_ticket(t.id).to_dict(), "crm": result}
+
+
+# ---------------------------------------------------------------- admin: upload files / add links -> vector DB
+URL_TRANSPORT = None  # tests inject an httpx.MockTransport here
+
+
+def _opt_date(value: str | None, field: str) -> str | None:
+    if value in (None, ""):
+        return None
+    try:
+        date.fromisoformat(value)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="%s must be YYYY-MM-DD" % field) from exc
+    return value
+
+
+def _ingest(*, title: str, text: str, source_url: str, kind: str, method: str, filename: str | None,
+            effective_date: str | None, expiry_date: str | None) -> dict:
+    try:
+        pkg, passages = ingest.build_package(title=title, text=text, source_url=source_url, kind=kind, method=method,
+                                             effective_date=effective_date or "", expiry_date=expiry_date)
+    except ingest.IngestError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    store.upsert_package(pkg)
+    assistant.reload()  # embeds the new passages into document_chunks (persisted in SQLite)
+    stats = {"package_id": pkg.id, "kind": kind, "title": pkg.title_en, "source_url": source_url, "filename": filename,
+             "method": method, "ocr_used": method == "ocr", "chars": len(text.strip()), "chunks": passages,
+             "status": "indexed"}
+    store.add_admin_source(**stats)
+    stats["indexed_vectors"] = store.count_chunks(pkg.id)
+    return stats
+
+
+@app.post("/api/admin/upload", status_code=201, dependencies=[Depends(auth.require_admin)])
+async def admin_upload(file: UploadFile = File(...), title: str = Form(""), effective_date: str = Form(""),
+                       expiry_date: str = Form("")) -> dict:
+    eff, exp = _opt_date(effective_date, "effective_date"), _opt_date(expiry_date, "expiry_date")
+    data = await file.read(ingest.MAX_FILE_BYTES + 1)
+    name = file.filename or "upload"
+    try:
+        text, method = await run_in_threadpool(ingest.extract_file, name, data)
+    except ingest.IngestError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    safe_name = re.sub(r"[^\w.\- ]+", "_", Path(name).name)[:120]
+    return _ingest(title=title or Path(safe_name).stem, text=text, source_url="upload://" + safe_name, kind="upload",
+                   method=method, filename=safe_name, effective_date=eff, expiry_date=exp)
+
+
+@app.post("/api/admin/url", status_code=201, dependencies=[Depends(auth.require_admin)])
+def admin_url(body: UrlIngestIn) -> dict:
+    eff, exp = _opt_date(body.effective_date, "effective_date"), _opt_date(body.expiry_date, "expiry_date")
+    try:
+        title, text, method, final = ingest.extract_url(body.url, transport=URL_TRANSPORT)
+    except ingest.IngestError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    return _ingest(title=body.title or title or final, text=text, source_url=final, kind="url", method=method,
+                   filename=None, effective_date=eff, expiry_date=exp)
+
+
+@app.get("/api/admin/sources", dependencies=[Depends(auth.require_admin)])
+def admin_sources() -> dict:
+    items = store.list_admin_sources()
+    for it in items:
+        it["indexed_vectors"] = store.count_chunks(it["package_id"])
+    return {"count": len(items), "sources": items}
+
+
+@app.delete("/api/admin/sources/{package_id}", dependencies=[Depends(auth.require_admin)])
+def admin_source_delete(package_id: str) -> dict:
+    if not package_id.startswith("admin-") or not store.delete_package(package_id):
+        raise HTTPException(status_code=404, detail="Admin source not found")
+    assistant.reload()
+    return {"deleted": package_id}
+
+
+# ---------------------------------------------------------------- super admin: statistics dashboard
+@app.get("/api/stats", dependencies=[Depends(auth.require_superadmin)])
+def stats(period: Literal["day", "week", "month", "year"] = "week") -> dict:
+    return analytics.period_stats(store, period)

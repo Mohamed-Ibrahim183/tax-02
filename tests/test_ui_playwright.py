@@ -68,9 +68,10 @@ def browser():
         b.close()
 
 
-@pytest.fixture()
-def page(browser, server_url):
+def _new_page(browser, server_url, role="customer"):
     ctx = browser.new_context(locale="ar-EG", viewport={"width": 1366, "height": 900})
+    if role:  # a returning user: the role choice is remembered in localStorage
+        ctx.add_init_script("try { localStorage.setItem('tax02.role', '%s'); } catch (e) {}" % role)
     ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=server_url)
     pg = ctx.new_page()
     pg.errors = []
@@ -78,8 +79,21 @@ def page(browser, server_url):
     pg.on("pageerror", lambda e: pg.errors.append("pageerror: %s" % e))
     pg.goto(server_url + "/")
     pg.wait_for_selector("#messages .msg.bot")
+    return ctx, pg
+
+
+@pytest.fixture()
+def page(browser, server_url):
+    ctx, pg = _new_page(browser, server_url)
     yield pg
     ctx.close()
+
+
+def switch_role(page, role):
+    page.click("#switchRole")
+    page.wait_for_selector("#roleScreen:not([hidden])")
+    page.click("#roleCards .rolecard[data-role=%s]" % role)
+    page.wait_for_selector("#roleScreen", state="hidden")
 
 
 def ask(page, text):
@@ -154,6 +168,8 @@ def test_pii_national_id_is_masked_and_warned(page):
 
 def test_admin_console_analytics_and_live_hot_add(page):
     ask(page, "ازاي أتعفى من غرامات التأخير؟")
+    assert page.locator("#tabs button[data-tab=admin]").is_hidden()  # customers never see the admin console
+    switch_role(page, "admin")
     page.click("#tabs button[data-tab=admin]")
     page.wait_for_selector("#kpis .kpi")
     assert page.locator("#kpis .kpi").count() == 5
@@ -185,3 +201,76 @@ def test_upload_and_audio_controls_present(page):
         assert ext in accept
     assert ".wav" in page.get_attribute("#audioInput", "accept")
     assert page.locator("#micBtn").is_visible()
+
+
+def test_role_screen_on_first_open_then_remembered(browser, server_url):
+    ctx, pg = _new_page(browser, server_url, role=None)
+    try:
+        pg.wait_for_selector("#roleScreen:not([hidden])")
+        assert pg.locator("#roleCards .rolecard").count() == 3
+        assert "عميل" in pg.inner_text("#roleCards") and "مسؤول أعلى" in pg.inner_text("#roleCards")
+        assert pg.locator("#roleDevNote").is_visible()  # tests run without ADMIN_TOKEN / SUPERADMIN_TOKEN
+        pg.click("#roleLangSeg button[data-ui=en]")
+        assert pg.get_attribute("html", "dir") == "ltr" and "Super Admin" in pg.inner_text("#roleCards")
+        pg.click("#roleCards .rolecard[data-role=customer]")
+        pg.wait_for_selector("#roleScreen", state="hidden")
+        assert pg.evaluate("localStorage.getItem('tax02.role')") == "customer"
+        assert pg.locator("#tabs button[data-tab=aichat]").is_visible()
+        assert pg.locator("#tabs button[data-tab=stats]").is_hidden() and pg.locator("#devBanner").is_hidden()
+        pg.reload()
+        pg.wait_for_selector("#messages .msg.bot")
+        pg.wait_for_timeout(300)
+        assert pg.locator("#roleScreen").is_hidden()
+        assert pg.errors == [], pg.errors
+    finally:
+        ctx.close()
+
+
+def test_chat_with_ai_mode_multi_turn(page):
+    page.click("#tabs button[data-tab=aichat]")
+    page.wait_for_selector("#aiMessages .msg.bot")
+    box = "#aiMessages .msg.bot"
+
+    def ai(text):
+        n = page.locator(box).count()
+        page.fill("#aiInput", text)
+        page.click("#aiSend")
+        page.wait_for_function("n => document.querySelectorAll('#aiMessages .msg.bot').length > n && !document.querySelector('#aiMessages .typing')", arg=n)
+        return page.locator(box).last
+
+    first = ai("ما شروط النظام الضريبي المبسط للمشروعات الصغيرة؟")
+    assert "20 مليون" in first.inner_text() and first.locator(".pills .pill").count() >= 1
+    assert first.locator(".pills .pill").first.inner_text().startswith("[1]")
+    second = ai("وما هي نسب الضريبة؟")
+    assert second.locator(".pills .pill").count() >= 1  # follow-up re-ran retrieval with the conversation context
+    assert page.locator("#aiMessages .msg.user").count() == 2
+    page.click("#aiNew")
+    assert page.locator("#aiMessages .msg.user").count() == 0
+    assert page.errors == [], page.errors
+
+
+def test_admin_upload_and_superadmin_dashboard(page, tmp_path):
+    switch_role(page, "admin")
+    assert page.locator("#devBanner").is_visible()
+    page.click("#tabs button[data-tab=admin]")
+    f = tmp_path / "ui-upload.txt"
+    f.write_text("Pilot hydrogen workshop incentive: registered hydrogen workshops pay a reduced fee during the pilot year.", encoding="utf-8")
+    page.set_input_files("#upFile", str(f))
+    page.fill("#upForm input[name=title]", "Pilot hydrogen workshop incentive")
+    page.click("#upBtn")
+    page.wait_for_function("() => /✓|✗/.test(document.querySelector('#upMsg').textContent)")
+    assert "✓" in page.inner_text("#upMsg")
+    row = page.locator("#srcTable tbody tr:has-text('Pilot hydrogen workshop incentive')")
+    row.wait_for()
+    pid = row.get_attribute("data-id")
+    assert pid.startswith("admin-") and "plain-text" in row.inner_text()
+    switch_role(page, "superadmin")
+    page.click("#tabs button[data-tab=stats]")
+    page.wait_for_selector("#stKpis .kpi")
+    assert page.locator("#stSeries svg rect").count() >= 7
+    page.click("#periodSeg button[data-period=year]")
+    page.wait_for_function("() => document.querySelectorAll('#stSeries svg rect.bq').length === 12")
+    page.wait_for_selector("#stRoles .hbar")
+    assert "admin" in page.inner_text("#stRoles").lower() or "مسؤول" in page.inner_text("#stRoles")
+    page.request.delete(page.url.rstrip("/") + "/api/admin/sources/" + pid)
+    assert page.errors == [], page.errors

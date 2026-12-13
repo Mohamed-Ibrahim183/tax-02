@@ -151,6 +151,10 @@ OFFICIAL_NOTE = {
     "ar": "المقتطفات مأخوذة آليًا من وثيقة رسمية منشورة على بوابة مصلحة الضرائب المصرية (قد تحتوي على أخطاء استخراج/OCR)؛ راجع النص الأصلي.",
     "en": "Excerpts were extracted automatically from an official document published on the ETA portal (may contain extraction/OCR errors); check the original text.",
 }
+ADMIN_DOC_NOTE = {
+    "ar": "المقتطفات مأخوذة من مستند أو رابط أضافه مسؤول النظام (قد يحتوي على أخطاء استخراج/OCR)؛ راجع المصدر الأصلي.",
+    "en": "Excerpts come from a document or link added by an administrator (may contain extraction/OCR errors); check the original source.",
+}
 SAMPLE_NOTE = {
     "ar": "المحتوى مستند إلى بيانات نموذجية منظمة وليس نصًا قانونيًا رسميًا أو شاملًا.",
     "en": "Content is based on structured starter sample data, not official or exhaustive legal text.",
@@ -201,6 +205,11 @@ OFFICIAL_MIN_COVERAGE = 0.34  # long official documents match stray words more e
 K1, B_ = 1.5, 0.75
 DENSE_WEIGHT = 4.0  # hybrid score = BM25 + phrase bonus + DENSE_WEIGHT * best passage cosine
 RETRIEVAL_BACKEND = "hybrid: dense-vector cosine + BM25 + keyword-phrase bonus"
+
+
+def is_document(p: FacilitationPackage) -> bool:
+    """Long free-text sources (official PDFs, admin uploads / links): shown as closest passages, stricter gate."""
+    return p.source == "official" or (p.category or "").startswith("admin_")
 
 
 class Hit:
@@ -320,7 +329,7 @@ class Assistant:
         floor = self.embedder.dense_floor if self._vec_matrix else 0.0
         confident = [h for h in hits
                      if (h.lexical >= MIN_SCORE and h.dense >= floor
-                         and h.coverage >= (OFFICIAL_MIN_COVERAGE if h.pkg.source == "official" else MIN_COVERAGE))
+                         and h.coverage >= (OFFICIAL_MIN_COVERAGE if is_document(h.pkg) else MIN_COVERAGE))
                      or h.dense >= dense_min]
         return confident, (hits[0].coverage if hits else 0.0)
 
@@ -337,7 +346,9 @@ class Assistant:
     # ---- main entry ----------------------------------------------------
     def answer(self, message: str, *, mode: str = "external", lang: str = "auto",
                history: list[dict] | None = None, today: date | None = None,
-               session_id: str = "-") -> dict:
+               session_id: str = "-", conversational: bool = False) -> dict:
+        """Grounded answer. conversational=True (AI chat mode) lets the LLM see the conversation history
+        and write the reply from this turn's fresh retrieval results (adapter.chat instead of synthesize)."""
         self._ensure_fresh()
         today = today or date.today()
         mode = mode if mode in ("external", "internal") else "external"
@@ -346,9 +357,15 @@ class Assistant:
 
         wants_human = bool(_HUMAN_RE.search(message))
         hits, best_cov = self.retrieve(message)
+        prev_users = [h.get("content", "") for h in history if h.get("role") == "user"]
+        cur = tokenize(message)
+        if conversational and prev_users and 0 < len(cur) <= 6:
+            # AI chat mode: a short follow-up ("and the rates?") is retrieved together with the previous user
+            # turn, so the conversation keeps its topic; a new topic still ranks through its own words.
+            ctx_hits, ctx_cov = self.retrieve(prev_users[-1] + " " + message)
+            if ctx_hits:
+                hits, best_cov = ctx_hits, ctx_cov
         if not hits:
-            prev_users = [h.get("content", "") for h in history if h.get("role") == "user"]
-            cur = tokenize(message)
             # Contextual follow-up ("and the deadline?"): only when every word is known to the index,
             # so genuinely off-topic words (e.g. "passport") never inherit the previous topic.
             if prev_users and 0 < len(cur) <= 4 and all(t in self._df for t in cur):
@@ -361,12 +378,20 @@ class Assistant:
 
         if wants_human or not hits:
             reason = "user_requested_human" if wants_human else ("out_of_scope" if best_cov < MIN_COVERAGE else "low_confidence")
-            return self._escalation(base, message, history, lang, mode, reason, session_id, wants_human)
+            resp = self._escalation(base, message, history, lang, mode, reason, session_id, wants_human)
+            if conversational and not wants_human:
+                # Let the LLM say (in context) that the corpus does not cover this; never invent an answer.
+                said = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=[])
+                if said:
+                    resp["answer"], resp["llm_used"] = said + "\n\n" + ESCALATION_NOTE[lang], True
+            return resp
 
         top = hits[0]
         related = [h for h in hits[1:3] if h.score >= 0.6 * top.score]
         if top.pkg.source == "official":
             base["sample_data_note"] = OFFICIAL_NOTE[lang]
+        elif is_document(top.pkg):
+            base["sample_data_note"] = ADMIN_DOC_NOTE[lang]
         used = [top] + related
         expired = [h.pkg for h in used if h.pkg.is_expired(today)]
         soon = [h.pkg for h in used if (not h.pkg.is_expired(today)) and (h.pkg.days_left(today) is not None) and h.pkg.days_left(today) <= 30]
@@ -387,7 +412,7 @@ class Assistant:
 
         self._last_query = message
         evidence = self._evidence(top.pkg, message, lang)
-        if not evidence and top.pkg.source == "official" and lang != "ar":
+        if not evidence and is_document(top.pkg) and lang != "ar":
             evidence = self._evidence(top.pkg, message, "ar")
         if mode == "internal":
             answer, structured = self._internal_answer(top.pkg, related, lang, today, evidence)
@@ -395,10 +420,11 @@ class Assistant:
             answer, structured = self._external_answer(top.pkg, related, lang, today), None
 
         llm_used = False
-        contexts = ["%s\n%s\n%s\n(%s; effective %s; expiry %s)" % (h.pkg.title(lang), h.pkg.summary(lang), h.pkg.details(lang),
-                                                                  h.pkg.reference(lang), h.pkg.effective_date, h.pkg.expiry_date)
-                    for h in used]
-        rewritten = self.adapter.synthesize(question=message, lang=lang, mode=mode, contexts=contexts)
+        contexts = [self._context(h.pkg, message, lang) for h in used]
+        if conversational:
+            rewritten = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=contexts)
+        else:
+            rewritten = self.adapter.synthesize(question=message, lang=lang, mode=mode, contexts=contexts)
         if rewritten:
             answer, llm_used = rewritten, True
         if expiry_i18n:
@@ -428,6 +454,19 @@ class Assistant:
         return resp
 
     # ---- builders ------------------------------------------------------
+    def _context(self, p: FacilitationPackage, query: str, lang: str, max_chars: int = 2200) -> str:
+        """One numbered LLM source: title, the most relevant text (closest passages for long documents),
+        reference, URL and dates, so the model can cite it and keep the expiry facts."""
+        if is_document(p):
+            body = self._evidence(p, query, lang, k=4) or self._evidence(p, query, "ar", k=4) or self._evidence(p, query, "en", k=4)
+            body = body or (self._chunks.get((p.id, lang), []) or self._chunks.get((p.id, "ar"), []))[:3]
+            text = "\n".join(body)
+        else:
+            text = p.summary(lang) + "\n" + p.details(lang)
+        text = text if len(text) <= max_chars else text[:max_chars] + "…"
+        return "%s\n%s\n(Reference: %s; URL: %s; effective: %s; expiry: %s)" % (
+            p.title(lang), text, p.reference(lang), p.source_url, p.effective_date or "not stated", p.expiry_date or "none")
+
     @staticmethod
     def _citation(p: FacilitationPackage, lang: str, today: date) -> dict:
         return {"id": p.id, "title": p.title(lang), "reference": p.reference(lang), "reference_ar": p.source_reference_ar,
@@ -436,7 +475,7 @@ class Assistant:
 
     def _points(self, p: FacilitationPackage, lang: str) -> list[str]:
         """Bullets to show. Official documents are long: show only the passages closest to the query."""
-        if p.source == "official":
+        if is_document(p):
             q = getattr(self, "_last_query", "")
             pts = self._evidence(p, q, lang, k=3) or self._evidence(p, q, "ar", k=3)
             if not pts:
