@@ -43,7 +43,7 @@ def server_url():
     th.join(timeout=5)
 
 
-def _launch(p):
+def _launch(p, extra_args=()):
     exe = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE")
     attempts = [dict(executable_path=exe)] if exe else []
     attempts += [dict()]  # Playwright-managed Chromium
@@ -54,7 +54,7 @@ def _launch(p):
     last = None
     for kw in attempts:
         try:
-            return p.chromium.launch(headless=True, args=["--no-sandbox"], **kw)
+            return p.chromium.launch(headless=True, args=["--no-sandbox", *extra_args], **kw)
         except Exception as exc:  # try the next browser
             last = exc
     pytest.skip("No Chromium-based browser available for Playwright: %s" % last)
@@ -215,7 +215,8 @@ def test_role_screen_on_first_open_then_remembered(browser, server_url):
         pg.click("#roleCards .rolecard[data-role=customer]")
         pg.wait_for_selector("#roleScreen", state="hidden")
         assert pg.evaluate("localStorage.getItem('tax02.role')") == "customer"
-        assert pg.locator("#tabs button[data-tab=aichat]").is_visible()
+        assert pg.locator("#tabs button[data-tab=aichat]").count() == 0  # merged into the Assistant tab
+        assert pg.locator("#callBtn").is_visible() and pg.locator("#newChat").is_visible()
         assert pg.locator("#tabs button[data-tab=stats]").is_hidden() and pg.locator("#devBanner").is_hidden()
         pg.reload()
         pg.wait_for_selector("#messages .msg.bot")
@@ -226,26 +227,18 @@ def test_role_screen_on_first_open_then_remembered(browser, server_url):
         ctx.close()
 
 
-def test_chat_with_ai_mode_multi_turn(page):
-    page.click("#tabs button[data-tab=aichat]")
-    page.wait_for_selector("#aiMessages .msg.bot")
-    box = "#aiMessages .msg.bot"
-
-    def ai(text):
-        n = page.locator(box).count()
-        page.fill("#aiInput", text)
-        page.click("#aiSend")
-        page.wait_for_function("n => document.querySelectorAll('#aiMessages .msg.bot').length > n && !document.querySelector('#aiMessages .typing')", arg=n)
-        return page.locator(box).last
-
-    first = ai("ما شروط النظام الضريبي المبسط للمشروعات الصغيرة؟")
+def test_single_assistant_tab_multi_turn_and_new_conversation(page):
+    assert page.locator("#tabs button[data-tab=aichat]").count() == 0 and page.locator("#tab-aichat").count() == 0
+    first = ask(page, "ما شروط النظام الضريبي المبسط للمشروعات الصغيرة؟")
     assert "20 مليون" in first.inner_text() and first.locator(".pills .pill").count() >= 1
     assert first.locator(".pills .pill").first.inner_text().startswith("[1]")
-    second = ai("وما هي نسب الضريبة؟")
+    second = ask(page, "وما هي نسب الضريبة؟")
     assert second.locator(".pills .pill").count() >= 1  # follow-up re-ran retrieval with the conversation context
-    assert page.locator("#aiMessages .msg.user").count() == 2
-    page.click("#aiNew")
-    assert page.locator("#aiMessages .msg.user").count() == 0
+    greet = ask(page, "مرحبا")
+    assert "لم أستلم سؤالًا واضحًا" not in greet.inner_text()  # greetings are answered, not rejected
+    assert page.locator("#messages .msg.user").count() == 3
+    page.click("#newChat")
+    assert page.locator("#messages .msg.user").count() == 0
     assert page.errors == [], page.errors
 
 
@@ -274,3 +267,64 @@ def test_admin_upload_and_superadmin_dashboard(page, tmp_path):
     assert "admin" in page.inner_text("#stRoles").lower() or "مسؤول" in page.inner_text("#stRoles")
     page.request.delete(page.url.rstrip("/") + "/api/admin/sources/" + pid)
     assert page.errors == [], page.errors
+
+
+def _speech_like_wav(path, seconds_on=1.2, seconds_off=2.5, rate=48000):
+    import math
+    import struct
+    import wave
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        on = b"".join(struct.pack("<h", int(9000 * math.sin(2 * math.pi * 220 * i / rate) * (0.6 + 0.4 * math.sin(2 * math.pi * 3 * i / rate))))
+                      for i in range(int(rate * seconds_on)))
+        w.writeframes(on + b"\x00\x00" * int(rate * seconds_off))
+
+
+def test_voice_call_with_fake_microphone_end_to_end(browser, server_url, tmp_path, monkeypatch):
+    """Chromium's fake mic plays a WAV -> VAD ends the utterance -> WebSocket -> (mocked) Whisper -> RAG + streamed
+    (mocked) LLM -> sentence audio -> the page plays it, renders the cited answer with the model name, and listens again."""
+    import app.main as main
+    from app import asr, tts
+    from tests.test_llm_voice import StreamLLM, wav_bytes
+
+    monkeypatch.setattr(main.assistant, "adapter", StreamLLM("The simplified regime covers turnover up to EGP 20 million [1]. Rates are tiered by turnover [1]."))
+    monkeypatch.setattr(asr, "transcribe_detailed", lambda d, f, l: {"text": "What are the conditions of the simplified tax regime for small businesses?",
+                                                                    "language": "en", "provider": "groq", "model": "whisper-large-v3-turbo", "duration": 1.2})
+    monkeypatch.setattr(tts, "synthesize", lambda text, lang: {"engine": "groq", "model": "m", "format": "wav", "audio": wav_bytes(0.3)})
+    wav = tmp_path / "mic.wav"
+    _speech_like_wav(wav)
+    from types import SimpleNamespace
+    b = _launch(SimpleNamespace(chromium=browser.browser_type),
+                ("--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
+                 "--use-file-for-fake-audio-capture=%s" % wav, "--autoplay-policy=no-user-gesture-required"))
+    if True:
+        ctx = b.new_context(locale="en-US")
+        ctx.add_init_script("try { localStorage.setItem('tax02.role', 'customer'); } catch (e) {}")
+        ctx.grant_permissions(["microphone"], origin=server_url)
+        pg = ctx.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto(server_url + "/?lang=en")
+        pg.wait_for_selector("#messages .msg.bot")
+        assert pg.locator("#callPanel").is_hidden() and pg.locator("#pttBtn").is_hidden()
+        pg.click("#callBtn")
+        pg.wait_for_selector("#callPanel:not([hidden])")
+        pg.wait_for_function("() => window.__voiceEvents.some(e => e.type === 'audio_end')", timeout=30000)
+        ev = pg.evaluate("window.__voiceEvents")
+        types = [e["type"] for e in ev]
+        assert "speech_start" in types and "utterance_end" in types and "transcript" in types
+        assert types.index("transcript") < types.index("audio_play") < types.index("audio_end")
+        answer = next(e for e in ev if e["type"] == "answer")
+        assert answer["answered_by"] == "openai/gpt-oss-120b via Groq"
+        bot = pg.locator("#messages .msg.bot").last
+        assert "Answered by openai/gpt-oss-120b via Groq" in bot.inner_text() and bot.locator(".pills .pill").count() >= 1
+        assert "small businesses" in pg.locator("#messages .msg.user").last.inner_text()
+        assert "first audio" in pg.inner_text("#callStats")
+        pg.click("#endCallBtn")
+        pg.wait_for_selector("#callPanel", state="hidden")
+        assert errors == [], errors
+        ctx.close()
+        b.close()
+

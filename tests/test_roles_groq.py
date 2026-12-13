@@ -327,9 +327,15 @@ class FakeLLM(LLMAdapter):
         self.calls.append(("synthesize", question, lang, contexts, None))
         return None if self.fail else self.reply
 
-    def chat(self, *, history, message, lang, mode, contexts):
+    def chat(self, *, history, message, lang, mode, contexts, smalltalk=False, voice=False, on_delta=None):
         self.calls.append(("chat", message, lang, contexts, history))
-        return None if self.fail else self.reply
+        self.kw = {"smalltalk": smalltalk, "voice": voice}
+        if self.fail:
+            return None
+        if on_delta is not None:
+            for word in self.reply.split(" "):
+                on_delta(word + " ")
+        return self.reply
 
     def status(self):
         return {"provider": "fake", "model": "fake-1", "configured": True}
@@ -348,15 +354,18 @@ def test_customer_answer_uses_llm_keeps_expiry_warning_citations_disclaimer(clie
     assert d["answer"].startswith(d["expiry_warning"]) and "LLM reply grounded in [1]." in d["answer"]
     assert d["citations"] and "advisory" in d["disclaimer"].lower() and len(d["follow_ups"]) == 3
     kind, _, _, contexts, _ = fake_llm.calls[-1]
-    assert kind == "synthesize" and "Reference:" in contexts[0] and "expiry:" in contexts[0]
+    # the single Assistant tab is conversational: retrieval first, then adapter.chat with the session history
+    assert kind == "chat" and "Reference:" in contexts[0] and "expiry:" in contexts[0]
+    assert d["model"] == "fake-1" and d["answered_by"] == "fake-1 via fake"
 
 
 def test_llm_failure_falls_back_to_deterministic(client, monkeypatch):
     monkeypatch.setattr(main.assistant, "adapter", FakeLLM(fail=True))
     d = client.post("/api/chat", json={"message": "How can I get late payment penalties waived?"}).json()
     assert d["llm_used"] is False and d["topic_id"] == "late-fee-penalty-cap-waiver" and "penalt" in d["answer"].lower()
+    assert d["answered_by"] == "template-fallback" and d["model"] is None and d["llm_fallback_reason"]
     a = client.post("/api/ai-chat", json={"message": "How can I get late payment penalties waived?"}).json()
-    assert a["llm_used"] is False and a["citations"] and a["channel"] == "ai_chat"
+    assert a["llm_used"] is False and a["citations"] and a["channel"] == "ai_chat"  # deprecated alias, same pipeline
 
 
 def test_ai_chat_multi_turn_retrieves_every_turn_with_history(client, fake_llm):
