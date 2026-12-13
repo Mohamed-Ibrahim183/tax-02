@@ -324,4 +324,194 @@ def test_official_corpus_is_grounded_and_retrievable():
     for off_topic in ("best pizza restaurant", "passport renewal appointment", "weather in cairo tomorrow", "تجديد جواز السفر"):
         assert a.retrieve(off_topic)[0] == [], off_topic
     pkg = document_to_package(docs[0])
-    assert pkg.source == "official" and pkg.effective_date == ""
+    assert pkg.source == "official" and pkg.effective_date == docs[0]["effective_date"] != ""
+
+
+# ------------------------------------------------------------------ ETA PDF digit / OCR cleanup + verified dates
+def _load_ingest():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ingest_eta_cleanup", ROOT / "data" / "ingest_eta.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+INGEST = _load_ingest()
+OFFICIAL_DIR = ROOT / "data" / "official"
+HAVE_ETA_PDFS = (OFFICIAL_DIR / "law.no_.148.of_.2026.pdf").exists() and bool(shutil.which("pdftotext"))
+
+
+def test_fix_reversed_arabic_digits_years_dates_and_numbers():
+    fix = INGEST.fix_reversed_arabic_digits
+    # visual-order years / law numbers / dates from the 2026 gazette laws
+    assert fix("قانون رقم ٨٤١ لسنة ٦٢٠٢") == "قانون رقم ١٤٨ لسنة ٢٠٢٦"
+    assert fix("فى ٨٢ یولیة سنة ٦٢٠٢") == "فى ٢٨ یولیة سنة ٢٠٢٦"
+    assert fix("القانون رقم ٦٠٢ لسنة ٠٢٠٢ والقانون ٧٤١ لسنة ٤٨٩١") == "القانون رقم ٢٠٦ لسنة ٢٠٢٠ والقانون ١٤٧ لسنة ١٩٨٤"
+    assert fix("لسنة ٥٢٠٢") == "لسنة ٢٠٢٥" and fix("لسنة 5202") == "لسنة ٢٠٢٥" and fix("لسنة 4202") == "لسنة ٢٠٢٤"
+    assert fix("العام المالى ٦١٠٢/٧١٠٢") == "العام المالى ٢٠١٦/٢٠١٧"  # each side of a '/' is reversed on its own
+    # (other runs are reversed once the text shows reversed years, i.e. a visual-order font)
+    assert fix("لسنة ٦٢٠٢ نسبة )٥,٢١٪(") == "لسنة ٢٠٢٦ نسبة )١٢,٥٪("  # decimals reverse as one token
+    assert fix("لسنة ٦٢٠٢ العدد ٠٣ مكرر") == "لسنة ٢٠٢٦ العدد ٣٠ مكرر"
+    # Persian digits become Arabic-Indic; single digits and legitimate forward numbers are untouched
+    assert fix("المادة ۸ لسنة ۰۲۰۲") == "المادة ٨ لسنة ٢٠٢٠"
+    assert fix("لسنة ٢٠٢٦م و ٢٠٢٥ و ١٩٩١ و ٢٠٠٢") == "لسنة ٢٠٢٦م و ٢٠٢٥ و ١٩٩١ و ٢٠٠٢"
+    assert fix("مادة )٥( و ١- المصلحة") == "مادة )٥( و ١- المصلحة"
+    assert fix("") == "" and fix("بدون أرقام") == "بدون أرقام"
+    # a document that has no reversed year is not in reversed mode: other numbers stay as they are
+    assert fix("القانون رقم ١٤٨ لسنة ٢٠٢٦ وفى ٣٠ يوما") == "القانون رقم ١٤٨ لسنة ٢٠٢٦ وفى ٣٠ يوما"
+
+
+def test_fix_reversed_arabic_digits_reference_repairs_scrambled_runs():
+    fix = INGEST.fix_reversed_arabic_digits
+    stats: dict = {}
+    # '٠٢٢٦' is a scrambled 2026 (neither forward nor reversed); the reference (reading-order digits) settles it
+    ref = "حتى ٣١ ديسمبر سنة ٢٠٢٦ و ١٧٣ لسنة ٢٠٢٠"
+    assert fix("حتى ١٣ ديسمبر سنة ٠٢٢٦ و ٧١٣ لسنة ٠٢٠٢", reference_text=ref, stats=stats) == "حتى ٣١ ديسمبر سنة ٢٠٢٦ و ١٧٣ لسنة ٢٠٢٠"
+    assert stats["scrambled_fixed"] >= 1
+    # without a reference an ambiguous scrambled year is only repaired when exactly one year fits its digits
+    assert fix("سنة ٠٢٢٦ و٦٢٠٢") == "سنة ٢٠٢٦ و٢٠٢٦"
+    assert fix("سنة ٢٣٢٠ و٦٢٠٢").startswith("سنة ") and "٦٢٠٢" not in fix("سنة ٢٣٢٠ و٦٢٠٢")
+    # forward numbers present in the reference are kept even in a document with reversed years
+    assert fix("لسنة ٦٢٠٢ و٢٠٢٠", reference_text="لسنة ٢٠٢٦ و٢٠٢٠") == "لسنة ٢٠٢٦ و٢٠٢٠"
+
+
+def test_clean_arabic_pdf_text_text_layer_artifacts():
+    clean = INGEST.clean_arabic_pdf_text
+    raw = ("الجریدة الرسمیة – العدد ٠٣ مكرر )أ( فى ٨٢ یولیة سنة ٦٢٠٢\n٣\n"
+           "قانون رقم ٨٤١ لسنة ٦٢٠٢\n) المادة الأولى (\nيجدد  العمل  وفق ً ا لأحكام   القانون\u200f رقـم ٧٩\n"
+           "مادة )٥٤ مكررا(\nالجریدة الرسمیة – العدد ٠٣ مكرر )أ( فى ٨٢ یولیة سنة ٦٢٠٢\n٤\n(أ) الحصول على أمر (ب) صدور حكم\n\n\n\nنهاية")
+    out = clean(raw)
+    assert "٢٠٢٦" in out and "٦٢٠٢" not in out and "٨٤١" not in out
+    assert out.count("الجريدة الرسمية") == 1                       # running header kept once, Farsi yeh normalised
+    assert "فى ٢٨" in out and "العدد ٣٠ مكرر (أ)" in out
+    assert "(المادة الأولى)" in out and "مادة (٤٥ مكررا)" in out    # mirrored parentheses repaired
+    assert "(أ) الحصول على أمر (ب) صدور حكم" in out                 # correct parentheses not swapped
+    assert "وفقًا" in out and "\u200f" not in out and "  " not in out
+    assert not any(line.strip() in ("٣", "٤") for line in out.splitlines())  # bare page numbers dropped
+    assert "\n\n\n" not in out and clean("لـسنة الـضريبة") == "لسنة الضريبة"  # tatweel noise
+
+
+def test_clean_arabic_pdf_text_ocr_artifacts():
+    clean = INGEST.clean_arabic_pdf_text
+    raw = ("‎Sheba‏ تنفيذية | رقم ‎(١٧)‏ لسنة ٢٠٢٥\n2 2 2 2 2 2 2 2 < 2\n~ ~ |\n"
+           "المأموريه ........................ اسم الممول: ‏\nبشأن VAT ~ بعض القواعد¢ والضوابط\n\n\n\nآخر سطر")
+    out = clean(raw, is_ocr=True)
+    assert "Sheba" not in out and "|" not in out and "~" not in out and "¢" not in out
+    assert "\u200e" not in out and "\u200f" not in out
+    assert "2 2 2" not in out and "رقم (١٧) لسنة ٢٠٢٥" in out and "VAT" in out   # real content and whitelisted Latin kept
+    assert "........" not in out and "المأموريه" in out and "\n\n\n" not in out
+    # OCR digits are not "reversed": the visual-order repair must not run on OCR text
+    assert clean("لسنة ٥٢٠٢", is_ocr=True) == "لسنة ٥٢٠٢"
+
+
+@pytest.mark.skipif(not HAVE_ETA_PDFS, reason="official PDFs / pdftotext not available (python data/ingest_eta.py download)")
+def test_text_layer_pdfs_are_cleaned_and_match_reading_order_digits():
+    """Real PDFs: every multi-digit number of the cleaned pypdf text appears in poppler's reading-order text."""
+    from collections import Counter
+
+    from app import ocr as ocr_mod
+    for name in ("law.no_.152.of_.2026.pdf", "law.no_.151.of_.2026.pdf", "law_no.5.of_.2025.pdf"):
+        path = OFFICIAL_DIR / name
+        raw, _ = ocr_mod.pdf_text_layer(path.read_bytes())
+        ref = INGEST.pdftotext_reference(path)
+        assert INGEST.reversed_year_tokens(raw), name  # the artifact really is there before cleaning
+        cleaned = INGEST.clean_arabic_pdf_text(raw, reference_text=ref)
+        assert not INGEST.reversed_year_tokens(cleaned), name
+        assert not (Counter(INGEST.numeric_tokens(cleaned)) - Counter(INGEST.numeric_tokens(ref))), name
+        # the pure heuristic (no poppler reference) also clears every reversed year
+        assert not INGEST.reversed_year_tokens(INGEST.clean_arabic_pdf_text(raw)), name
+    t152 = INGEST.clean_arabic_pdf_text(ocr_mod.pdf_text_layer((OFFICIAL_DIR / "law.no_.152.of_.2026.pdf").read_bytes())[0],
+                                        reference_text=INGEST.pdftotext_reference(OFFICIAL_DIR / "law.no_.152.of_.2026.pdf"))
+    assert "حتى ٣١ ديسمبر ٢٠٢٦" in t152 and "حتى ٣١ ديسمبر سنة ٢٠٢٦" in t152 and "قانون رقم ١٥٢ لسنة ٢٠٢٦" in t152
+
+
+# every date below was read from the PDF (text layer, or the page image for the scanned ones); see
+# date_source_note in data/official/manifest.json for the clause behind each
+VERIFIED_DATES = {
+    "eta-law-no-148-of-2026": ("2026-07-29", None), "eta-law-no-149-of-2026": ("2026-07-29", None),
+    "eta-law-no-150-of-2026": ("2026-07-29", None), "eta-law-no-151-of-2026": ("2026-07-29", None),
+    "eta-law-no-152-of-2026": ("2026-07-29", "2026-12-31"), "eta-law-no-153-of-2026": ("2026-07-29", None),
+    "eta-law-no-5-of-2025": ("2025-02-13", None), "eta-law-no-6-of-2025": ("2025-03-01", None),
+    "eta-law-no-7-of-2025": ("2025-02-13", None), "eta-qarar-no-167-of-2025": ("2025-05-13", None),
+    "eta-decision-no-90-of-2025": ("2025-03", None),
+    "eta-instructions-no-17-of-2025": ("2025-02-13", None), "eta-instructions-no-25-of-2025": ("2025-02-13", None),
+    "eta-nmwdhj-1-tysyrat-tlb-tswyt-nza-0": ("2025-03", None),
+    "eta-nmwdhj-2-tysyrat-tlb-mhasbt-n-tsrf-qary-arbah-rasmalyt-0": ("2025-03", None),
+    "eta-the-tax-incentives-and-facilitation-guide-v1": ("2025-02", None),
+}
+
+
+def _manifest_docs():
+    return json.loads((OFFICIAL_DIR / "manifest.json").read_text(encoding="utf-8"))["documents"]
+
+
+def test_manifest_has_verified_dates_for_all_16_documents():
+    import re
+    from datetime import date
+
+    docs = _manifest_docs()
+    assert len(docs) == 16 and {d["id"] for d in docs} == set(VERIFIED_DATES)
+    for d in docs:
+        eff, exp = VERIFIED_DATES[d["id"]]
+        assert d["effective_date"] == eff and d.get("expiry_date") == exp, d["id"]
+        if d["date_precision"] == "day":
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", eff) and date.fromisoformat(eff), d["id"]
+        else:  # the PDF itself prints only a month: no day is invented
+            assert d["date_precision"] == "month" and re.fullmatch(r"\d{4}-\d{2}", eff), d["id"]
+        if exp:
+            assert date.fromisoformat(exp) >= date.fromisoformat(eff[:7] + "-01")
+        assert d["date_kind"] in ("own", "inherited"), d["id"]
+        assert len(d["date_source_note"]) > 80 and len(d["date_source_note_ar"]) > 80, d["id"]
+    kinds = {d["id"]: d["date_kind"] for d in docs}
+    assert sorted(i for i, k in kinds.items() if k == "inherited") == sorted(
+        ["eta-instructions-no-17-of-2025", "eta-instructions-no-25-of-2025", "eta-nmwdhj-1-tysyrat-tlb-tswyt-nza-0",
+         "eta-nmwdhj-2-tysyrat-tlb-mhasbt-n-tsrf-qary-arbah-rasmalyt-0"])
+    assert sum(d["date_precision"] == "day" for d in docs) == 12  # 12 full ISO dates, 4 month-precision (printed month only)
+
+
+def test_official_corpus_is_clean_and_carries_the_manifest_dates():
+    corpus = json.loads((ROOT / "data" / "official_corpus.json").read_text(encoding="utf-8"))
+    docs = {d["id"]: d for d in corpus["documents"]}
+    assert set(docs) == set(VERIFIED_DATES)
+    manifest = {d["id"]: d for d in _manifest_docs()}
+    for did, d in docs.items():
+        assert d["effective_date"] == manifest[did]["effective_date"] != "", did
+        assert d.get("expiry_date") == manifest[did].get("expiry_date"), did
+        assert not INGEST.reversed_year_tokens(d["text"]), did
+        assert not any(bad in d["text"] for bad in ("٦٢٠٢", "٥٢٠٢", "٤٢٠٢", "6202", "5202", "4202")), did
+        assert "\u200f" not in d["text"] and "\u200e" not in d["text"] and "\u0640" not in d["text"], did
+        assert "cleanup" in d, did
+    # reading-order text of the 2026 gazette laws
+    assert "قانون رقم ١٤٨ لسنة ٢٠٢٦" in docs["eta-law-no-148-of-2026"]["text"]
+    assert "حتى ٣١ ديسمبر ٢٠٢٦" in docs["eta-law-no-152-of-2026"]["text"]
+    assert "١٦ يونيو ٢٠٢٣" in docs["eta-law-no-151-of-2026"]["text"]
+    assert "(١٢,٥٪)" in docs["eta-law-no-7-of-2025"]["text"]
+
+
+def test_official_packages_and_citations_show_verified_dates_not_placeholder():
+    corpus_path = ROOT / "data" / "official_corpus.json"
+    store = Store(":memory:")
+    store.seed_from_json(SEED)
+    assert load_corpus(store, corpus_path) == 16
+    for did, (eff, exp) in VERIFIED_DATES.items():
+        pkg = store.get_package(did)
+        assert pkg.source == "official" and pkg.effective_date == eff and pkg.expiry_date == exp, did
+        assert pkg.details_ar.startswith("مصدر التحقق من تاريخ السريان") and pkg.details_en.startswith("Effective-date source"), did
+    assert "inherited" in store.get_package("eta-instructions-no-17-of-2025").summary_en
+    assert "month" in store.get_package("eta-decision-no-90-of-2025").summary_en
+    a = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
+    cited = []
+    for q, lang in (("قانون إنهاء المنازعات الضريبية رقم 79 لسنة 2016 تجديد العمل", "ar"),
+                    ("تسوية أوضاع الممولين والمكلفين القانون رقم 5 لسنة 2025", "ar"),
+                    ("small businesses incentives law 6 of 2025 annual turnover 20 million", "en"),
+                    ("stamp duty on securities sales law 153 of 2026", "en")):
+        resp = a.answer(q, lang=lang)
+        official = [c for c in resp["citations"] if c["id"].startswith("eta-")]
+        assert official, q
+        for c in official:
+            assert c["effective_date"] == VERIFIED_DATES[c["id"]][0] and c["effective_date"] != "راجع النص الرسمي", (q, c["id"])
+        cited += [c["id"] for c in official]
+    assert "eta-law-no-152-of-2026" in cited
+    c152 = [c for c in a.answer("قانون إنهاء المنازعات الضريبية رقم 79 لسنة 2016 تجديد العمل", lang="ar")["citations"]
+            if c["id"] == "eta-law-no-152-of-2026"][0]
+    assert c152["expiry_date"] == "2026-12-31"

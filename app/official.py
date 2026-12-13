@@ -4,7 +4,11 @@ The corpus is produced by data/ingest_eta.py from the PDFs published on the ETA 
 "الأدلة التعريفية والقوانين والقرارات لمبادرة الحوافز والتسهيلات الضريبية". Each document becomes one
 FacilitationPackage with source="official", category="official_document", the exact official
 URL, and its text split into retrievable passages (embedded for vector search like any other chunk).
-No legal text is invented: passages are exactly what pypdf / OCR extracted from the official PDFs.
+No legal text is invented: passages are what pypdf / OCR extracted from the official PDFs (after the digit /
+OCR cleanup in data/ingest_eta.py). effective_date / expiry_date come from data/official/manifest.json, where each
+date was read from the PDF itself and is documented in date_source_note (+ _ar); the note is also stored as the
+first passage so the assistant can cite where a date came from. Dates are ISO YYYY-MM-DD, or YYYY-MM when the PDF
+prints only the month (date_precision == "month").
 """
 from __future__ import annotations
 
@@ -47,17 +51,34 @@ def split_passages(text: str, max_chars: int = PASSAGE_CHARS) -> list[str]:
     return [p for p in out if len(p) >= 20]
 
 
+def _date_summary(doc: dict, lang: str) -> str:
+    """One short sentence about how the shown effective date was obtained (empty when the doc has no date)."""
+    if not doc.get("effective_date"):
+        return ""
+    ar = lang == "ar"
+    out = []
+    if doc.get("date_kind") == "inherited":
+        out.append("تاريخ السريان موروث من القانون/القرار المنفَّذ (لا يحمل المستند تاريخًا خاصًا به)." if ar
+                   else "The effective date is inherited from the law/decision it implements (the document carries no date of its own).")
+    if doc.get("date_precision") == "month":
+        out.append("المطبوع في المستند هو الشهر فقط." if ar else "The document prints only the month.")
+    return " ".join(out)
+
+
 def document_to_package(doc: dict) -> FacilitationPackage:
     passages = split_passages(doc.get("text", ""))
+    note_ar, note_en = (doc.get("date_source_note_ar") or "").strip(), (doc.get("date_source_note") or "").strip()
+    if note_ar:
+        passages.insert(0, "مصدر التحقق من تاريخ السريان: " + note_ar)
     title_ar, title_en = doc["title_ar"], doc.get("title_en") or doc["title_ar"]
     return FacilitationPackage(
         id=doc["id"], category="official_document", title_ar=title_ar, title_en=title_en,
         source_reference_ar="وثيقة رسمية منشورة على بوابة مصلحة الضرائب المصرية — %s" % title_ar,
         source_reference_en="Official document published on the Egyptian Tax Authority portal — %s" % title_en,
-        source_url=doc["url"], effective_date=doc.get("effective_date") or "", expiry_date=None,
-        summary_ar="%s (نص مستخرج آليًا من ملف PDF الرسمي؛ طريقة الاستخراج: %s)." % (title_ar, doc.get("extraction_method", "?")),
-        summary_en="%s (text extracted automatically from the official PDF; method: %s)." % (title_en, doc.get("extraction_method", "?")),
-        details_ar="\n".join(passages), details_en="",
+        source_url=doc["url"], effective_date=doc.get("effective_date") or "", expiry_date=doc.get("expiry_date") or None,
+        summary_ar=("%s (نص مستخرج آليًا من ملف PDF الرسمي؛ طريقة الاستخراج: %s). %s" % (title_ar, doc.get("extraction_method", "?"), _date_summary(doc, "ar"))).strip(),
+        summary_en=("%s (text extracted automatically from the official PDF; method: %s). %s" % (title_en, doc.get("extraction_method", "?"), _date_summary(doc, "en"))).strip(),
+        details_ar="\n".join(passages), details_en=("Effective-date source: " + note_en) if note_en else "",
         keywords_ar=[title_ar] + list(doc.get("keywords_ar", [])), keywords_en=[title_en] + list(doc.get("keywords_en", [])),
         follow_ups_ar=[], follow_ups_en=[], source="official")
 
