@@ -151,6 +151,7 @@ class FaqAnalyticsEvent:
     question: str
     escalated: bool
     expired_hit: bool
+    channel: str = "qa"  # qa (customer Q&A) | ai_chat (conversational "Chat with AI" mode)
 
 
 def dumps(value) -> str:

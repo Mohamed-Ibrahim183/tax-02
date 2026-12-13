@@ -5,6 +5,18 @@
 
 **English** · [العربية](#العربية)
 
+## What's new in v1.2: roles, admin ingestion, statistics and the Groq LLM
+
+| Feature | What it does | Where |
+|---|---|---|
+| Role selection on open | Bilingual screen: **Customer** (default), **Admin**, **Super Admin**; remembered in `localStorage`, "Switch role" in the top bar. Admin / super-admin routes are enforced server-side with `ADMIN_TOKEN` / `SUPERADMIN_TOKEN` (`X-Role-Token` header); **dev mode** (both unset) opens them and shows a banner | `app/auth.py`, `static/` |
+| Groq LLM answers | With `LLM_PROVIDER=groq` + `GROQ_API_KEY`, the LLM (`openai/gpt-oss-120b` by default) writes the customer answer from the retrieved passages, citing `[n]`, in the user's language; expiry warnings, disclaimer, follow-ups and escalation are kept; any failure falls back to the deterministic answer | `app/llm_adapter.py`, `app/rag.py` |
+| Chat with AI | Multi-turn conversation (`POST /api/ai-chat`): the LLM sees the history and fresh retrieval results every turn, and says when the corpus does not cover something | `app/main.py`, `static/app.js` |
+| Admin ingestion | Upload PDF / scanned PDF / images / .txt / .docx, or add a link (SSRF-safe fetch); text layer → OCR fallback → passages → embedded into `data/tax02.db`; sources list with delete and ingestion status | `app/ingest.py`, `/api/admin/*` |
+| Super-admin dashboard | Day / week / month / year: questions, top topics & questions, escalation rate, language split, Q&A vs AI chat, navigation trends (`POST /api/track`), inline-SVG charts | `app/analytics.py`, `/api/stats` |
+
+Details: [`docs/ROLES_AND_LLM.md`](docs/ROLES_AND_LLM.md).
+
 ## What's new in v1.1: all TAX-02 gaps closed
 
 | Gap | Now | Where |
@@ -85,8 +97,9 @@ Python 3.10+ · FastAPI · Pydantic · SQLite · NumPy · `pypdf` · Tesseract O
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 sudo apt-get install tesseract-ocr tesseract-ocr-ara poppler-utils   # OCR (macOS: brew install tesseract tesseract-lang poppler)
+cp .env.example .env                                    # then set GROQ_API_KEY (and ADMIN_TOKEN / SUPERADMIN_TOKEN)
 uvicorn app.main:app --reload                           # open http://127.0.0.1:8000
-pytest                                                  # run the test-suite
+pytest                                                  # run the test-suite (never calls Groq; ignores .env)
 docker compose up --build                               # or: one-command Docker deployment
 
 # optional local ML (multilingual embeddings + local Whisper)
@@ -103,22 +116,27 @@ pip install -r requirements-dev.txt && python -m playwright install chromium
 | `ASR_MODEL` | `tiny` | faster-whisper model (`small`/`medium` = better Egyptian Arabic) |
 | `OCR_LANG` | `ara+eng` | Tesseract languages |
 | `TAX_AI_LOAD_OFFICIAL` | `1` | index `data/official_corpus.json` at start-up |
-| `OPENAI_API_KEY` (+ `OPENAI_BASE_URL`, `OPENAI_MODEL`) | (unset) | optional LLM rephrasing / embeddings / Whisper API |
+| `LLM_PROVIDER` | `auto` | `groq` · `openai` · `none` · `auto` (groq if `GROQ_API_KEY`, else openai if `OPENAI_API_KEY`, else deterministic) |
+| `GROQ_API_KEY` (+ `GROQ_MODEL`, `GROQ_BASE_URL`, `GROQ_REASONING_EFFORT`) | (unset) / `openai/gpt-oss-120b` / `https://api.groq.com/openai/v1` / `low` | Groq LLM for grounded answers and Chat with AI (never used for embeddings) |
+| `ADMIN_TOKEN` / `SUPERADMIN_TOKEN` | (unset = dev mode) | tokens for the Admin and Super Admin roles (`X-Role-Token` header); when both are unset every role is open and the UI shows a dev-mode banner |
+| `OPENAI_API_KEY` (+ `OPENAI_BASE_URL`, `OPENAI_MODEL`) | (unset) | optional OpenAI-compatible LLM / embeddings / Whisper API |
 | `TAX_AI_DB` | `data/tax02.db` | SQLite path |
+| `TAX_AI_DOTENV` | `1` | load `.env` at start-up (python-dotenv; real environment variables win) |
 
 **Tests.** `pytest` runs API, embeddings/hybrid retrieval, OCR (real Tesseract when installed, mocked fallback test otherwise), ASR (real faster-whisper transcription of `tests/fixtures/sample_en.wav` when installed; OpenAI path mocked) and the Playwright UI suite (skipped if no Chromium). CI needs no paid keys: tests force the offline hashing embedder.
 
 ### 8. Project layout
 ```
 app/            main.py (API) · rag.py (hybrid retrieval+answers) · embeddings.py · asr.py (+asr_stub.py shim) · ocr.py
-                official.py · privacy.py · store.py · models.py · analytics.py · llm_adapter.py · crm_handoff_stub.py
+                official.py · privacy.py · store.py · models.py · analytics.py · llm_adapter.py (Groq/OpenAI) · crm_handoff_stub.py
+                auth.py (roles) · ingest.py (admin file/URL ingestion)
 data/           tax_packages.json (starter sample, 8 entries) · official_corpus.json (16 official ETA PDFs, extracted)
                 official/manifest.json · ingest_eta.py · OFFICIAL_SOURCES.md
-docs/           STAGE1_PROPOSAL.md · TAX-02_Pitch_Deck.pptx
+docs/           STAGE1_PROPOSAL.md · TAX-02_Pitch_Deck.pptx · ROLES_AND_LLM.md
 scripts/        generate_pitch_deck.py
 db/schema.sql   PostgreSQL + pgvector schema (full version)
 static/         index.html · styles.css · app.js · embed.js
-tests/          conftest.py · test_api.py · test_features.py · test_ui_playwright.py · fixtures/sample_en.wav
+tests/          conftest.py · test_api.py · test_features.py · test_roles_groq.py · test_ui_playwright.py · fixtures/sample_en.wav
 Dockerfile · docker-compose.yml · requirements.txt · LICENSE (MIT)
 ```
 
@@ -130,9 +148,14 @@ Dockerfile · docker-compose.yml · requirements.txt · LICENSE (MIT)
 | `POST /api/chat` | `{message, mode: external\|internal, lang: auto\|ar\|en, history?, session_id?}` → answer, `citations`, `is_expired`/`expiry_warning`, `disclaimer`, `follow_ups[3]`, `escalate`/`escalation_summary`/`ticket`, `structured` (internal), `pii`, `session_id` |
 | `POST /api/chat/upload` | multipart: `file` (.txt, .pdf, scanned .pdf, .png/.jpg/.jpeg/.webp/.tiff), `question`, `mode`, `lang`, `session_id` → `attachment.extraction` = plain-text / text-layer / ocr |
 | `POST /api/asr` | multipart `file` (.webm/.wav/.mp3/.m4a/.ogg), `lang` → `{text (PII-masked), provider, model, duration}`; 503 + setup hint if no ASR backend |
-| `GET /api/knowledge` · `POST /api/knowledge` · `DELETE /api/knowledge/{id}` | List / hot-add / remove (custom entries only) |
+| `POST /api/ai-chat` | Chat with AI: `{message, history?, lang?, mode?, session_id?}` → same shape as `/api/chat` + `channel: "ai_chat"`, `llm_used` |
+| `GET /api/roles` · `GET /api/auth/check?role=` | Role / dev-mode status · validate an `X-Role-Token` |
+| `POST /api/admin/upload` · `POST /api/admin/url` · `GET /api/admin/sources` · `DELETE /api/admin/sources/{id}` | **Admin**: ingest a file / link into the vector index, list sources with status, delete |
+| `GET /api/stats?period=day\|week\|month\|year` | **Super Admin**: period statistics + navigation trends |
+| `POST /api/track` | Navigation events `{event, target, role}` (slugs only, no PII) |
+| `GET /api/knowledge` · `POST /api/knowledge` · `DELETE /api/knowledge/{id}` | **Admin**: list / hot-add / remove (custom entries only) |
 | `GET /api/deadlines` | Active / expiring / expired facilitations |
-| `GET /api/analytics` | Totals, top topics & questions, AR/EN & mode split, escalation rate, expired-deadline hits |
+| `GET /api/analytics` | **Admin**: totals, top topics & questions, AR/EN & mode split, escalation rate, expired-deadline hits |
 | `GET /api/escalations` · `GET /api/escalations/{id}` · `/download` · `POST /{id}/handoff` | Tickets, text download, CRM stub |
 Interactive docs: `/docs`.
 
@@ -198,7 +221,9 @@ uvicorn app.main:app --reload      # ثم افتح http://127.0.0.1:8000
 pytest                             # تشغيل الاختبارات
 docker compose up --build          # أو التشغيل بأمر واحد عبر Docker
 ```
-لا حاجة لأي مفتاح API؛ ويمكن اختياريًا ضبط `OPENAI_API_KEY` لإعادة صياغة الإجابة المستندة للمصادر.
+لا حاجة لأي مفتاح API للتشغيل الأساسي. لتفعيل النموذج اللغوي Groq انسخ `.env.example` إلى `.env` واضبط `GROQ_API_KEY` و`LLM_PROVIDER=groq`.
+
+**الأدوار:** عند فتح التطبيق تظهر شاشة لاختيار الدور: **عميل** (افتراضي: الأسئلة والمحادثة مع الذكاء الاصطناعي)، **مسؤول** (رفع الملفات وإضافة الروابط إلى قاعدة المعرفة مع OCR والفهرسة المتجهية)، **مسؤول أعلى** (لوحة إحصاءات يومية/أسبوعية/شهرية/سنوية). تُفرض الصلاحيات على الخادم عبر `ADMIN_TOKEN` و`SUPERADMIN_TOKEN`؛ وإذا لم يُضبطا يعمل التطبيق في **وضع التطوير** مع شريط تنبيه واضح. التفاصيل في `docs/ROLES_AND_LLM.md`.
 
 ### ٥. خارطة الطريق: النسخة التجريبية مقابل الكاملة
 نقل الاسترجاع الهجين إلى pgvector · نموذج لغوي سيادي · نماذج Whisper أكبر · إدخال دليل الدعم الفني للمرحلة الثانية · التحقق من تواريخ السريان من الجريدة الرسمية · سير عمل قانوني لاعتماد الإدخالات · ربط حقيقي بنظام CRM ومركز الاتصال · صلاحيات وتدقيق · نشر على Kubernetes.
