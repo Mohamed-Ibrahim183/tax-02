@@ -4,6 +4,9 @@ services:
     build: .
     ports:
       - "8000:8000"
+    env_file:
+      - path: .env          # LLM_PROVIDER, GROQ_API_KEY, GROQ_MODEL, ADMIN_TOKEN, SUPERADMIN_TOKEN (see .env.example)
+        required: false
     environment:
       TAX_AI_DB: /data/tax02.db
       # Optional: let an OpenAI-compatible (or sovereign) LLM rephrase grounded answers

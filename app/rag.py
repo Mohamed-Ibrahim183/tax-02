@@ -14,7 +14,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 
 from .embeddings import EmbeddingProvider, cosine_many, get_provider
-from .llm_adapter import LLMAdapter, NullAdapter
+from .llm_adapter import LLMAdapter, NullAdapter, model_of
 from .models import FacilitationPackage
 from .store import Store, bullets
 
@@ -155,6 +155,40 @@ ITIDA_NOTE = {
     "ar": "المصدر: صفحة مسار TAX-02 الرسمية على موقع هاكاثون المالية العامة (ITIDA)، وهي توضيحات للمسابقة وليست نصًا تشريعيًا؛ راجع القوانين والقرارات المشار إليها.",
     "en": "Source: the official TAX-02 track page on the Public Finance Impact Hackathon site (ITIDA); these are competition clarifications, not legal text. Check the laws and decisions it points to.",
 }
+ADMIN_DOC_NOTE = {
+    "ar": "المقتطفات مأخوذة من مستند أو رابط أضافه مسؤول النظام (قد يحتوي على أخطاء استخراج/OCR)؛ راجع المصدر الأصلي.",
+    "en": "Excerpts come from a document or link added by an administrator (may contain extraction/OCR errors); check the original source.",
+}
+_GREETING_RE = re.compile(
+    r"^\s*(hi+|hey+|hello+|hiya|yo|good\s+(morning|afternoon|evening|night)|how\s+are\s+you\S*|thanks?(\s+you)?|thank\s+you"
+    r"|ok(ay)?|bye|goodbye|who\s+are\s+you|what\s+can\s+you\s+do"
+    r"|مرحب[اًا]*|اهلا|أهلا|أهلًا|اهلًا|هاي|هلا|السلام\s+عليكم\S*|سلام|صباح\s+\S+|مساء\s+\S+|ازيك|إزيك|ازيكم|عامل\s+ايه|شكرا\S*|شكرًا|تمام|مين\s+انت|انت\s+مين)"
+    r"[\s!?.؟،,]*$", re.I)
+SMALLTALK_FALLBACK = {
+    "ar": "أهلًا بك! أنا يوسر — الضرائب أصبحت أسهل. اسألني مثلًا عن النظام الضريبي المبسط للمشروعات الصغيرة، أو الإعفاء من غرامات التأخير، أو إنهاء النزاعات الضريبية.",
+    "en": "Hello! I'm Yousr — taxes have become easier. Ask me, for example, about the simplified tax regime for small businesses, late-payment penalty waivers or settling tax disputes.",
+}
+
+
+def is_smalltalk(message: str) -> bool:
+    """Greetings / thanks / "how are you" — answered by the LLM directly (no retrieval, no escalation)."""
+    return bool(_GREETING_RE.match(message or ""))
+
+
+def llm_meta(adapter: LLMAdapter, reply) -> dict:
+    """Which model wrote this answer, for the API (model / answered_by) and the UI label."""
+    if reply:
+        model = model_of(reply, adapter)
+        provider = getattr(reply, "provider", None) or adapter.provider
+        label = "%s via %s" % (model, {"groq": "Groq", "openai": "OpenAI-compatible API"}.get(provider, provider))
+        return {"llm_used": True, "model": model, "llm_provider": provider, "answered_by": label, "llm_fallback_reason": None,
+                "llm_notice": getattr(adapter, "notice", None)}
+    configured = adapter.status().get("configured", False)
+    reason = (getattr(adapter, "last_error", None) or "llm_unavailable") if configured else "llm_not_configured"
+    return {"llm_used": False, "model": None, "llm_provider": adapter.provider, "answered_by": "template-fallback",
+            "llm_fallback_reason": reason, "llm_notice": None}
+
+
 SAMPLE_NOTE = {
     "ar": "المحتوى مستند إلى بيانات نموذجية منظمة وليس نصًا قانونيًا رسميًا أو شاملًا.",
     "en": "Content is based on structured starter sample data, not official or exhaustive legal text.",
@@ -208,6 +242,11 @@ RETRIEVAL_BACKEND = "hybrid: dense-vector cosine + BM25 + keyword-phrase bonus"
 # Ranking weight per category: the ITIDA track brief/Q&A are competition clarifications that quote law numbers a lot,
 # so they are ranked below the ETA laws/decrees/guides they point to (they still answer when nothing else matches).
 CATEGORY_WEIGHT = {"itida_track": 0.7}
+
+
+def is_document(p: FacilitationPackage) -> bool:
+    """Long free-text sources (official PDFs, admin uploads / links): shown as closest passages, stricter gate."""
+    return p.source == "official" or (p.category or "").startswith("admin_")
 
 
 class Hit:
@@ -328,7 +367,7 @@ class Assistant:
         floor = self.embedder.dense_floor if self._vec_matrix else 0.0
         confident = [h for h in hits
                      if (h.lexical >= MIN_SCORE and h.dense >= floor
-                         and h.coverage >= (OFFICIAL_MIN_COVERAGE if h.pkg.source == "official" else MIN_COVERAGE))
+                         and h.coverage >= (OFFICIAL_MIN_COVERAGE if is_document(h.pkg) else MIN_COVERAGE))
                      or h.dense >= dense_min]
         return confident, (hits[0].coverage if hits else 0.0)
 
@@ -345,7 +384,11 @@ class Assistant:
     # ---- main entry ----------------------------------------------------
     def answer(self, message: str, *, mode: str = "external", lang: str = "auto",
                history: list[dict] | None = None, today: date | None = None,
-               session_id: str = "-") -> dict:
+               session_id: str = "-", conversational: bool = False, voice: bool = False, on_delta=None) -> dict:
+        """Grounded answer: retrieval first, then the LLM writes the reply from the retrieved passages (cited).
+        conversational=True (the chat UI) lets the LLM see the conversation history (adapter.chat instead of
+        synthesize). on_delta streams the LLM tokens (voice calls). Greetings / small talk go straight to the
+        LLM without retrieval or escalation. Every response says which model wrote it (model / answered_by)."""
         self._ensure_fresh()
         today = today or date.today()
         mode = mode if mode in ("external", "internal") else "external"
@@ -353,10 +396,22 @@ class Assistant:
         lang = lang if lang in ("ar", "en") else detect_lang(message)
 
         wants_human = bool(_HUMAN_RE.search(message))
-        hits, best_cov = self.retrieve(message)
+        prev_users = [h.get("content", "") for h in history if h.get("role") == "user"]
+        cur = tokenize(message)
+        if not wants_human and (is_smalltalk(message) or (not cur and not prev_users)):
+            return self._smalltalk(message, history, lang, mode, voice, on_delta)
+        if not cur and prev_users:  # "tell me more" / "and then?": only stopwords -> stay on the previous topic
+            message_q = prev_users[-1] + " " + message
+        else:
+            message_q = message
+        hits, best_cov = self.retrieve(message_q)
+        if conversational and prev_users and 0 < len(cur) <= 6 and (hits or all(t in self._df for t in cur)):
+            # AI chat mode: a short follow-up ("and the rates?") is retrieved together with the previous user
+            # turn, so the conversation keeps its topic; a new topic still ranks through its own words.
+            ctx_hits, ctx_cov = self.retrieve(prev_users[-1] + " " + message)
+            if ctx_hits:
+                hits, best_cov = ctx_hits, ctx_cov
         if not hits:
-            prev_users = [h.get("content", "") for h in history if h.get("role") == "user"]
-            cur = tokenize(message)
             # Contextual follow-up ("and the deadline?"): only when every word is known to the index,
             # so genuinely off-topic words (e.g. "passport") never inherit the previous topic.
             if prev_users and 0 < len(cur) <= 4 and all(t in self._df for t in cur):
@@ -369,12 +424,23 @@ class Assistant:
 
         if wants_human or not hits:
             reason = "user_requested_human" if wants_human else ("out_of_scope" if best_cov < MIN_COVERAGE else "low_confidence")
-            return self._escalation(base, message, history, lang, mode, reason, session_id, wants_human)
+            resp = self._escalation(base, message, history, lang, mode, reason, session_id, wants_human)
+            said = None
+            if conversational and not wants_human:
+                # Let the LLM say (in context) that the corpus does not cover this; never invent an answer.
+                said = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=[],
+                                         voice=voice, on_delta=on_delta)
+                if said:
+                    resp["answer"] = said + "\n\n" + ESCALATION_NOTE[lang]
+            resp.update(llm_meta(self.adapter, said))
+            return resp
 
         top = hits[0]
         related = [h for h in hits[1:3] if h.score >= 0.6 * top.score]
         if top.pkg.source == "official":
             base["sample_data_note"] = (ITIDA_NOTE if top.pkg.category == "itida_track" else OFFICIAL_NOTE)[lang]
+        elif is_document(top.pkg):
+            base["sample_data_note"] = ADMIN_DOC_NOTE[lang]
         used = [top] + related
         expired = [h.pkg for h in used if h.pkg.is_expired(today)]
         soon = [h.pkg for h in used if (not h.pkg.is_expired(today)) and (h.pkg.days_left(today) is not None) and h.pkg.days_left(today) <= 30]
@@ -395,7 +461,7 @@ class Assistant:
 
         self._last_query = message
         evidence = self._evidence(top.pkg, message, lang)
-        if not evidence and top.pkg.source == "official" and lang != "ar":
+        if not evidence and is_document(top.pkg) and lang != "ar":
             evidence = self._evidence(top.pkg, message, "ar")
         if mode == "internal":
             answer, structured = self._internal_answer(top.pkg, related, lang, today, evidence)
@@ -403,10 +469,12 @@ class Assistant:
             answer, structured = self._external_answer(top.pkg, related, lang, today), None
 
         llm_used = False
-        contexts = ["%s\n%s\n%s\n(%s; effective %s; expiry %s)" % (h.pkg.title(lang), h.pkg.summary(lang), h.pkg.details(lang),
-                                                                  h.pkg.reference(lang), h.pkg.effective_date, h.pkg.expiry_date)
-                    for h in used]
-        rewritten = self.adapter.synthesize(question=message, lang=lang, mode=mode, contexts=contexts)
+        contexts = [self._context(h.pkg, message, lang) for h in used]
+        if conversational:
+            rewritten = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=contexts,
+                                          voice=voice, on_delta=on_delta)
+        else:
+            rewritten = self.adapter.synthesize(question=message, lang=lang, mode=mode, contexts=contexts)
         if rewritten:
             answer, llm_used = rewritten, True
         if expiry_i18n:
@@ -433,9 +501,37 @@ class Assistant:
             "clarifying_question": None,
             "structured": structured,
         }
+        resp.update(llm_meta(self.adapter, rewritten))
+        return resp
+
+    def _smalltalk(self, message: str, history: list[dict], lang: str, mode: str, voice: bool, on_delta) -> dict:
+        said = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=[],
+                                 smalltalk=True, voice=voice, on_delta=on_delta)
+        resp = {"lang": lang, "mode": mode, "disclaimer": DISCLAIMER[lang], "disclaimer_i18n": DISCLAIMER,
+                "sample_data_note": "", "answer": said or SMALLTALK_FALLBACK[lang], "confidence": 0.0, "topic_id": None,
+                "matched": [], "citations": [], "evidence": [], "is_expired": False, "is_expiring_soon": False,
+                "expiry_warning": None, "expiry_warning_i18n": None, "follow_ups": DEFAULT_FOLLOW_UPS[lang][:3],
+                "escalate": False, "escalation_reason": None, "escalation_summary": None, "clarifying_question": None,
+                "structured": None, "smalltalk": True,
+                "retrieval": {"backend": RETRIEVAL_BACKEND, "embedding_provider": self.embedder.name,
+                              "embedding_dim": self.embedder.dim}}
+        resp.update(llm_meta(self.adapter, said))
         return resp
 
     # ---- builders ------------------------------------------------------
+    def _context(self, p: FacilitationPackage, query: str, lang: str, max_chars: int = 2200) -> str:
+        """One numbered LLM source: title, the most relevant text (closest passages for long documents),
+        reference, URL and dates, so the model can cite it and keep the expiry facts."""
+        if is_document(p):
+            body = self._evidence(p, query, lang, k=4) or self._evidence(p, query, "ar", k=4) or self._evidence(p, query, "en", k=4)
+            body = body or (self._chunks.get((p.id, lang), []) or self._chunks.get((p.id, "ar"), []))[:3]
+            text = "\n".join(body)
+        else:
+            text = p.summary(lang) + "\n" + p.details(lang)
+        text = text if len(text) <= max_chars else text[:max_chars] + "…"
+        return "%s\n%s\n(Reference: %s; URL: %s; effective: %s; expiry: %s)" % (
+            p.title(lang), text, p.reference(lang), p.source_url, p.effective_date or "not stated", p.expiry_date or "none")
+
     @staticmethod
     def _citation(p: FacilitationPackage, lang: str, today: date) -> dict:
         return {"id": p.id, "title": p.title(lang), "reference": p.reference(lang), "reference_ar": p.source_reference_ar,
@@ -444,7 +540,7 @@ class Assistant:
 
     def _points(self, p: FacilitationPackage, lang: str) -> list[str]:
         """Bullets to show. Official documents are long: show only the passages closest to the query."""
-        if p.source == "official":
+        if is_document(p):
             q = getattr(self, "_last_query", "")
             pts = self._evidence(p, q, lang, k=3) or self._evidence(p, q, "ar", k=3)
             if not pts:

@@ -1,9 +1,11 @@
 # Base install: fast, pure-Python/wheels only. Runs the full app + test suite offline.
 fastapi>=0.110
 uvicorn[standard]>=0.29
+websockets>=12.0       # explicit: the voice call (WS /api/voice/ws) needs a WebSocket library; without it the call cannot open
 pydantic>=2.6
 python-multipart>=0.0.9
-httpx>=0.27
+httpx>=0.27            # also used by the Groq/OpenAI-compatible LLM adapter and admin URL ingestion
+python-dotenv>=1.0     # loads .env (LLM_PROVIDER, GROQ_API_KEY, GROQ_MODEL, ADMIN_TOKEN...) at startup
 pytest>=8.0
 numpy>=1.26            # fast cosine similarity for the dense vector index (optional at runtime)
 pypdf>=4.0             # PDF text layer
