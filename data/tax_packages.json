@@ -1,0 +1,420 @@
+{
+  "meta": {
+    "label_ar": "بيانات نموذجية منظمة للتجربة فقط (وليست نصوصًا قانونية رسمية أو شاملة). مستوحاة من بوابة التيسيرات الضريبية بمصلحة الضرائب المصرية، وتجب مراجعة المصدر الرسمي.",
+    "label_en": "Structured STARTER SAMPLE data only — not official or exhaustive legal text. Modelled on the Egyptian Tax Authority (ETA) facilitation portal; always verify against the official source.",
+    "official_portal": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+    "track": "ITIDA Impact Hackathon 2026 — TAX-02"
+  },
+  "entries": [
+    {
+      "source_url": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+      "id": "simplified-regime-sme",
+      "category": "simplified_regime",
+      "title_ar": "النظام الضريبي المبسط للمشروعات الصغيرة (حجم أعمال أقل من 20 مليون جنيه)",
+      "title_en": "Simplified Tax Regime for Small Businesses (turnover under EGP 20 million)",
+      "source_reference_ar": "بيانات نموذجية — مستوحاة من بوابة حزمة التسهيلات الضريبية بمصلحة الضرائب المصرية: النظام الضريبي المبسط",
+      "source_reference_en": "Starter sample — modelled on the ETA tax facilitation package portal: Simplified Tax Regime",
+      "effective_date": "2025-01-01",
+      "expiry_date": null,
+      "summary_ar": "نظام مبسط للمشروعات الصغيرة التي لا يتجاوز حجم أعمالها السنوي 20 مليون جنيه، يقلل الالتزامات الدفترية والإقرارية ويعتمد على شرائح بحسب حجم الأعمال.",
+      "summary_en": "A simplified regime for small businesses with annual turnover not exceeding EGP 20 million, reducing bookkeeping and filing burdens through turnover-based brackets.",
+      "details_ar": "- الأهلية: المنشآت والمشروعات الصغيرة التي لا يتجاوز حجم أعمالها السنوي 20 مليون جنيه.\n- التسجيل: إجراءات تسجيل مبسطة إلكترونيًا دون مستندات معقدة.\n- المحاسبة: دفاتر وسجلات مبسطة بدلًا من النظام المحاسبي الكامل.\n- السداد: يُحدد الالتزام الضريبي بشرائح ثابتة وفق حجم الأعمال (راجع الجدول الرسمي المحدّث).\n- الإقرار: تقديم إقرارات إلكترونية مبسطة وبعدد أقل.\n- ملاحظة: الأرقام والشروط هنا للتوضيح فقط وتخضع للنص الرسمي المنشور.",
+      "details_en": "- Eligibility: small businesses whose annual turnover does not exceed EGP 20 million.\n- Registration: simplified electronic registration with lighter documentation.\n- Bookkeeping: simplified books and records instead of full accounting.\n- Payment: tax liability set by fixed brackets based on turnover (see the current official schedule).\n- Filing: fewer, simplified electronic returns.\n- Note: figures and conditions here are illustrative and subject to the official published text.",
+      "keywords_ar": [
+        "النظام المبسط",
+        "الضريبة المبسطة",
+        "مبسط",
+        "المشروعات الصغيرة",
+        "المنشآت الصغيرة",
+        "الشركات الصغيرة",
+        "الشركات الناشئة",
+        "حجم الأعمال",
+        "20 مليون",
+        "دفاتر مبسطة",
+        "شرائح",
+        "الاستفادة من النظام المبسط",
+        "ممول صغير"
+      ],
+      "keywords_en": [
+        "simplified regime",
+        "simplified tax",
+        "small business",
+        "sme",
+        "small enterprise",
+        "startup",
+        "turnover",
+        "20 million",
+        "simplified bookkeeping",
+        "brackets",
+        "eligibility",
+        "small taxpayer"
+      ],
+      "follow_ups_ar": [
+        "كيف أسجل مشروعي في النظام الضريبي المبسط؟",
+        "هل يمكنني الجمع بين النظام المبسط والتسوية الضريبية للسنوات السابقة؟",
+        "ما الإقرارات المطلوبة في النظام المبسط؟"
+      ],
+      "follow_ups_en": [
+        "How do I register my business under the simplified regime?",
+        "Can I combine the simplified regime with back-year dispute settlement?",
+        "Which returns are required under the simplified regime?"
+      ]
+    },
+    {
+      "source_url": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+      "id": "dispute-settlement-back-years",
+      "category": "dispute_settlement",
+      "title_ar": "إنهاء المنازعات الضريبية وتسوية السنوات السابقة",
+      "title_en": "Tax Dispute Settlement and Back-Year Closure",
+      "source_reference_ar": "بيانات نموذجية — مستوحاة من بوابة حزمة التسهيلات الضريبية بمصلحة الضرائب المصرية: إنهاء المنازعات",
+      "source_reference_en": "Starter sample — modelled on the ETA tax facilitation package portal: Dispute Settlement",
+      "effective_date": "2025-01-01",
+      "expiry_date": null,
+      "summary_ar": "إتاحة إنهاء الخلافات الضريبية المتداولة عن السنوات السابقة وتسويتها بسداد الضريبة الأصلية مع مزايا في الغرامات والمقابل.",
+      "summary_en": "Allows pending tax disputes for prior years to be closed by paying the principal tax, with relief on penalties and additional charges.",
+      "details_ar": "- النطاق: الخلافات الضريبية المتداولة عن سنوات سابقة أمام اللجان أو القضاء أو في مرحلة الفحص.\n- الآلية: تقديم طلب إلكتروني ثم الاتفاق على الضريبة الأصلية المستحقة.\n- المزايا: إعفاء أو تخفيض غرامات التأخير والمقابل بحسب الشروط المعلنة.\n- الأثر: إغلاق السنوات المشمولة وعدم إعادة فتحها بعد السداد وفق الضوابط.\n- ملاحظة: الشروط التفصيلية والنسب تُراجع من القرار الرسمي.",
+      "details_en": "- Scope: pending disputes for prior years at examination stage, before committees or in court.\n- Mechanism: submit an electronic request, then agree the principal tax due.\n- Benefits: waiver or reduction of late-payment fees and additional charges per the announced conditions.\n- Effect: covered years are closed and not reopened after payment, subject to the rules.\n- Note: detailed conditions and percentages must be checked against the official decision.",
+      "keywords_ar": [
+        "إنهاء المنازعات",
+        "المنازعات الضريبية",
+        "تسوية",
+        "السنوات السابقة",
+        "سنوات سابقة",
+        "خلاف ضريبي",
+        "فحص",
+        "لجنة الطعن",
+        "لجان داخلية",
+        "الضريبة الأصلية",
+        "غلق السنوات",
+        "نزاع",
+        "تسوية النزاع"
+      ],
+      "keywords_en": [
+        "dispute settlement",
+        "tax dispute",
+        "back year",
+        "back years",
+        "prior years",
+        "closure",
+        "examination",
+        "appeal committee",
+        "principal tax",
+        "settle",
+        "dispute",
+        "close old years"
+      ],
+      "follow_ups_ar": [
+        "ما المستندات المطلوبة لطلب إنهاء النزاع؟",
+        "هل تُعفى الغرامات بالكامل عند التسوية؟",
+        "هل يمكن تسوية سنوات متعددة في طلب واحد؟"
+      ],
+      "follow_ups_en": [
+        "Which documents are required to apply for dispute settlement?",
+        "Are penalties fully waived upon settlement?",
+        "Can multiple years be settled in a single request?"
+      ]
+    },
+    {
+      "source_url": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+      "id": "late-fee-penalty-cap-waiver",
+      "category": "penalties",
+      "title_ar": "سقف وإعفاء غرامات التأخير والمقابل",
+      "title_en": "Late-Payment Fee and Penalty Cap / Waiver",
+      "source_reference_ar": "بيانات نموذجية — مستوحاة من بوابة حزمة التسهيلات الضريبية بمصلحة الضرائب المصرية: غرامات التأخير",
+      "source_reference_en": "Starter sample — modelled on the ETA tax facilitation package portal: Late fees and penalties",
+      "effective_date": "2025-01-01",
+      "expiry_date": "2027-12-31",
+      "summary_ar": "وضع حد أقصى لمقابل التأخير وإمكانية إعفاء الغرامات عند سداد الضريبة الأصلية ضمن الشروط المعلنة.",
+      "summary_en": "Places a ceiling on late-payment fees and allows penalties to be waived when the principal tax is paid within the announced conditions.",
+      "details_ar": "- السقف: عدم تجاوز مقابل التأخير حدًا أقصى متناسبًا مع أصل الضريبة (راجع النسبة الرسمية).\n- الإعفاء: إسقاط الغرامات عند سداد الضريبة الأصلية في المواعيد المحددة.\n- الإجراء: السداد إلكترونيًا ثم تقديم طلب الاستفادة.\n- لا يسري على: ما سبق سداده فعليًا ما لم تنص القواعد على خلاف ذلك.\n- ملاحظة: النسب الظاهرة هنا غير ملزمة وللتوضيح فقط.",
+      "details_en": "- Cap: late-payment fees may not exceed a ceiling proportional to the principal tax (see the official percentage).\n- Waiver: penalties are dropped when the principal tax is paid within the stated timeframe.\n- Procedure: pay electronically, then submit the benefit request.\n- Not applicable to: amounts already paid, unless the rules state otherwise.\n- Note: percentages shown here are illustrative and non-binding.",
+      "keywords_ar": [
+        "غرامة التأخير",
+        "غرامات",
+        "مقابل التأخير",
+        "إعفاء الغرامات",
+        "سقف الغرامة",
+        "تأخير السداد",
+        "سداد متأخر",
+        "الحد الأقصى للغرامة",
+        "إسقاط الغرامات",
+        "عقوبة",
+        "جزاء"
+      ],
+      "keywords_en": [
+        "late fee",
+        "late payment",
+        "penalty",
+        "penalties",
+        "penalty cap",
+        "waiver",
+        "waive penalties",
+        "surcharge",
+        "cap",
+        "late",
+        "fine"
+      ],
+      "follow_ups_ar": [
+        "كيف أتقدم بطلب إعفاء الغرامات؟",
+        "هل يسري الإعفاء على ضريبة القيمة المضافة أيضًا؟",
+        "ما موعد سداد الضريبة الأصلية للاستفادة؟"
+      ],
+      "follow_ups_en": [
+        "How do I apply for the penalty waiver?",
+        "Does the waiver also apply to VAT?",
+        "What is the deadline to pay the principal tax to benefit?"
+      ]
+    },
+    {
+      "source_url": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+      "id": "amended-return-no-penalty",
+      "category": "filing",
+      "title_ar": "تقديم الإقرار المعدّل دون غرامات",
+      "title_en": "Filing an Amended Tax Return Without Penalties",
+      "source_reference_ar": "بيانات نموذجية — مستوحاة من بوابة حزمة التسهيلات الضريبية بمصلحة الضرائب المصرية: الإقرار المعدّل",
+      "source_reference_en": "Starter sample — modelled on the ETA tax facilitation package portal: Amended return",
+      "effective_date": "2025-01-01",
+      "expiry_date": null,
+      "summary_ar": "يتيح للممول تعديل إقراره الضريبي وتصحيح البيانات دون غرامات إذا قدم التعديل طوعًا قبل بدء الفحص وضمن المهلة المحددة.",
+      "summary_en": "Lets a taxpayer amend a filed return and correct data without penalties if the amendment is voluntary, before examination begins and within the set window.",
+      "details_ar": "- الشرط: التعديل طوعي ويسبق إخطار الممول بالفحص.\n- المهلة: خلال المدة المحددة بعد تقديم الإقرار الأصلي.\n- الإجراء: تقديم إقرار معدّل إلكترونيًا موضحًا فيه سبب التعديل.\n- الأثر: سداد فرق الضريبة فقط دون غرامات عن الأخطاء المصححة.\n- ملاحظة: يلزم مراجعة المدة الرسمية الحالية.",
+      "details_en": "- Condition: the amendment is voluntary and precedes any examination notice.\n- Window: within the specified period after the original filing.\n- Procedure: submit an amended return electronically stating the reason for amendment.\n- Effect: pay only the tax difference, with no penalty on the corrected errors.\n- Note: always verify the current official window.",
+      "keywords_ar": [
+        "إقرار معدل",
+        "الإقرار المعدل",
+        "تعديل الإقرار",
+        "تصحيح الإقرار",
+        "إقرار ضريبي",
+        "تقديم الإقرار",
+        "خطأ في الإقرار",
+        "تعديل البيانات",
+        "تصحيح الخطأ",
+        "بدون غرامة"
+      ],
+      "keywords_en": [
+        "amended return",
+        "amend return",
+        "amend",
+        "correct return",
+        "tax return",
+        "filing",
+        "file return",
+        "error in return",
+        "revise return",
+        "no penalty"
+      ],
+      "follow_ups_ar": [
+        "ما الفرق بين الإقرار المعدّل وإقرار الفحص؟",
+        "ماذا لو بدأ الفحص قبل تعديل الإقرار؟",
+        "هل يمكن تعديل إقرار أكثر من مرة؟"
+      ],
+      "follow_ups_en": [
+        "What is the difference between an amended return and an examination return?",
+        "What if examination started before I amended the return?",
+        "Can a return be amended more than once?"
+      ]
+    },
+    {
+      "source_url": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+      "id": "clearing-offsetting-system",
+      "category": "clearing",
+      "title_ar": "منظومة المقاصة والتسوية المركزية للأرصدة الضريبية",
+      "title_en": "Centralized Clearing and Offsetting System for Tax Balances",
+      "source_reference_ar": "بيانات نموذجية — مستوحاة من بوابة حزمة التسهيلات الضريبية بمصلحة الضرائب المصرية: المقاصة",
+      "source_reference_en": "Starter sample — modelled on the ETA tax facilitation package portal: Clearing / offsetting",
+      "effective_date": "2025-01-01",
+      "expiry_date": null,
+      "summary_ar": "منظومة إلكترونية مركزية لإجراء المقاصة بين الأرصدة الدائنة للممول (مثل المبالغ المسددة بالزيادة أو الأرصدة المدورة) والالتزامات الضريبية المستحقة عليه.",
+      "summary_en": "A central electronic system for offsetting a taxpayer's credit balances (overpayments or carried-forward credits) against tax liabilities owed.",
+      "details_ar": "- الفكرة: خصم الرصيد الدائن من المستحقات الأخرى بدل إجراءات الرد المطولة.\n- النطاق: الأرصدة الدائنة والمبالغ المسددة بالزيادة والالتزامات المستحقة عبر الضرائب المختلفة.\n- الإجراء: طلب مقاصة إلكتروني ثم مراجعة آلية وإشعار بالنتيجة.\n- الفائدة: تقليل السيولة المحبوسة وتسريع إبراء الذمة.\n- ملاحظة: القواعد التفصيلية تُراجع من التعليمات الرسمية.",
+      "details_en": "- Idea: deduct a credit balance from other dues instead of lengthy refund procedures.\n- Scope: credit balances, overpayments and liabilities across different taxes.\n- Procedure: submit an electronic offset request, then automated review and notification of the result.\n- Benefit: less cash tied up and faster clearance of obligations.\n- Note: detailed rules should be checked against official instructions.",
+      "keywords_ar": [
+        "مقاصة",
+        "المقاصة",
+        "تسوية الأرصدة",
+        "رصيد دائن",
+        "رصيد مدين",
+        "مبالغ مسددة بالزيادة",
+        "رد الضريبة",
+        "استرداد",
+        "خصم الرصيد",
+        "منظومة إلكترونية",
+        "أرصدة"
+      ],
+      "keywords_en": [
+        "clearing",
+        "offsetting",
+        "offset",
+        "set off",
+        "credit balance",
+        "overpayment",
+        "refund",
+        "carried forward",
+        "balances",
+        "electronic system"
+      ],
+      "follow_ups_ar": [
+        "كيف أتقدم بطلب مقاصة إلكتروني؟",
+        "هل يمكن مقاصة رصيد ضريبة القيمة المضافة مع ضريبة الدخل؟",
+        "كم يستغرق الرد على طلب المقاصة؟"
+      ],
+      "follow_ups_en": [
+        "How do I submit an electronic offset request?",
+        "Can a VAT credit be offset against income tax?",
+        "How long does an offset request take?"
+      ]
+    },
+    {
+      "source_url": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+      "id": "informal-economy-registration-amnesty",
+      "category": "informal_economy",
+      "title_ar": "مزايا تسجيل الاقتصاد غير الرسمي حديثًا",
+      "title_en": "Incentives for Newly Registering Informal-Economy Businesses",
+      "source_reference_ar": "بيانات نموذجية — مستوحاة من بوابة حزمة التسهيلات الضريبية بمصلحة الضرائب المصرية: دمج الاقتصاد غير الرسمي",
+      "source_reference_en": "Starter sample — modelled on the ETA tax facilitation package portal: Informal-economy integration",
+      "effective_date": "2025-01-01",
+      "expiry_date": null,
+      "summary_ar": "حوافز للأنشطة غير المسجلة التي تنضم طوعًا للمنظومة الرسمية، منها عدم المطالبة عن الفترات السابقة للتسجيل وفق الشروط.",
+      "summary_en": "Incentives for unregistered activities that voluntarily join the formal system, including no claims for periods before registration, subject to conditions.",
+      "details_ar": "- المستفيدون: الأنشطة والمشروعات غير المسجلة التي تتقدم طوعًا للتسجيل.\n- الميزة: عدم المطالبة بضرائب أو غرامات عن الفترات السابقة لتاريخ التسجيل وفق الضوابط.\n- الدعم: إرشاد وتسجيل مبسط ويمكن الانضمام للنظام المبسط.\n- الشرط: ألا يكون النشاط قد خضع لفحص أو إخطار قبل التسجيل.\n- ملاحظة: الشروط نموذجية وللتوضيح.",
+      "details_en": "- Beneficiaries: unregistered activities and businesses that apply voluntarily.\n- Benefit: no tax or penalty claims for periods before the registration date, per the rules.\n- Support: guidance and simplified registration; may join the simplified regime.\n- Condition: the activity must not have been audited or notified before registering.\n- Note: conditions are illustrative sample data.",
+      "keywords_ar": [
+        "الاقتصاد غير الرسمي",
+        "غير رسمي",
+        "نشاط غير مسجل",
+        "غير مسجل",
+        "تسجيل جديد",
+        "دمج",
+        "تسجيل المشروع",
+        "التسجيل الضريبي",
+        "لم أسجل",
+        "حديث التسجيل",
+        "عفو"
+      ],
+      "keywords_en": [
+        "informal economy",
+        "informal",
+        "unregistered",
+        "newly registered",
+        "register business",
+        "registration",
+        "amnesty",
+        "formalize",
+        "join formal system",
+        "new registration"
+      ],
+      "follow_ups_ar": [
+        "كيف أسجل نشاطي غير الرسمي ضريبيًا؟",
+        "هل أستفيد من النظام المبسط بعد التسجيل؟",
+        "هل يشمل الإعفاء الفترات السابقة بالكامل؟"
+      ],
+      "follow_ups_en": [
+        "How do I register my informal business for tax?",
+        "Can I use the simplified regime after registering?",
+        "Does the relief cover all previous periods?"
+      ]
+    },
+    {
+      "source_url": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+      "id": "investor-services-guidance",
+      "category": "investor_services",
+      "title_ar": "خدمات المستثمرين والإرشاد الضريبي",
+      "title_en": "Investor Services and Tax Guidance",
+      "source_reference_ar": "بيانات نموذجية — مستوحاة من بوابة حزمة التسهيلات الضريبية بمصلحة الضرائب المصرية: الإدارة العامة لخدمات المستثمرين",
+      "source_reference_en": "Starter sample — modelled on the ETA tax facilitation package portal: Investor Services General Administration",
+      "effective_date": "2025-01-01",
+      "expiry_date": null,
+      "summary_ar": "نقطة اتصال للمستثمرين للاستفسار عن الحوافز والتيسيرات والإجراءات الضريبية ومتابعة الطلبات ضمن الإدارة العامة لخدمات المستثمرين.",
+      "summary_en": "A contact point for investors to ask about incentives, facilitations and tax procedures and follow up on requests via the Investor Services General Administration.",
+      "details_ar": "- الدور: الرد على استفسارات المستثمرين حول الحوافز الضريبية وخطوات الاستفادة منها.\n- القنوات: مقابلات مباشرة ومراسلات إلكترونية ومركز الاتصال.\n- الخدمة: توجيه المستثمر للحزمة الأنسب وتحديد المستندات والمواعيد.\n- المتابعة: تتبع حالة الطلب وإحالة الحالات المعقدة لمختص.\n- ملاحظة: بيانات التواصل الفعلية تؤخذ من الموقع الرسمي.",
+      "details_en": "- Role: answer investor questions about tax incentives and how to benefit from them.\n- Channels: in-person meetings, electronic correspondence and the call centre.\n- Service: direct the investor to the most suitable package and list documents and deadlines.\n- Follow-up: track request status and refer complex cases to a specialist.\n- Note: actual contact details should be taken from the official website.",
+      "keywords_ar": [
+        "مستثمر",
+        "المستثمرين",
+        "خدمات المستثمرين",
+        "حوافز",
+        "الحوافز الضريبية",
+        "إرشاد",
+        "استفسار",
+        "مركز الاتصال",
+        "التواصل",
+        "شركة جديدة",
+        "استثمار",
+        "تيسيرات"
+      ],
+      "keywords_en": [
+        "investor",
+        "investors",
+        "investor services",
+        "incentives",
+        "tax incentives",
+        "guidance",
+        "inquiry",
+        "call center",
+        "contact",
+        "new company",
+        "investment",
+        "facilitation packages"
+      ],
+      "follow_ups_ar": [
+        "ما المستندات التي يحتاجها المستثمر للاستفادة من الحوافز؟",
+        "كيف أتابع حالة طلبي؟",
+        "كيف أتواصل مع مختص بمصلحة الضرائب؟"
+      ],
+      "follow_ups_en": [
+        "Which documents does an investor need to benefit from incentives?",
+        "How do I track my request status?",
+        "How do I contact an ETA specialist?"
+      ]
+    },
+    {
+      "source_url": "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt",
+      "id": "early-settlement-window-sample",
+      "category": "time_bound",
+      "title_ar": "نافذة التسوية المبكرة (نموذج لتيسير محدد المدة منتهي الصلاحية)",
+      "title_en": "Early Voluntary Settlement Window (sample time-bound facilitation — expired)",
+      "source_reference_ar": "بيانات نموذجية لأغراض العرض — تيسير افتراضي محدد المدة لإظهار تنبيه انتهاء المهلة",
+      "source_reference_en": "Demo sample only — a hypothetical time-bound facilitation used to demonstrate the expiry alert",
+      "effective_date": "2026-01-01",
+      "expiry_date": "2026-06-30",
+      "summary_ar": "تيسير افتراضي بمهلة محددة (انتهت) يتيح سداد الضريبة الأصلية مبكرًا مقابل تخفيض إضافي في المقابل.",
+      "summary_en": "A hypothetical time-limited facilitation (now expired) offering an extra reduction in charges for early payment of the principal tax.",
+      "details_ar": "- الفكرة: خصم إضافي على مقابل التأخير لمن يسدد الضريبة الأصلية خلال نافذة محددة.\n- المهلة: انتهت في 30 يونيو 2026 (بيانات نموذجية).\n- بعد الانتهاء: لا يمكن الاستفادة إلا إذا أُعلن تمديد رسمي، لذا راجع مصلحة الضرائب.\n- ملاحظة: هذا الإدخال لأغراض العرض الفني فقط وليس تيسيرًا فعليًا.",
+      "details_en": "- Idea: an extra discount on late fees for paying the principal tax within a set window.\n- Deadline: ended on 30 June 2026 (sample data).\n- After expiry: it can only be used if an official extension is announced, so check with the Tax Authority.\n- Note: this entry is for technical demonstration only and is not an actual facilitation.",
+      "keywords_ar": [
+        "التسوية المبكرة",
+        "نافذة",
+        "مهلة",
+        "موعد نهائي",
+        "انتهاء المهلة",
+        "خصم إضافي",
+        "تيسير مؤقت",
+        "تمديد",
+        "السداد المبكر",
+        "آخر موعد"
+      ],
+      "keywords_en": [
+        "early settlement",
+        "window",
+        "deadline",
+        "expired",
+        "time-bound",
+        "extra discount",
+        "extension",
+        "early payment",
+        "last date",
+        "cutoff"
+      ],
+      "follow_ups_ar": [
+        "هل تم تمديد مهلة التسوية المبكرة؟",
+        "ما البدائل المتاحة بعد انتهاء المهلة؟",
+        "كيف أعرف مواعيد انتهاء التيسيرات الأخرى؟"
+      ],
+      "follow_ups_en": [
+        "Has the early settlement window been extended?",
+        "What alternatives exist after the deadline?",
+        "How can I find deadlines of other facilitations?"
+      ]
+    }
+  ]
+}

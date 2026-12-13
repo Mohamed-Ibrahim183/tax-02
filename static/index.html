@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAX-02 · Smart Tax Facilitation Assistant · مساعد التيسيرات الضريبية</title>
+  <meta name="description" content="Bilingual AI assistant for Egyptian tax facilitation packages — ITIDA Impact Hackathon 2026, Track TAX-02 (starter sample data).">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">⚖</span>
+      <div>
+        <h1 data-i18n="app_title">Smart Tax Facilitation Assistant</h1>
+        <p class="sub" data-i18n="app_sub">ITIDA Impact Hackathon 2026 · Track TAX-02 · Starter sample data</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Mode" id="modeSeg">
+        <button data-mode="external" class="active" data-i18n="mode_external">Taxpayer / Investor</button>
+        <button data-mode="internal" data-i18n="mode_internal">ETA Staff Copilot</button>
+      </div>
+      <div class="seg" role="group" aria-label="Language" id="langSeg">
+        <button data-ui="ar">عربي</button>
+        <button data-ui="en" class="active">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="chat" class="active" data-i18n="tab_chat">Assistant</button>
+    <button data-tab="admin" data-i18n="tab_admin">Admin Console</button>
+    <button data-tab="tickets" data-i18n="tab_tickets">Escalation Tickets <span class="badge" id="ticketBadge">0</span></button>
+  </nav>
+
+  <main>
+    <!-- CHAT -->
+    <section id="tab-chat" class="tab active">
+      <div class="layout">
+        <aside class="side left card">
+          <h2 data-i18n="starter_title">Quick-start questions</h2>
+          <div id="presets" class="presets"></div>
+          <p class="mode-hint" id="modeHint"></p>
+        </aside>
+
+        <section class="chatcol">
+          <div id="piiBanner" class="banner pii" hidden></div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <form id="composer" class="composer" autocomplete="off">
+            <label class="icon-btn" title="Upload .txt / .pdf" for="fileInput" id="attachBtn">📎</label>
+            <input type="file" id="fileInput" accept=".txt,.pdf,text/plain,application/pdf" hidden>
+            <button type="button" class="icon-btn" id="micBtn" title="Voice input">🎤</button>
+            <input type="text" id="input" maxlength="4000" data-i18n-ph="ph_input" placeholder="Ask about a tax facilitation…">
+            <button type="submit" class="send" id="sendBtn" data-i18n="send">Send</button>
+          </form>
+          <div id="fileChip" class="filechip" hidden></div>
+          <p class="disclaimer" id="disclaimer"></p>
+        </section>
+
+        <aside class="side right card">
+          <h2 data-i18n="deadlines_title">Facilitation deadlines</h2>
+          <div id="deadlines" class="deadlines"></div>
+          <h2 class="mt" data-i18n="embed_title">Embed this assistant</h2>
+          <pre class="code" id="embedSnippet"></pre>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="tab-admin" class="tab">
+      <div class="grid2">
+        <div class="card">
+          <h2 data-i18n="analytics_title">FAQ Analytics Dashboard</h2>
+          <div class="kpis" id="kpis"></div>
+          <div class="charts" id="charts"></div>
+          <h3 data-i18n="top_topics">Top topics</h3><ol id="topTopics" class="list"></ol>
+          <h3 data-i18n="top_questions">Top questions</h3><ol id="topQuestions" class="list"></ol>
+          <button class="ghost" id="refreshAnalytics" data-i18n="refresh">Refresh</button>
+        </div>
+        <div class="card">
+          <h2 data-i18n="hotadd_title">Add a decree / guide (live, no rebuild)</h2>
+          <p class="hint" data-i18n="hotadd_hint">New entries are searchable immediately. At least a title and a summary or details in one language.</p>
+          <form id="kbForm" class="kbform">
+            <div class="row2"><label>Title (AR)<input name="title_ar"></label><label>Title (EN)<input name="title_en"></label></div>
+            <div class="row2"><label>Reference (AR)<input name="source_reference_ar"></label><label>Reference (EN)<input name="source_reference_en"></label></div>
+            <div class="row2"><label>Effective date *<input type="date" name="effective_date" required></label><label>Expiry date<input type="date" name="expiry_date"></label></div>
+            <label>Source URL<input name="source_url" placeholder="https://www.eta.gov.eg/..."></label>
+            <div class="row2"><label>Summary (AR)<textarea name="summary_ar" rows="2"></textarea></label><label>Summary (EN)<textarea name="summary_en" rows="2"></textarea></label></div>
+            <div class="row2"><label>Details (AR) — one bullet per line<textarea name="details_ar" rows="3"></textarea></label><label>Details (EN) — one bullet per line<textarea name="details_en" rows="3"></textarea></label></div>
+            <div class="row2"><label>Keywords (AR) — comma separated<input name="keywords_ar"></label><label>Keywords (EN) — comma separated<input name="keywords_en"></label></div>
+            <div class="row2"><label>Follow-ups (AR) — one per line<textarea name="follow_ups_ar" rows="2"></textarea></label><label>Follow-ups (EN) — one per line<textarea name="follow_ups_en" rows="2"></textarea></label></div>
+            <button type="submit" class="send" data-i18n="hotadd_btn">Add to knowledge base</button>
+            <p id="kbMsg" class="hint"></p>
+          </form>
+        </div>
+      </div>
+      <div class="card mt">
+        <h2 data-i18n="kb_title">Knowledge base</h2>
+        <p class="hint" id="kbMeta"></p>
+        <div class="tablewrap"><table id="kbTable"><thead><tr><th>ID</th><th data-i18n="th_title">Title</th><th data-i18n="th_cat">Category</th><th data-i18n="th_eff">Effective</th><th data-i18n="th_exp">Expiry</th><th></th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TICKETS -->
+    <section id="tab-tickets" class="tab">
+      <div class="grid2">
+        <div class="card"><h2 data-i18n="tickets_title">Escalation tickets</h2><div id="ticketList" class="ticketlist"></div></div>
+        <div class="card"><h2 data-i18n="handoff_title">Handoff summary</h2><div id="ticketDetail" class="hint" data-i18n="pick_ticket">Select a ticket.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

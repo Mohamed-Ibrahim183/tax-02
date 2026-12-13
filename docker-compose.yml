@@ -1,0 +1,19 @@
+# One-command deployment:  docker compose up --build   ->  http://localhost:8000
+services:
+  tax02:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      TAX_AI_DB: /data/tax02.db
+      # Optional: let an OpenAI-compatible (or sovereign) LLM rephrase grounded answers
+      # OPENAI_API_KEY: "sk-..."
+      # OPENAI_BASE_URL: "https://api.openai.com/v1"
+      # OPENAI_MODEL: "gpt-4o-mini"
+      # ASR_ENABLED: "0"          # Whisper adapter is a stub in the MVP
+      # CRM_WEBHOOK_URL: ""       # CRM handoff is a stub in the MVP
+    volumes:
+      - tax02-data:/data
+    restart: unless-stopped
+volumes:
+  tax02-data:

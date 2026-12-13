@@ -1,0 +1,345 @@
+"""FastAPI application: web UI + REST API for the TAX-02 bilingual tax facilitation assistant."""
+from __future__ import annotations
+
+import io
+import os
+import re
+import uuid
+from datetime import date
+from pathlib import Path
+from typing import Literal
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
+
+from . import analytics, asr_stub, crm_handoff_stub
+from .llm_adapter import get_adapter
+from .models import FacilitationPackage, parse_date
+from .privacy import mask_pii
+from .rag import DEFAULT_FOLLOW_UPS, DISCLAIMER, Assistant, detect_lang, tokenize
+from .store import Store
+
+ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = os.environ.get("TAX_AI_DB", str(ROOT / "data" / "tax02.db"))
+SEED_PATH = ROOT / "data" / "tax_packages.json"
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+_REDACTED = re.compile(r"\[[A-Z_]+_REDACTED\]")
+
+store = Store(DB_PATH)
+store.seed_from_json(SEED_PATH)
+assistant = Assistant(store, get_adapter())
+
+app = FastAPI(title="TAX-02 Tax Facilitation AI Assistant",
+              description="Bilingual (AR/EN) grounded assistant for Egyptian tax facilitation packages — "
+                          "ITIDA Impact Hackathon 2026, Track TAX-02. Starter sample data, advisory only.",
+              version="1.0.0")
+app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
+
+
+# ---------------------------------------------------------------- schemas
+class HistoryItem(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    mode: Literal["external", "internal"] = "external"
+    lang: Literal["auto", "ar", "en"] = "auto"
+    history: list[HistoryItem] | None = None
+    session_id: str | None = None
+
+
+class KnowledgeIn(BaseModel):
+    id: str | None = None
+    category: str = "custom"
+    title_ar: str = ""
+    title_en: str = ""
+    source_reference_ar: str = ""
+    source_reference_en: str = ""
+    source_url: str = ""
+    effective_date: str
+    expiry_date: str | None = None
+    summary_ar: str = ""
+    summary_en: str = ""
+    details_ar: str = ""
+    details_en: str = ""
+    keywords_ar: list[str] | str = Field(default_factory=list)
+    keywords_en: list[str] | str = Field(default_factory=list)
+    follow_ups_ar: list[str] | str = Field(default_factory=list)
+    follow_ups_en: list[str] | str = Field(default_factory=list)
+
+    @field_validator("effective_date")
+    @classmethod
+    def _eff(cls, v: str) -> str:
+        try:
+            date.fromisoformat(v)
+        except ValueError as exc:
+            raise ValueError("effective_date must be YYYY-MM-DD") from exc
+        return v
+
+    @field_validator("expiry_date")
+    @classmethod
+    def _exp(cls, v: str | None) -> str | None:
+        if v in (None, ""):
+            return None
+        try:
+            date.fromisoformat(v)
+        except ValueError as exc:
+            raise ValueError("expiry_date must be YYYY-MM-DD or null") from exc
+        return v
+
+
+def _as_list(value: list[str] | str) -> list[str]:
+    if isinstance(value, str):
+        value = re.split(r"[,\n،;؛]", value)
+    return [x.strip() for x in value if x and x.strip()]
+
+
+# ---------------------------------------------------------------- chat core
+def _blank_response(lang: str, mode: str, answer: str) -> dict:
+    return {"lang": lang, "mode": mode, "answer": answer, "disclaimer": DISCLAIMER[lang], "disclaimer_i18n": DISCLAIMER,
+            "sample_data_note": "", "llm_used": False, "confidence": 0.0, "topic_id": None, "matched": [], "citations": [],
+            "evidence": [], "is_expired": False, "is_expiring_soon": False, "expiry_warning": None,
+            "expiry_warning_i18n": None, "follow_ups": DEFAULT_FOLLOW_UPS[lang][:3], "escalate": False,
+            "escalation_reason": None, "escalation_summary": None, "clarifying_question": None, "structured": None}
+
+
+def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, session_id: str | None,
+             query_override: str | None = None, extra_pii=None) -> dict:
+    pii = mask_pii(message)
+    if extra_pii is not None and extra_pii.detected:
+        pii.detected = True
+        pii.count += extra_pii.count
+        pii.types = sorted(set(pii.types) | set(extra_pii.types))
+        pii.reminder_ar, pii.reminder_en = extra_pii.reminder_ar, extra_pii.reminder_en
+    masked = pii.text
+    resolved_lang = lang if lang in ("ar", "en") else detect_lang(_REDACTED.sub(" ", masked))
+    session = store.ensure_session(session_id, resolved_lang, mode)
+
+    if history is None:
+        hist = [{"role": t.role, "content": t.content} for t in store.get_turns(session.id, 12)]
+    else:
+        hist = [{"role": h["role"], "content": mask_pii(h["content"]).text} for h in history]
+
+    query = _REDACTED.sub(" ", query_override if query_override is not None else masked).strip()
+    if not tokenize(query):
+        # Nothing but personal identifiers (or nothing at all): remind about privacy, do not escalate.
+        text = ("لم أستلم سؤالًا واضحًا. يرجى كتابة سؤالك عن التيسيرات الضريبية دون إرسال أرقام قومية أو أرقام تسجيل ضريبي."
+                if resolved_lang == "ar" else
+                "I did not receive a clear question. Please ask about tax facilitations without sharing national IDs or tax registration numbers.")
+        resp = _blank_response(resolved_lang, mode, text)
+    else:
+        resp = assistant.answer(query, mode=mode, lang=resolved_lang, history=hist, session_id=session.id)
+
+    store.new_turn(session.id, "user", masked, resolved_lang)
+    store.new_turn(session.id, "assistant", resp["answer"], resolved_lang,
+                   [m["id"] for m in resp["matched"]], resp["escalate"])
+
+    resp["ticket"] = None
+    if resp["escalate"]:
+        ticket = store.create_ticket(session_id=session.id, reason=resp["escalation_reason"], lang=resolved_lang,
+                                     mode=mode, question=masked, summary=resp["escalation_summary"])
+        resp["ticket"] = ticket.to_dict()
+    if tokenize(query):
+        store.new_event(session_id=session.id, lang=resolved_lang, mode=mode, topic_id=resp["topic_id"],
+                        question=masked, escalated=resp["escalate"], expired_hit=resp["is_expired"])
+    resp["pii"] = pii.as_dict()
+    resp["session_id"] = session.id
+    return resp
+
+
+# ---------------------------------------------------------------- routes
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(ROOT / "static" / "index.html")
+
+
+@app.get("/embed.js", include_in_schema=False)
+def embed_js() -> FileResponse:
+    return FileResponse(ROOT / "static" / "embed.js", media_type="application/javascript")
+
+
+@app.get("/api/health")
+def health() -> dict:
+    return {"status": "ok", "packages": len(store.list_packages()), "llm": assistant.adapter.name,
+            "asr_enabled": asr_stub.is_enabled(), "database": "sqlite", "today": date.today().isoformat()}
+
+
+@app.post("/api/chat")
+def chat(req: ChatRequest) -> dict:
+    if not req.message.strip():
+        raise HTTPException(status_code=422, detail="message must not be empty")
+    history = [h.model_dump() for h in req.history] if req.history is not None else None
+    return run_chat(req.message, req.mode, req.lang, history, req.session_id)
+
+
+def _extract_text(filename: str, data: bytes) -> str:
+    name = filename.lower()
+    if name.endswith(".txt"):
+        for enc in ("utf-8-sig", "utf-16", "cp1256"):
+            try:
+                return data.decode(enc)
+            except (UnicodeDecodeError, UnicodeError):
+                continue
+        return data.decode("utf-8", errors="replace")
+    if name.endswith(".pdf"):
+        try:
+            from pypdf import PdfReader
+        except ImportError as exc:
+            raise HTTPException(status_code=501, detail="PDF support needs 'pip install pypdf'") from exc
+        try:
+            reader = PdfReader(io.BytesIO(data))
+            return "\n".join((page.extract_text() or "") for page in reader.pages)
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail="Could not read the PDF: %s" % exc) from exc
+    raise HTTPException(status_code=415, detail="Only .txt and .pdf files are supported")
+
+
+@app.post("/api/chat/upload")
+async def chat_upload(file: UploadFile = File(...), question: str = Form(""), mode: str = Form("external"),
+                      lang: str = Form("auto"), session_id: str | None = Form(None)) -> dict:
+    if mode not in ("external", "internal") or lang not in ("auto", "ar", "en"):
+        raise HTTPException(status_code=422, detail="invalid mode or lang")
+    data = await file.read()
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File larger than 5 MB")
+    text = _extract_text(file.filename or "", data).strip()
+    doc_pii = mask_pii(text)
+    doc_text = doc_pii.text
+    if not question.strip() and not doc_text:
+        raise HTTPException(status_code=422, detail="No question and no extractable text (scanned PDFs need OCR — not in the MVP)")
+    q_masked = mask_pii(question).text
+    query = q_masked if len(tokenize(_REDACTED.sub(" ", q_masked))) >= 2 else (q_masked + " " + doc_text[:800]).strip()
+    shown = (q_masked or "(document)") + " [attached: %s]" % (file.filename or "file")
+    resp = run_chat(shown, mode, lang, None, session_id, query_override=query, extra_pii=doc_pii)
+    resp["attachment"] = {"filename": file.filename, "chars": len(text), "preview": doc_text[:300],
+                          "pii_in_document": doc_pii.detected}
+    return resp
+
+
+@app.post("/api/asr")
+async def asr(file: UploadFile = File(...), lang: str = Form("ar")) -> dict:
+    try:
+        return {"text": asr_stub.transcribe(await file.read(), file.filename or "audio.webm", lang)}
+    except asr_stub.ASRNotConfigured as exc:
+        raise HTTPException(status_code=501, detail=str(exc)) from exc
+
+
+def _pkg_view(p: FacilitationPackage, today: date) -> dict:
+    d = p.to_dict()
+    d["is_expired"] = p.is_expired(today)
+    d["days_left"] = p.days_left(today)
+    return d
+
+
+@app.get("/api/knowledge")
+def knowledge_list() -> dict:
+    today = date.today()
+    pkgs = store.list_packages()
+    meta = {}
+    try:
+        import json
+        meta = json.loads(SEED_PATH.read_text(encoding="utf-8")).get("meta", {})
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {"meta": meta, "count": len(pkgs), "entries": [_pkg_view(p, today) for p in pkgs]}
+
+
+@app.post("/api/knowledge", status_code=201)
+def knowledge_add(body: KnowledgeIn) -> dict:
+    if not (body.title_ar.strip() or body.title_en.strip()):
+        raise HTTPException(status_code=422, detail="Provide title_ar or title_en")
+    if not (body.summary_ar.strip() or body.summary_en.strip() or body.details_ar.strip() or body.details_en.strip()):
+        raise HTTPException(status_code=422, detail="Provide a summary or details")
+
+    def pick(a: str, b: str) -> tuple[str, str]:  # mirror a missing language from the other
+        a, b = a.strip(), b.strip()
+        return (a or b, b or a)
+
+    title_ar, title_en = pick(body.title_ar, body.title_en)
+    sum_ar, sum_en = pick(body.summary_ar or body.details_ar, body.summary_en or body.details_en)
+    det_ar, det_en = pick(body.details_ar or body.summary_ar, body.details_en or body.summary_en)
+    ref_ar, ref_en = pick(body.source_reference_ar, body.source_reference_en)
+    pid = (body.id or "").strip()
+    if pid:
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,63}", pid):
+            raise HTTPException(status_code=422, detail="id must be lowercase letters, digits and dashes (3-64)")
+    else:
+        slug = re.sub(r"[^a-z0-9]+", "-", title_en.lower()).strip("-")[:40]
+        pid = "custom-" + (slug or uuid.uuid4().hex[:8])
+    if store.get_package(pid):
+        raise HTTPException(status_code=409, detail="A facilitation with this id already exists")
+    kw_ar, kw_en = _as_list(body.keywords_ar), _as_list(body.keywords_en)
+    pkg = FacilitationPackage(
+        id=pid, category=body.category or "custom", title_ar=title_ar, title_en=title_en,
+        source_reference_ar=ref_ar or "مدخل إداري مضاف يدويًا", source_reference_en=ref_en or "Admin-added entry",
+        source_url=body.source_url or "https://www.eta.gov.eg/", effective_date=body.effective_date,
+        expiry_date=body.expiry_date, summary_ar=sum_ar, summary_en=sum_en, details_ar=det_ar, details_en=det_en,
+        keywords_ar=kw_ar or [title_ar], keywords_en=kw_en or [title_en],
+        follow_ups_ar=_as_list(body.follow_ups_ar), follow_ups_en=_as_list(body.follow_ups_en), source="custom")
+    store.upsert_package(pkg)
+    assistant.reload()
+    return _pkg_view(pkg, date.today())
+
+
+@app.delete("/api/knowledge/{package_id}")
+def knowledge_delete(package_id: str) -> dict:
+    if not store.delete_package(package_id):
+        raise HTTPException(status_code=404, detail="Only custom (admin-added) entries can be deleted")
+    assistant.reload()
+    return {"deleted": package_id}
+
+
+@app.get("/api/deadlines")
+def deadlines() -> dict:
+    today = date.today()
+    items = []
+    for p in store.list_packages():
+        if not p.expiry_date:
+            continue
+        left = p.days_left(today)
+        status = "expired" if left is not None and left < 0 else ("expiring_soon" if left is not None and left <= 30 else "active")
+        items.append({"id": p.id, "title_ar": p.title_ar, "title_en": p.title_en, "expiry_date": p.expiry_date,
+                      "days_left": left, "status": status})
+    items.sort(key=lambda i: i["expiry_date"])
+    return {"today": today.isoformat(), "items": items}
+
+
+@app.get("/api/analytics")
+def analytics_view() -> dict:
+    return analytics.snapshot(store)
+
+
+@app.get("/api/escalations")
+def escalations_list() -> dict:
+    tickets = [t.to_dict() for t in store.list_tickets()]
+    return {"count": len(tickets), "tickets": tickets}
+
+
+def _ticket_or_404(ticket_id: str):
+    t = store.get_ticket(ticket_id)
+    if not t:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return t
+
+
+@app.get("/api/escalations/{ticket_id}")
+def escalation_get(ticket_id: str) -> dict:
+    return _ticket_or_404(ticket_id).to_dict()
+
+
+@app.get("/api/escalations/{ticket_id}/download")
+def escalation_download(ticket_id: str) -> PlainTextResponse:
+    t = _ticket_or_404(ticket_id)
+    return PlainTextResponse(t.summary, headers={"Content-Disposition": 'attachment; filename="%s.txt"' % t.id})
+
+
+@app.post("/api/escalations/{ticket_id}/handoff")
+def escalation_handoff(ticket_id: str) -> dict:
+    t = _ticket_or_404(ticket_id)
+    result = crm_handoff_stub.push_ticket(t)
+    store.update_ticket(t.id, status="handed_off", crm_reference=result["crm_reference"])
+    return {"ticket": store.get_ticket(t.id).to_dict(), "crm": result}
