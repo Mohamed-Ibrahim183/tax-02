@@ -106,8 +106,6 @@ body.embed .layout{grid-template-columns:1fr}body.embed main{padding:.4rem}body.
 .tabs button[hidden]{display:none}
 .mb{margin-bottom:1rem}
 /* ---- AI chat ---- */
-.aichat{max-width:980px;margin:0 auto}
-.aihead{display:flex;gap:.8rem;align-items:flex-start;padding:.8rem 1rem;border-bottom:1px solid var(--line)}.aihead>div{flex:1}.aihead .hint{margin:.2rem 0 0}
 .llmtag{font-size:.74rem;border-radius:999px;padding:.15rem .6rem;background:#eceff0;color:var(--muted);white-space:nowrap}.llmtag.on{background:#e5f3ec;color:var(--ok)}
 .llmnote{margin-top:.4rem;font-size:.74rem}
 span.pill{cursor:default}
@@ -122,3 +120,20 @@ span.pill{cursor:default}
 @media (max-width:760px){.rolecards{grid-template-columns:1fr}.hbar{grid-template-columns:1fr 1fr auto}}
 
 .tokenform[hidden],.devnote[hidden]{display:none}
+
+/* single Assistant tab: model tag, new conversation, real-time voice call */
+.chathead{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
+.chathead .llmtag{margin-inline-end:auto}
+.callbtn{border:0;border-radius:999px;padding:.45rem .9rem;background:var(--ok,#1f7a4d);color:#fff;cursor:pointer;font-weight:600}
+.callbtn.on{background:var(--bad,#b3261e)}
+.callpanel{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;padding:.55rem 1rem;background:#f3f8f6;border-bottom:1px solid var(--line)}
+.callpanel select{margin-inline-start:.3rem}
+.callend{border:0;border-radius:999px;padding:.4rem .9rem;background:var(--bad,#b3261e);color:#fff;cursor:pointer;margin-inline-start:auto}
+.calldot{width:12px;height:12px;border-radius:50%;background:#9aa}
+.callpanel[data-phase=listening] .calldot{background:#1f7a4d;animation:pulse 1s infinite}
+.callpanel[data-phase=hearing] .calldot{background:#e0a100;animation:pulse .5s infinite}
+.callpanel[data-phase=thinking] .calldot{background:#5470c6}
+.callpanel[data-phase=speaking] .calldot{background:#7a3fb0;animation:pulse .8s infinite}
+.modelnote{margin-top:.4rem;font-size:.74rem;color:var(--ok,#1f7a4d)}
+.modelnote.fallback{color:var(--bad,#b3261e)}
+.callpanel[hidden],#pttBtn[hidden]{display:none}

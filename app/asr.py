@@ -1,6 +1,9 @@
 """Server-side speech-to-text (Whisper) for POST /api/asr.
 
-Providers (ASR_PROVIDER = auto | faster-whisper | openai | none):
+Providers (ASR_PROVIDER = auto | groq | faster-whisper | openai | none):
+
+* "groq" - Groq's hosted Whisper (GROQ_API_KEY from .env, GROQ_BASE_URL, ASR_GROQ_MODEL default
+  "whisper-large-v3-turbo"; use "whisper-large-v3" for the best Arabic accuracy). Fast, Arabic + English.
 
 * "faster-whisper" - local, sovereign Whisper inference on CPU/GPU (pip install -r requirements-ml.txt).
   Model: ASR_MODEL (default "tiny"; use "small"/"medium" for better Egyptian-Arabic accuracy),
@@ -8,7 +11,8 @@ Providers (ASR_PROVIDER = auto | faster-whisper | openai | none):
   from the Hugging Face hub and then cached (or point ASR_MODEL to a local CTranslate2 folder).
 * "openai" - any OpenAI-compatible /v1/audio/transcriptions endpoint (OPENAI_API_KEY,
   optional ASR_BASE_URL / OPENAI_BASE_URL, ASR_OPENAI_MODEL default "whisper-1").
-* "auto" (default) - faster-whisper when installed, else OpenAI when OPENAI_API_KEY is set.
+* "auto" (default) - Groq when GROQ_API_KEY is set, else faster-whisper when installed, else OpenAI
+  when OPENAI_API_KEY is set.
 
 If nothing is configured, ASRNotConfigured is raised and the API answers HTTP 503 with an
 actionable setup message. Audio is processed in memory / a temp file that is deleted right away;
@@ -53,8 +57,12 @@ def provider() -> str:
         return "none"
     if choice == "openai":
         return "openai" if os.environ.get("OPENAI_API_KEY") else "none"
+    if choice == "groq":
+        return "groq" if os.environ.get("GROQ_API_KEY") else "none"
     if choice in ("faster-whisper", "local", "whisper"):
         return "faster-whisper" if _faster_whisper_installed() else "none"
+    if os.environ.get("GROQ_API_KEY"):
+        return "groq"
     if _faster_whisper_installed():
         return "faster-whisper"
     if os.environ.get("OPENAI_API_KEY"):
@@ -70,7 +78,8 @@ def status() -> dict:
     p = provider()
     return {"enabled": p != "none", "provider": p,
             "model": (os.environ.get("ASR_MODEL", "tiny") if p == "faster-whisper"
-                      else os.environ.get("ASR_OPENAI_MODEL", "whisper-1") if p == "openai" else None),
+                      else os.environ.get("ASR_OPENAI_MODEL", "whisper-1") if p == "openai"
+                      else groq_model() if p == "groq" else None),
             "formats": list(SUPPORTED_EXTENSIONS)}
 
 
@@ -131,10 +140,40 @@ def _transcribe_openai(audio: bytes, filename: str, lang: str) -> dict:
     return {"text": text, "language": lang, "provider": "openai", "model": model, "duration": None}
 
 
+def groq_model() -> str:
+    return os.environ.get("ASR_GROQ_MODEL") or "whisper-large-v3-turbo"
+
+
+def _transcribe_groq(audio: bytes, filename: str, lang: str) -> dict:
+    import httpx
+
+    base = (os.environ.get("GROQ_BASE_URL") or "https://api.groq.com/openai/v1").rstrip("/")
+    model = groq_model()
+    data = {"model": model, "response_format": "verbose_json", "temperature": "0"}
+    if lang in ("ar", "en"):
+        data["language"] = lang
+    try:
+        r = httpx.post(base + "/audio/transcriptions", data=data,
+                       files={"file": (os.path.basename(filename or "audio.webm"), audio)},
+                       headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]}, timeout=60)
+        r.raise_for_status()
+        j = r.json()
+    except httpx.HTTPStatusError as exc:  # never echo the request (it carries the key header)
+        raise ASRError("Groq Whisper transcription failed: HTTP %d" % exc.response.status_code) from None
+    except Exception as exc:
+        raise ASRError("Groq Whisper transcription failed: %s" % type(exc).__name__) from None
+    language = (j.get("language") or lang or "").lower()
+    language = {"arabic": "ar", "english": "en"}.get(language, language)
+    return {"text": (j.get("text") or "").strip(), "language": language, "provider": "groq", "model": model,
+            "duration": j.get("duration")}
+
+
 def transcribe_detailed(audio: bytes, filename: str = "audio.webm", lang: str = "ar") -> dict:
     if not audio:
         raise ASRError("Empty audio upload")
     p = provider()
+    if p == "groq":
+        return _transcribe_groq(audio, filename, lang)
     if p == "faster-whisper":
         return _transcribe_local(audio, filename, lang)
     if p == "openai":

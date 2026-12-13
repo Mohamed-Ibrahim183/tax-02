@@ -36,10 +36,12 @@
       token_label: "Access token", continue: "Continue", token_bad: "Invalid token for this role.", switch_role: "Switch role",
       dev_note: "Dev mode: ADMIN_TOKEN / SUPERADMIN_TOKEN are not set, so every role is open.",
       dev_banner: "⚠ Dev mode — admin and super-admin areas are open because ADMIN_TOKEN / SUPERADMIN_TOKEN are not set.",
-      tab_aichat: "Chat with AI", tab_stats: "Statistics", ai_title: "Chat with AI",
-      ai_hint: "A normal conversation: every message searches all official documents, sample packages and admin uploads; answers cite the sources and say so when the corpus does not cover something.",
-      ai_new: "New conversation", ph_ai: "Message the AI assistant…", ai_welcome: "Hi! Let's talk about Egyptian tax facilitations. I search the official documents on every message and cite them; if something isn't covered I'll tell you.",
-      llm_on: "LLM", llm_off: "Deterministic (no LLM)", llm_used: "Written by the LLM from the cited sources", llm_fallback: "LLM unavailable — deterministic grounded answer",
+      tab_stats: "Statistics", ai_new: "New conversation",
+      llm_on: "LLM", llm_off: "Deterministic (no LLM)", answered_by: "Answered by", llm_fallback: "Fallback: template answer from the sources — the LLM was unavailable",
+      call_start: "📞 Start voice call", call_end: "End call", call_idle: "", call_connecting: "Connecting…", call_listening: "Listening… speak now",
+      call_hearing: "Hearing you…", call_thinking: "Thinking…", call_speaking: "Speaking…", call_ptt: "Push-to-talk", call_hold: "Hold to talk",
+      call_lang: "Speech language", call_lang_ui: "Interface language", call_lang_auto: "Auto-detect", call_first_audio: "first audio after",
+      call_unsupported: "Voice calls need a browser with microphone, MediaRecorder and WebSocket support, on localhost or https.", call_closed: "Voice call ended.",
       ingest_title: "Upload files & links to the knowledge base", ingest_hint: "PDF (text or scanned), images, .txt, .docx or a web page / PDF link. Text is extracted (OCR when needed), split into passages and embedded into the vector index immediately.",
       up_file: "File", up_title: "Title (optional)", up_btn: "Upload & ingest", url_label: "Link (http/https)", url_btn: "Fetch & ingest",
       src_title: "Admin-added sources", th_kind: "Type", th_method: "Extraction", th_chars: "Chars", th_chunks: "Passages", th_status: "Status",
@@ -83,10 +85,12 @@
       token_label: "رمز الدخول", continue: "متابعة", token_bad: "رمز غير صحيح لهذا الدور.", switch_role: "تغيير الدور",
       dev_note: "وضع التطوير: لم يتم ضبط ADMIN_TOKEN / SUPERADMIN_TOKEN، لذا كل الأدوار مفتوحة.",
       dev_banner: "⚠ وضع التطوير — لوحات المسؤول والمسؤول الأعلى مفتوحة لعدم ضبط ADMIN_TOKEN / SUPERADMIN_TOKEN.",
-      tab_aichat: "محادثة مع الذكاء الاصطناعي", tab_stats: "الإحصاءات", ai_title: "محادثة مع الذكاء الاصطناعي",
-      ai_hint: "محادثة طبيعية: كل رسالة تبحث في جميع الوثائق الرسمية والبيانات النموذجية وما رفعه المسؤول؛ الإجابات تذكر المصادر وتوضح إن لم تغطِّ قاعدة المعرفة السؤال.",
-      ai_new: "محادثة جديدة", ph_ai: "اكتب رسالتك للمساعد الذكي…", ai_welcome: "أهلًا! خلينا نتكلم عن التيسيرات الضريبية. أبحث في الوثائق الرسمية مع كل رسالة وأذكر المصدر، وإن لم يكن الموضوع مغطى سأخبرك بذلك.",
-      llm_on: "نموذج لغوي", llm_off: "إجابات ثابتة (بدون نموذج لغوي)", llm_used: "صاغها النموذج اللغوي من المصادر المذكورة", llm_fallback: "النموذج اللغوي غير متاح — إجابة ثابتة من المصادر",
+      tab_stats: "الإحصاءات", ai_new: "محادثة جديدة",
+      llm_on: "نموذج لغوي", llm_off: "إجابات ثابتة (بدون نموذج لغوي)", answered_by: "أجاب النموذج", llm_fallback: "إجابة احتياطية ثابتة من المصادر — النموذج اللغوي غير متاح",
+      call_start: "📞 بدء مكالمة صوتية", call_end: "إنهاء المكالمة", call_idle: "", call_connecting: "جارٍ الاتصال…", call_listening: "أستمع… تحدث الآن",
+      call_hearing: "أسمعك…", call_thinking: "أفكر…", call_speaking: "أتحدث…", call_ptt: "اضغط للتحدث", call_hold: "اضغط مطولًا للتحدث",
+      call_lang: "لغة الكلام", call_lang_ui: "لغة الواجهة", call_lang_auto: "اكتشاف تلقائي", call_first_audio: "أول صوت بعد",
+      call_unsupported: "المكالمات الصوتية تحتاج متصفحًا يدعم الميكروفون وMediaRecorder وWebSocket، على localhost أو https.", call_closed: "انتهت المكالمة الصوتية.",
       ingest_title: "رفع ملفات وروابط إلى قاعدة المعرفة", ingest_hint: "ملفات PDF (نصية أو ممسوحة) أو صور أو ‎.txt‎ أو ‎.docx‎ أو رابط صفحة / ملف PDF. يُستخرج النص (بالتعرف الضوئي عند الحاجة) ويُقسَّم إلى فقرات ويُضاف إلى الفهرس المتجهي فورًا.",
       up_file: "الملف", up_title: "العنوان (اختياري)", up_btn: "رفع وفهرسة", url_label: "الرابط (http/https)", url_btn: "جلب وفهرسة",
       src_title: "المصادر المضافة من المسؤول", th_kind: "النوع", th_method: "الاستخراج", th_chars: "الأحرف", th_chunks: "الفقرات", th_status: "الحالة",
@@ -106,7 +110,7 @@
          "سجلت نشاطي غير الرسمي حديثًا، ما المزايا المتاحة؟", "هل نافذة التسوية المبكرة ما زالت متاحة؟", "ما الخدمات التي تقدمها خدمات المستثمرين؟"]
   };
   var state = { ui: "ar", mode: "external", session: null, file: null, busy: false, lastDisclaimer: null, tickets: [], health: null,
-    role: null, token: "", devMode: false, pendingRole: null, aiSession: null, aiHistory: [], aiBusy: false, period: "week", embed: false };
+    role: null, token: "", devMode: false, pendingRole: null, period: "week", embed: false };
   var LS_ROLE = "tax02.role", SS_TOKEN = "tax02.token";
   function store(k, v, session) { try { var s = session ? sessionStorage : localStorage; if (v == null) s.removeItem(k); else s.setItem(k, v); } catch (e) {} }
   function recall(k, session) { try { return (session ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } }
@@ -156,8 +160,6 @@
     renderPresets(); loadDeadlines(); if (!$("#messages").children.length) welcome();
     if ($("#tab-admin").classList.contains("active")) { loadAnalytics(); loadKb(); }
     renderTickets(); renderRoleChip(); renderLlmTag();
-    if (!$("#aiMessages").children.length) aiWelcome();
-    $("#aiDisclaimer").textContent = t("disclaimer");
     if ($("#tab-stats").classList.contains("active")) loadStats();
   }
   function renderPresets() {
@@ -175,7 +177,6 @@
     if (name === "admin") { loadAnalytics(); loadKb(); loadHealth(); loadSources(); }
     if (name === "tickets") loadTickets();
     if (name === "stats") loadStats();
-    if (name === "aichat") setTimeout(function () { $("#aiInput").focus(); }, 0);
     if (!silent) track("tab_view", name);
   }
 
@@ -259,26 +260,6 @@
       .then(function () { state.busy = false; $("#sendBtn").disabled = false; if (isAdmin()) loadTickets(true); });
   }
 
-  /* ---------- Chat with AI: multi-turn, POST /api/ai-chat with the conversation history ---------- */
-  function aiWelcome() { var m = el("div", "msg bot"); m.innerHTML = md(t("ai_welcome")); $("#aiMessages").appendChild(m); }
-  function aiNew() { state.aiHistory = []; state.aiSession = null; $("#aiMessages").innerHTML = ""; aiWelcome(); track("chat_mode", "ai_new"); }
-  function submitAi(ev) {
-    if (ev) ev.preventDefault();
-    if (state.aiBusy) return;
-    var text = $("#aiInput").value.trim(); if (!text) return;
-    state.aiBusy = true; $("#aiSend").disabled = true; $("#aiInput").value = "";
-    var box = $("#aiMessages");
-    var bubble = el("div", "msg user", text); box.appendChild(bubble);
-    var wait = el("div", "msg bot"); wait.innerHTML = '<span class="typing">' + esc(t("thinking")) + "</span>"; box.appendChild(wait); box.scrollTop = box.scrollHeight;
-    post("/api/ai-chat", { message: text, lang: "auto", mode: state.mode, history: state.aiHistory.slice(-20), session_id: state.aiSession })
-      .then(function (r) {
-        wait.remove(); state.aiSession = r.session_id || state.aiSession;
-        var shown = r.masked_message || text; if (r.pii && r.pii.detected) bubble.textContent = shown;
-        state.aiHistory.push({ role: "user", content: shown }); state.aiHistory.push({ role: "assistant", content: String(r.answer || "").slice(0, 3000) });
-        renderBot(r, box);
-      }).catch(function (e) { wait.remove(); box.appendChild(el("div", "msg bot", t("error") + " (" + e.message + ")")); })
-      .then(function () { state.aiBusy = false; $("#aiSend").disabled = false; });
-  }
   function renderBot(r, box) {
     box = box || $("#messages");
     if (box.id === "messages") state.session = r.session_id || state.session;
@@ -304,10 +285,9 @@
       msg.appendChild(chips);
     }
     if (r.attachment && r.attachment.extraction === "ocr") msg.appendChild(el("div", "hint", "🔍 " + t("ocr_used") + " — " + r.attachment.filename));
-    if (box.id === "aiMessages" && !r.escalate) msg.appendChild(el("div", "hint llmnote", r.llm_used ? "✨ " + t("llm_used") : t("llm_fallback")));
-    else if (r.llm_used) msg.appendChild(el("div", "hint llmnote", "✨ " + t("llm_used")));
+    if (r.llm_used) msg.appendChild(el("div", "modelnote", "✨ " + t("answered_by") + " " + (r.answered_by || r.model)));
+    else if (r.answered_by === "template-fallback") msg.appendChild(el("div", "modelnote fallback", "⚠ " + t("llm_fallback") + (r.llm_fallback_reason ? " (" + r.llm_fallback_reason + ")" : "")));
     box.appendChild(msg); box.scrollTop = box.scrollHeight;
-    if (box.id === "aiMessages") return;
     if (r.disclaimer) $("#disclaimer").textContent = r.disclaimer + "  ·  " + (r.sample_data_note || "");
     var pb = $("#piiBanner");
     if (r.pii && r.pii.detected) { pb.textContent = "🔒 " + (r.lang === "ar" ? r.pii.reminder_ar : r.pii.reminder_en); pb.hidden = false; } else pb.hidden = true;
@@ -343,6 +323,152 @@
     }
     c.appendChild(act); return c;
   }
+
+
+  /* ---------- real-time voice call: mic -> WebSocket /api/voice/ws (streamed audio) -> Groq Whisper -> RAG + LLM
+     (streamed tokens) -> sentence-by-sentence TTS (server WAV, or browser speechSynthesis) -> next turn ---------- */
+  var call = { on: false, ws: null, stream: null, ctx: null, analyser: null, rec: null, vad: null, phase: "idle",
+    queue: [], playing: false, turnEnded: true, botMsg: null, botText: "", heard: false, t0: 0, cur: null, lastMs: null };
+  window.__voiceEvents = [];  // playback / transcript log (used by the end-to-end browser test)
+  function vlog(type, extra) { var e = { type: type, t: Math.round(performance.now()) }; for (var k in extra || {}) e[k] = extra[k]; window.__voiceEvents.push(e); }
+  function callLang() { var v = $("#callLang").value; return v === "ui" ? state.ui : v; }
+  function setPhase(p) {
+    call.phase = p; var panel = $("#callPanel"); panel.dataset.phase = p;
+    $("#callStatus").textContent = t("call_" + p);
+  }
+  function pickMime() {
+    if (!window.MediaRecorder) return "";
+    return ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].filter(function (m) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m); })[0] || "";
+  }
+  function startCall() {
+    if (call.on) return;
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebSocket && window.MediaRecorder)) { toast(t("call_unsupported")); return; }
+    call.on = true; $("#callBtn").classList.add("on"); $("#callBtn").textContent = t("call_end");
+    $("#callPanel").hidden = false; setPhase("connecting"); $("#callStats").textContent = "";
+    var AC = window.AudioContext || window.webkitAudioContext;
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
+      if (!call.on) { stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
+      call.stream = stream;
+      if (AC) { call.ctx = new AC(); var src = call.ctx.createMediaStreamSource(stream); call.analyser = call.ctx.createAnalyser(); call.analyser.fftSize = 1024; src.connect(call.analyser); }
+      var ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/voice/ws");
+      call.ws = ws;
+      ws.onopen = function () { vlog("ws_open"); track("chat_mode", "voice_call"); };
+      ws.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (e) { return; } onVoiceMsg(m); };
+      ws.onclose = function () { vlog("ws_close"); if (call.on) endCall(); };
+      ws.onerror = function () { toast(t("error")); };
+    }).catch(function () { toast(t("mic_denied")); endCall(); });
+  }
+  function endCall() {
+    if (!call.on) return;
+    call.on = false; stopVad();
+    try { if (call.rec && call.rec.state !== "inactive") { call.rec.onstop = null; call.rec.stop(); } } catch (e) {}
+    call.rec = null;
+    if (call.stream) call.stream.getTracks().forEach(function (tr) { tr.stop(); });
+    call.stream = null;
+    try { if (call.ws) call.ws.close(); } catch (e) {}
+    call.ws = null;
+    try { if (call.ctx) call.ctx.close(); } catch (e) {}
+    call.ctx = null; call.queue = []; call.playing = false;
+    if (call.cur && call.cur.pause) call.cur.pause();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    $("#callBtn").classList.remove("on"); $("#callBtn").textContent = t("call_start");
+    $("#callPanel").hidden = true; setPhase("idle"); toast(t("call_closed")); vlog("call_end");
+  }
+  function sendJson(o) { if (call.ws && call.ws.readyState === 1) call.ws.send(JSON.stringify(o)); }
+  function listen() {
+    if (!call.on || !call.stream) return;
+    var mime = pickMime();
+    var rec = mime ? new MediaRecorder(call.stream, { mimeType: mime }) : new MediaRecorder(call.stream);
+    call.rec = rec; call.heard = false;
+    sendJson({ type: "start", lang: callLang(), mode: state.mode, session_id: state.session, mime: rec.mimeType || mime || "audio/webm" });
+    rec.ondataavailable = function (e) { if (e.data && e.data.size && call.ws && call.ws.readyState === 1) call.ws.send(e.data); };
+    rec.onstop = function () {
+      if (!call.on) return;
+      if (!call.heard && !$("#pttToggle").checked) { listen(); return; }  // silence only: start a fresh utterance
+      call.t0 = performance.now(); vlog("utterance_end");
+      setTimeout(function () { sendJson({ type: "end" }); }, 30);  // after the last chunk has been sent
+      setPhase("thinking");
+    };
+    rec.start(250);  // stream 250 ms chunks while the user speaks
+    setPhase("listening"); vlog("listening");
+    if (!$("#pttToggle").checked) startVad();
+  }
+  function stopUtterance() { stopVad(); if (call.rec && call.rec.state === "recording") call.rec.stop(); }
+  function stopVad() { if (call.vad) clearInterval(call.vad); call.vad = null; }
+  function startVad() {
+    stopVad();
+    if (!call.analyser) return;
+    var buf = new Float32Array(call.analyser.fftSize), began = performance.now(), last = 0, floor = 0.004, speechMs = 0;
+    call.vad = setInterval(function () {
+      call.analyser.getFloatTimeDomainData(buf);
+      var sum = 0; for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      var rms = Math.sqrt(sum / buf.length), now = performance.now();
+      var thr = Math.min(0.03, Math.max(0.01, floor * 3));  // adaptive, but never deaf to normal speech
+      if (rms < thr) floor = floor * 0.95 + rms * 0.05;        // the noise floor learns from quiet frames only
+      if (rms > thr) { speechMs += 50; last = now; if (speechMs >= 150 && !call.heard) { call.heard = true; setPhase("hearing"); vlog("speech_start"); } }
+      if (call.heard && now - last > 1000) stopUtterance();                // ~1 s of silence ends the turn
+      else if (call.heard && now - began > 30000) stopUtterance();         // hard cap per utterance
+      else if (!call.heard && now - began > 15000) stopUtterance();        // nothing said: restart the recorder
+    }, 50);
+  }
+  function onVoiceMsg(m) {
+    if (m.type === "ready") { vlog("ready", { asr: m.asr && m.asr.provider, tts: m.tts && m.tts.engines }); listen(); return; }
+    if (m.type === "transcribing") { setPhase("thinking"); return; }
+    if (m.type === "transcript") {
+      vlog("transcript", { text: m.text, language: m.language, model: m.model });
+      userBubble(m.text);
+      call.turnEnded = false; call.botText = "";
+      call.botMsg = el("div", "msg bot"); call.botMsg.innerHTML = '<span class="typing">' + esc(t("thinking")) + "</span>";
+      $("#messages").appendChild(call.botMsg); scrollDown();
+      if (m.pii && m.pii.detected) { var pb = $("#piiBanner"); pb.textContent = "🔒 " + (state.ui === "ar" ? m.pii.reminder_ar : m.pii.reminder_en); pb.hidden = false; }
+      return;
+    }
+    if (m.type === "delta") { if (call.botMsg) { call.botText += m.text; call.botMsg.innerHTML = md(call.botText); scrollDown(); } return; }
+    if (m.type === "audio" || m.type === "speak") { call.queue.push(m); vlog(m.type === "audio" ? "audio_chunk" : "speak_chunk", { seq: m.seq, engine: m.engine, bytes: m.data ? m.data.length : 0 }); playNext(); return; }
+    if (m.type === "answer") {
+      var r = m.response; vlog("answer", { answered_by: r.answered_by, llm_used: r.llm_used, model: r.model });
+      if (call.botMsg) call.botMsg.remove(); call.botMsg = null;
+      renderBot(r); return;
+    }
+    if (m.type === "no_speech") { vlog("no_speech"); return; }
+    if (m.type === "error") { vlog("error", { message: m.message }); toast(t("asr_failed") + ": " + (m.message || "")); return; }
+    if (m.type === "turn_end") { call.turnEnded = true; vlog("turn_end", m.timings || {}); afterSpeaking(); }
+  }
+  function playNext() {
+    if (call.playing || !call.queue.length || !call.on) return;
+    var m = call.queue.shift(); call.playing = true; setPhase("speaking");
+    var done = function () { call.playing = false; call.cur = null; vlog("audio_end", { seq: m.seq }); if (call.queue.length) playNext(); else afterSpeaking(); };
+    var started = function () {
+      vlog("audio_play", { seq: m.seq, engine: m.engine || "browser" });
+      if (m.seq === 0 && call.t0) { call.lastMs = Math.round(performance.now() - call.t0); $("#callStats").textContent = "⏱ " + t("call_first_audio") + " " + call.lastMs + " ms"; }
+    };
+    if (m.type === "audio") {
+      var bin = atob(m.data), bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+      var a = new Audio(url); call.cur = a;
+      a.onplaying = started;
+      a.onended = function () { URL.revokeObjectURL(url); done(); };
+      a.onerror = function () { URL.revokeObjectURL(url); vlog("audio_error", { seq: m.seq }); done(); };
+      var p = a.play(); if (p && p.catch) p.catch(function () { vlog("audio_blocked", { seq: m.seq }); done(); });
+      return;
+    }
+    if (!window.speechSynthesis) { done(); return; }
+    var u = new SpeechSynthesisUtterance(m.text); u.lang = m.lang === "ar" ? "ar-EG" : "en-US";
+    var voices = window.speechSynthesis.getVoices() || [], want = m.lang === "ar" ? "ar" : "en";
+    var v = voices.filter(function (x) { return (x.lang || "").toLowerCase().indexOf(want) === 0; })[0]; if (v) u.voice = v;
+    u.onstart = started; u.onend = done; u.onerror = done;
+    window.speechSynthesis.speak(u);
+    setTimeout(function () { if (call.playing && call.cur === null && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) done(); }, 4000);
+  }
+  function afterSpeaking() {
+    if (!call.on || call.playing || call.queue.length || !call.turnEnded) return;
+    if ($("#pttToggle").checked) { setPhase("ptt"); return; }
+    setTimeout(function () { if (call.on && !call.playing && call.turnEnded && (!call.rec || call.rec.state === "inactive")) listen(); }, 250);
+  }
+  function pttDown(e) { if (e) e.preventDefault(); if (call.on && call.phase !== "thinking" && call.phase !== "speaking") { listen(); call.heard = true; setPhase("hearing"); } }
+  function pttUp(e) { if (e) e.preventDefault(); if (call.on && call.rec && call.rec.state === "recording") stopUtterance(); }
+
+  function newChat() { state.session = null; $("#messages").innerHTML = ""; welcome(); track("chat_mode", "new_conversation"); }
 
   /* ---------- voice: MediaRecorder -> POST /api/asr (server Whisper), Web Speech API fallback ---------- */
   var recog = null, recorder = null, chunks = [];
@@ -571,14 +697,18 @@
     if (state.embed) document.body.classList.add("embed");
     $("#composer").addEventListener("submit", submit);
     $$("#modeSeg button").forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
-    $$("#langSeg button").forEach(function (b) { b.onclick = function () { state.ui = b.dataset.ui; $("#messages").innerHTML = ""; $("#aiMessages").innerHTML = ""; applyUi(); track("lang_switch", state.ui); }; });
+    $$("#langSeg button").forEach(function (b) { b.onclick = function () { state.ui = b.dataset.ui; $("#messages").innerHTML = ""; applyUi(); track("lang_switch", state.ui); }; });
     $$("#tabs button").forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
     $$("#roleCards .rolecard").forEach(function (c) { c.onclick = function () { pickRole(c.dataset.role); }; });
-    $$("#roleLangSeg button").forEach(function (b) { b.onclick = function () { state.ui = b.dataset.ui; $("#messages").innerHTML = ""; $("#aiMessages").innerHTML = ""; applyUi(); openRoleScreen(); }; });
+    $$("#roleLangSeg button").forEach(function (b) { b.onclick = function () { state.ui = b.dataset.ui; $("#messages").innerHTML = ""; applyUi(); openRoleScreen(); }; });
     $("#tokenForm").addEventListener("submit", submitToken);
     $("#switchRole").onclick = openRoleScreen;
-    $("#aiComposer").addEventListener("submit", submitAi);
-    $("#aiNew").onclick = aiNew;
+    $("#newChat").onclick = newChat;
+    $("#callBtn").onclick = function () { if (call.on) endCall(); else startCall(); };
+    $("#endCallBtn").onclick = endCall;
+    $("#pttToggle").onchange = function () { var on = $("#pttToggle").checked; $("#pttBtn").hidden = !on; if (call.on) { stopUtterance(); if (!on) afterSpeaking(); else setPhase("ptt"); } };
+    ["mousedown", "touchstart"].forEach(function (ev) { $("#pttBtn").addEventListener(ev, pttDown); });
+    ["mouseup", "mouseleave", "touchend"].forEach(function (ev) { $("#pttBtn").addEventListener(ev, pttUp); });
     $("#upForm").addEventListener("submit", submitUpload);
     $("#urlForm").addEventListener("submit", submitUrl);
     $$("#periodSeg button").forEach(function (b) { b.onclick = function () { state.period = b.dataset.period; loadStats(); }; });
