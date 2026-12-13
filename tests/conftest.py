@@ -8,6 +8,8 @@ _tmp = tempfile.mkdtemp(prefix="tax02-test-")
 os.environ["TAX_AI_DB"] = str(Path(_tmp) / "test.db")
 os.environ.pop("OPENAI_API_KEY", None)
 os.environ.pop("ASR_ENABLED", None)
+os.environ["TAX_AI_LOAD_OFFICIAL"] = "0"      # starter dataset only -> deterministic API tests
+os.environ["EMBEDDING_PROVIDER"] = "hashing"  # offline dense vectors (no model download in CI)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest  # noqa: E402

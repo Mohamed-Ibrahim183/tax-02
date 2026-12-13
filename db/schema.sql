@@ -38,14 +38,16 @@ CREATE TABLE IF NOT EXISTS legal_citations (
     expiry_date    DATE
 );
 
--- Retrieval unit. embedding dimension must match the embedding model (e.g. 1024 for multilingual-e5-large).
+-- Retrieval unit (position -1 = title/summary/keywords header passage). embedding dimension must match the
+-- embedding model: 384 for paraphrase-multilingual-MiniLM-L12-v2 (MVP default), 1024 for multilingual-e5-large.
 CREATE TABLE IF NOT EXISTS document_chunks (
     id         TEXT PRIMARY KEY,
     package_id TEXT NOT NULL REFERENCES facilitation_packages(id) ON DELETE CASCADE,
     lang       TEXT NOT NULL CHECK (lang IN ('ar','en')),
     position   INT  NOT NULL,
     text       TEXT NOT NULL,
-    embedding  vector(1024)
+    embedding  vector(1024),
+    embedding_model TEXT
 );
 CREATE INDEX IF NOT EXISTS document_chunks_embedding_idx
     ON document_chunks USING hnsw (embedding vector_cosine_ops);

@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TAX-02 · Smart Tax Facilitation Assistant · مساعد التيسيرات الضريبية</title>
   <meta name="description" content="Bilingual AI assistant for Egyptian tax facilitation packages — ITIDA Impact Hackathon 2026, Track TAX-02 (starter sample data).">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -22,8 +23,8 @@
         <button data-mode="internal" data-i18n="mode_internal">ETA Staff Copilot</button>
       </div>
       <div class="seg" role="group" aria-label="Language" id="langSeg">
-        <button data-ui="ar">عربي</button>
-        <button data-ui="en" class="active">EN</button>
+        <button data-ui="ar" class="active">عربي</button>
+        <button data-ui="en">EN</button>
       </div>
     </div>
   </header>
@@ -48,9 +49,11 @@
           <div id="piiBanner" class="banner pii" hidden></div>
           <div id="messages" class="messages" aria-live="polite"></div>
           <form id="composer" class="composer" autocomplete="off">
-            <label class="icon-btn" title="Upload .txt / .pdf" for="fileInput" id="attachBtn">📎</label>
-            <input type="file" id="fileInput" accept=".txt,.pdf,text/plain,application/pdf" hidden>
-            <button type="button" class="icon-btn" id="micBtn" title="Voice input">🎤</button>
+            <label class="icon-btn" title="Upload .txt / .pdf / scanned PDF / image (OCR)" for="fileInput" id="attachBtn">📎</label>
+            <input type="file" id="fileInput" accept=".txt,.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,text/plain,application/pdf,image/png,image/jpeg,image/webp,image/tiff" hidden>
+            <button type="button" class="icon-btn" id="micBtn" title="Voice input (record → server Whisper; Web Speech fallback)">🎤</button>
+            <label class="icon-btn" title="Upload an audio clip (.webm .wav .mp3 .m4a .ogg)" for="audioInput" id="audioBtn">🎵</label>
+            <input type="file" id="audioInput" accept=".webm,.wav,.mp3,.m4a,.ogg,audio/*" hidden>
             <input type="text" id="input" maxlength="4000" data-i18n-ph="ph_input" placeholder="Ask about a tax facilitation…">
             <button type="submit" class="send" id="sendBtn" data-i18n="send">Send</button>
           </form>
@@ -77,6 +80,8 @@
           <h3 data-i18n="top_topics">Top topics</h3><ol id="topTopics" class="list"></ol>
           <h3 data-i18n="top_questions">Top questions</h3><ol id="topQuestions" class="list"></ol>
           <button class="ghost" id="refreshAnalytics" data-i18n="refresh">Refresh</button>
+          <h3 data-i18n="sys_title">AI pipeline status</h3>
+          <ul id="sysInfo" class="list sysinfo"></ul>
         </div>
         <div class="card">
           <h2 data-i18n="hotadd_title">Add a decree / guide (live, no rebuild)</h2>

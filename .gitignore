@@ -7,3 +7,6 @@ __pycache__/
 .env
 .DS_Store
 node_modules/
+
+# official ETA PDFs are re-downloadable (python data/ingest_eta.py download); the extracted text is committed
+data/official/*.pdf

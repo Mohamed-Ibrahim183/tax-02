@@ -211,9 +211,12 @@ def test_upload_txt_and_pdf(client):
     assert client.post("/api/chat/upload", data={"question": "x"}, files={"file": ("a.exe", b"zz", "application/octet-stream")}).status_code == 415
 
 
-def test_asr_stub_returns_501(client):
+def test_asr_unconfigured_returns_503_with_setup_hint(client, monkeypatch):
+    monkeypatch.setenv("ASR_PROVIDER", "none")
     r = client.post("/api/asr", files={"file": ("a.webm", b"123", "audio/webm")})
-    assert r.status_code == 501
+    assert r.status_code == 503
+    detail = r.json()["detail"]
+    assert detail["error"] == "asr_not_configured" and "requirements-ml.txt" in detail["message"]
 
 
 def test_analytics_endpoint(client):

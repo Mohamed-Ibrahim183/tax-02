@@ -88,14 +88,17 @@ class LegalCitation:
 
 @dataclass
 class DocumentChunk:
-    """A retrievable passage of a package (one bullet of its details).
-    In the full version this also carries an embedding vector (pgvector)."""
+    """A retrievable passage of a package (one bullet of its details; position -1 is the
+    title + summary + keywords "header" passage). Carries a dense embedding vector used by the
+    hybrid retriever (stored as JSON in SQLite; vector(N) column in PostgreSQL + pgvector)."""
 
     id: str
     package_id: str
     lang: str
     position: int
     text: str
+    embedding: list[float] | None = None
+    embedding_model: str | None = None
 
 
 @dataclass

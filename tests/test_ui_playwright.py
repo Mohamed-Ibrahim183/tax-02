@@ -1,0 +1,187 @@
+"""Real headless-browser end-to-end tests of the bilingual web UI (Playwright + Chromium/Chrome).
+
+Boots the FastAPI app with uvicorn on a free local port and drives it like a user.
+Skipped automatically when Playwright or a Chromium-based browser is not available.
+Install: pip install playwright && python -m playwright install chromium
+(or set PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome to reuse a system browser).
+"""
+import os
+import shutil
+import socket
+import threading
+import time
+
+import pytest
+
+playwright_sync = pytest.importorskip("playwright.sync_api")
+
+ID = "29001011234567"
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture(scope="module")
+def server_url():
+    import uvicorn
+
+    from app.main import app
+
+    port = _free_port()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    th = threading.Thread(target=server.run, daemon=True)
+    th.start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.05)
+    yield "http://127.0.0.1:%d" % port
+    server.should_exit = True
+    th.join(timeout=5)
+
+
+def _launch(p):
+    exe = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE")
+    attempts = [dict(executable_path=exe)] if exe else []
+    attempts += [dict()]  # Playwright-managed Chromium
+    for name in ("google-chrome", "chromium", "chromium-browser"):
+        path = shutil.which(name)
+        if path:
+            attempts.append(dict(executable_path=path))
+    last = None
+    for kw in attempts:
+        try:
+            return p.chromium.launch(headless=True, args=["--no-sandbox"], **kw)
+        except Exception as exc:  # try the next browser
+            last = exc
+    pytest.skip("No Chromium-based browser available for Playwright: %s" % last)
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with playwright_sync.sync_playwright() as p:
+        b = _launch(p)
+        yield b
+        b.close()
+
+
+@pytest.fixture()
+def page(browser, server_url):
+    ctx = browser.new_context(locale="ar-EG", viewport={"width": 1366, "height": 900})
+    ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=server_url)
+    pg = ctx.new_page()
+    pg.errors = []
+    pg.on("console", lambda m: pg.errors.append("console: " + m.text) if m.type == "error" else None)
+    pg.on("pageerror", lambda e: pg.errors.append("pageerror: %s" % e))
+    pg.goto(server_url + "/")
+    pg.wait_for_selector("#messages .msg.bot")
+    yield pg
+    ctx.close()
+
+
+def ask(page, text):
+    before = page.locator("#messages .msg.bot").count()
+    page.fill("#input", text)
+    page.click("#sendBtn")
+    page.wait_for_function("n => document.querySelectorAll('#messages .msg.bot').length > n && !document.querySelector('.typing')", arg=before)
+    return page.locator("#messages .msg.bot").last
+
+
+def test_initial_load_is_arabic_rtl_without_errors(page):
+    assert page.get_attribute("html", "dir") == "rtl" and page.get_attribute("html", "lang") == "ar"
+    assert page.inner_text("h1") == "مساعد التيسيرات الضريبية الذكي"
+    assert page.locator("#presets .preset").count() == 8
+    assert "فتوى" in page.inner_text("#disclaimer")
+    page.wait_for_selector("#deadlines .dl")
+    page.wait_for_timeout(300)
+    assert page.errors == [], page.errors
+
+
+def test_language_toggle_ltr_and_back(page):
+    page.click("#langSeg button[data-ui=en]")
+    assert page.get_attribute("html", "dir") == "ltr"
+    assert page.inner_text("h1") == "Smart Tax Facilitation Assistant"
+    assert page.get_attribute("#input", "placeholder").startswith("Ask about")
+    page.click("#langSeg button[data-ui=ar]")
+    assert page.get_attribute("html", "dir") == "rtl"
+    assert page.inner_text("h1") == "مساعد التيسيرات الضريبية الذكي"
+    assert page.errors == [], page.errors
+
+
+def test_arabic_query_shows_answer_citation_disclaimer_and_followups(page):
+    msg = ask(page, "ما شروط النظام الضريبي المبسط للمشروعات الصغيرة؟")
+    assert "20 مليون" in msg.inner_text()
+    pill = msg.locator(".pills .pill").first
+    assert "السريان 2025-01-01" in pill.inner_text()
+    assert pill.get_attribute("href").startswith("https://")
+    assert "فتوى" in page.inner_text("#disclaimer")
+    chips = msg.locator(".chips .chip")
+    assert chips.count() == 3
+    first_chip = chips.first.inner_text()
+    n = page.locator("#messages .msg.bot").count()
+    chips.first.click()
+    page.wait_for_function("n => document.querySelectorAll('#messages .msg.bot').length > n && !document.querySelector('.typing')", arg=n)
+    assert page.locator("#messages .msg.user").last.inner_text() == first_chip
+    assert page.errors == [], page.errors
+
+
+def test_internal_staff_mode_structured_output(page):
+    page.click("#modeSeg button[data-mode=internal]")
+    assert "موظفي خدمات المستثمرين" in page.inner_text("#modeHint")
+    msg = ask(page, "كيف أنهي نزاعًا ضريبيًا عن سنوات سابقة؟")
+    heads = msg.locator(".sect h4").all_inner_texts()
+    assert heads == ["ملخص القرار", "الأهلية والنطاق", "نص مقترح للرد"]
+    assert msg.locator(".sect ul li").count() >= 1
+    copy_btn = msg.locator(".sect .actions button")
+    assert "نسخ" in copy_btn.inner_text()
+    copy_btn.click()
+    page.wait_for_selector("#toast:not([hidden])")
+    assert page.inner_text("#toast") == "تم النسخ"
+    assert page.errors == [], page.errors
+
+
+def test_pii_national_id_is_masked_and_warned(page):
+    ask(page, "رقمي القومي %s وعايز أعرف غرامات التأخير" % ID)
+    banner = page.locator("#piiBanner")
+    assert banner.is_visible() and "151" in banner.inner_text()
+    assert ID not in page.inner_text("#messages")
+    assert "REDACTED" in page.locator("#messages .msg.user").last.inner_text()
+    assert page.errors == [], page.errors
+
+
+def test_admin_console_analytics_and_live_hot_add(page):
+    ask(page, "ازاي أتعفى من غرامات التأخير؟")
+    page.click("#tabs button[data-tab=admin]")
+    page.wait_for_selector("#kpis .kpi")
+    assert page.locator("#kpis .kpi").count() == 5
+    assert int(page.locator("#kpis .kpi b").first.inner_text()) >= 1
+    page.wait_for_selector("#topTopics li")
+    page.wait_for_selector("#sysInfo li")
+    sys_text = page.inner_text("#sysInfo")
+    assert "hashing" in sys_text and "dense-vector" in sys_text
+    form = page.locator("#kbForm")
+    form.locator("input[name=title_ar]").fill("حافز الطاقة الخضراء التجريبي")
+    form.locator("input[name=title_en]").fill("Pilot green energy tax incentive")
+    form.locator("input[name=effective_date]").fill("2026-01-01")
+    form.locator("textarea[name=summary_en]").fill("Pilot incentive for solar rooftop projects registered in 2026.")
+    form.locator("input[name=keywords_en]").fill("green energy, solar rooftop")
+    form.locator("button[type=submit]").click()
+    page.wait_for_function("() => document.querySelector('#kbMsg').textContent.length > 0")
+    assert "تمت الإضافة" in page.inner_text("#kbMsg")
+    page.wait_for_selector("#kbTable tbody tr:has-text('custom-pilot-green-energy-tax-incentive')")
+    page.click("#tabs button[data-tab=chat]")
+    msg = ask(page, "Is there a solar rooftop green energy incentive?")
+    assert "Pilot green energy tax incentive" in msg.inner_text()
+    page.request.delete(page.url.rstrip("/") + "/api/knowledge/custom-pilot-green-energy-tax-incentive")
+    assert page.errors == [], page.errors
+
+
+def test_upload_and_audio_controls_present(page):
+    accept = page.get_attribute("#fileInput", "accept")
+    for ext in (".txt", ".pdf", ".png", ".jpg", ".jpeg", ".webp"):
+        assert ext in accept
+    assert ".wav" in page.get_attribute("#audioInput", "accept")
+    assert page.locator("#micBtn").is_visible()
