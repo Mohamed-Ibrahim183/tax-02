@@ -3,7 +3,7 @@
   "use strict";
   var I18N = {
     en: {
-      app_title: "Smart Tax Facilitation Assistant", app_sub: "ITIDA Impact Hackathon 2026 · Track TAX-02 · Starter sample data",
+      app_title: "Yousr", logo_text: "Yousr", bot_name: "Yousr", slogan: "Taxes have become easier", app_sub: "Taxes have become easier · ITIDA Impact Hackathon 2026 · Track TAX-02 · Starter sample data",
       mode_external: "Taxpayer / Investor", mode_internal: "ETA Staff Copilot", tab_chat: "Assistant", tab_admin: "Admin Console",
       tab_tickets: "Escalation Tickets ", starter_title: "Quick-start questions", send: "Send", ph_input: "Ask about a tax facilitation…",
       deadlines_title: "Facilitation deadlines", embed_title: "Embed this assistant", analytics_title: "FAQ Analytics Dashboard",
@@ -13,7 +13,7 @@
       tickets_title: "Escalation tickets", handoff_title: "Handoff summary", pick_ticket: "Select a ticket.",
       hint_external: "External mode: friendly 24/7 answers for taxpayers and investors.",
       hint_internal: "Internal mode: structured decree summary, eligibility bullets and a suggested script for ETA Investor Services staff.",
-      welcome: "Hello! Ask me about Egyptian tax facilitation packages in Arabic (including Egyptian colloquial) or English. I answer only from the knowledge base and cite the source.",
+      welcome: "Hello, I'm **Yousr** — taxes have become easier! Ask me about Egyptian tax facilitation packages in Arabic (including Egyptian colloquial) or English. I answer only from the knowledge base and cite the source.",
       disclaimer: "Advisory only — not a legally binding tax ruling (فتوى ضريبية). Starter sample data modelled on the ETA facilitation portal; always verify with the official source. Do not share National IDs or tax registration numbers.",
       sources: "Sources", effective: "Effective", expires: "Expires", expired: "EXPIRED", followups: "Suggested follow-ups", evidence: "Closest passage",
       decree: "Decree summary", elig: "Eligibility & scope", script: "Suggested script", copy: "Copy", copied: "Copied", download: "Download",
@@ -41,6 +41,7 @@
       call_start: "📞 Start voice call", call_end: "End call", call_idle: "", call_connecting: "Connecting…", call_listening: "Listening… speak now",
       call_hearing: "Hearing you…", call_thinking: "Thinking…", call_speaking: "Speaking…", call_ptt: "Push-to-talk", call_hold: "Hold to talk",
       call_lang: "Speech language", call_lang_ui: "Interface language", call_lang_auto: "Auto-detect", call_first_audio: "first audio after",
+      call_ws_failed: "Live streaming is unavailable on this server (WebSocket) — using turn-by-turn voice mode instead.", call_http_error: "Voice call error",
       call_unsupported: "Voice calls need a browser with microphone, MediaRecorder and WebSocket support, on localhost or https.", call_closed: "Voice call ended.",
       ingest_title: "Upload files & links to the knowledge base", ingest_hint: "PDF (text or scanned), images, .txt, .docx or a web page / PDF link. Text is extracted (OCR when needed), split into passages and embedded into the vector index immediately.",
       up_file: "File", up_title: "Title (optional)", up_btn: "Upload & ingest", url_label: "Link (http/https)", url_btn: "Fetch & ingest",
@@ -52,7 +53,7 @@
       forbidden: "Not allowed for your role — switch role and enter a valid token."
     },
     ar: {
-      app_title: "مساعد التيسيرات الضريبية الذكي", app_sub: "هاكاثون إيمباكت ITIDA 2026 · المسار TAX-02 · بيانات نموذجية للتجربة",
+      app_title: "يوسر", logo_text: "يوسر", bot_name: "يوسر", slogan: "الضرائب أصبحت أسهل", app_sub: "الضرائب أصبحت أسهل · هاكاثون إيمباكت ITIDA 2026 · المسار TAX-02 · بيانات نموذجية للتجربة",
       mode_external: "ممول / مستثمر", mode_internal: "مساعد موظفي المصلحة", tab_chat: "المساعد", tab_admin: "لوحة الإدارة",
       tab_tickets: "تذاكر التحويل ", starter_title: "أسئلة للبدء", send: "إرسال", ph_input: "اسأل عن أي تيسير ضريبي…",
       deadlines_title: "مواعيد انتهاء التيسيرات", embed_title: "تضمين المساعد في موقعك", analytics_title: "لوحة تحليلات الأسئلة الشائعة",
@@ -62,7 +63,7 @@
       tickets_title: "تذاكر التحويل لموظف", handoff_title: "ملخص التحويل", pick_ticket: "اختر تذكرة.",
       hint_external: "الوضع الخارجي: إجابات ودية على مدار الساعة للممولين والمستثمرين.",
       hint_internal: "الوضع الداخلي: ملخص منظم للقرار وبنود الأهلية ونص مقترح لموظفي خدمات المستثمرين.",
-      welcome: "مرحبًا! اسألني عن حزم التيسيرات الضريبية المصرية بالعربية (حتى بالعامية) أو بالإنجليزية. أجيب فقط من قاعدة المعرفة مع ذكر المصدر.",
+      welcome: "مرحبًا، أنا **يوسر** — الضرائب أصبحت أسهل! اسألني عن حزم التيسيرات الضريبية المصرية بالعربية (حتى بالعامية) أو بالإنجليزية. أجيب فقط من قاعدة المعرفة مع ذكر المصدر.",
       disclaimer: "إجابات استرشادية فقط وليست فتوى ضريبية أو رأيًا قانونيًا ملزمًا. البيانات نموذجية مستوحاة من بوابة التيسيرات بمصلحة الضرائب، فتحقق دائمًا من المصدر الرسمي. لا ترسل أرقامًا قومية أو أرقام تسجيل ضريبي.",
       sources: "المصادر", effective: "السريان", expires: "ينتهي", expired: "منتهي", followups: "أسئلة متابعة مقترحة", evidence: "أقرب فقرة",
       decree: "ملخص القرار", elig: "الأهلية والنطاق", script: "نص مقترح للرد", copy: "نسخ", copied: "تم النسخ", download: "تنزيل",
@@ -90,6 +91,7 @@
       call_start: "📞 بدء مكالمة صوتية", call_end: "إنهاء المكالمة", call_idle: "", call_connecting: "جارٍ الاتصال…", call_listening: "أستمع… تحدث الآن",
       call_hearing: "أسمعك…", call_thinking: "أفكر…", call_speaking: "أتحدث…", call_ptt: "اضغط للتحدث", call_hold: "اضغط مطولًا للتحدث",
       call_lang: "لغة الكلام", call_lang_ui: "لغة الواجهة", call_lang_auto: "اكتشاف تلقائي", call_first_audio: "أول صوت بعد",
+      call_ws_failed: "البث المباشر غير متاح على الخادم (WebSocket) — تم التحويل إلى وضع الأدوار المتتابعة.", call_http_error: "خطأ في المكالمة الصوتية",
       call_unsupported: "المكالمات الصوتية تحتاج متصفحًا يدعم الميكروفون وMediaRecorder وWebSocket، على localhost أو https.", call_closed: "انتهت المكالمة الصوتية.",
       ingest_title: "رفع ملفات وروابط إلى قاعدة المعرفة", ingest_hint: "ملفات PDF (نصية أو ممسوحة) أو صور أو ‎.txt‎ أو ‎.docx‎ أو رابط صفحة / ملف PDF. يُستخرج النص (بالتعرف الضوئي عند الحاجة) ويُقسَّم إلى فقرات ويُضاف إلى الفهرس المتجهي فورًا.",
       up_file: "الملف", up_title: "العنوان (اختياري)", up_btn: "رفع وفهرسة", url_label: "الرابط (http/https)", url_btn: "جلب وفهرسة",
@@ -166,7 +168,8 @@
     var box = $("#presets"); box.innerHTML = "";
     PRESETS[state.ui].forEach(function (q) { var b = el("button", "preset", q); b.type = "button"; b.onclick = function () { ask(q); }; box.appendChild(b); });
   }
-  function welcome() { var m = el("div", "msg bot"); m.innerHTML = md(t("welcome")); $("#messages").appendChild(m); }
+  function botMsg() { var m = el("div", "msg bot"); m.appendChild(el("div", "botname", "🟢 " + t("bot_name"))); return m; }
+  function welcome() { var m = botMsg(); var b = el("div"); b.innerHTML = md(t("welcome")); m.appendChild(b); $("#messages").appendChild(m); }
   function setMode(mode) {
     state.mode = mode; $$("#modeSeg button").forEach(function (b) { b.classList.toggle("active", b.dataset.mode === mode); });
     $("#modeHint").textContent = mode === "internal" ? t("hint_internal") : t("hint_external");
@@ -263,7 +266,7 @@
   function renderBot(r, box) {
     box = box || $("#messages");
     if (box.id === "messages") state.session = r.session_id || state.session;
-    var msg = el("div", "msg bot");
+    var msg = botMsg();
     if (r.expiry_warning) { var b = el("div", "banner " + (r.is_expired ? "expiry" : "soon")); b.textContent = (r.is_expired ? "⚠ " : "⏳ ") + r.expiry_warning; msg.appendChild(b); }
     var body = el("div"); body.innerHTML = md(stripWarning(r)); msg.appendChild(body);
     if (r.structured) msg.appendChild(structuredBlock(r.structured));
@@ -285,7 +288,7 @@
       msg.appendChild(chips);
     }
     if (r.attachment && r.attachment.extraction === "ocr") msg.appendChild(el("div", "hint", "🔍 " + t("ocr_used") + " — " + r.attachment.filename));
-    if (r.llm_used) msg.appendChild(el("div", "modelnote", "✨ " + t("answered_by") + " " + (r.answered_by || r.model)));
+    if (r.llm_used) msg.appendChild(el("div", "modelnote", "✨ " + t("answered_by") + " " + (r.answered_by || r.model) + (r.llm_notice ? " — " + r.llm_notice : "")));
     else if (r.answered_by === "template-fallback") msg.appendChild(el("div", "modelnote fallback", "⚠ " + t("llm_fallback") + (r.llm_fallback_reason ? " (" + r.llm_fallback_reason + ")" : "")));
     box.appendChild(msg); box.scrollTop = box.scrollHeight;
     if (r.disclaimer) $("#disclaimer").textContent = r.disclaimer + "  ·  " + (r.sample_data_note || "");
@@ -328,7 +331,7 @@
   /* ---------- real-time voice call: mic -> WebSocket /api/voice/ws (streamed audio) -> Groq Whisper -> RAG + LLM
      (streamed tokens) -> sentence-by-sentence TTS (server WAV, or browser speechSynthesis) -> next turn ---------- */
   var call = { on: false, ws: null, stream: null, ctx: null, analyser: null, rec: null, vad: null, phase: "idle",
-    queue: [], playing: false, turnEnded: true, botMsg: null, botText: "", heard: false, t0: 0, cur: null, lastMs: null };
+    mode: "ws", opened: false, chunks: [], queue: [], playing: false, turnEnded: true, botMsg: null, botText: "", heard: false, t0: 0, cur: null, lastMs: null };
   window.__voiceEvents = [];  // playback / transcript log (used by the end-to-end browser test)
   function vlog(type, extra) { var e = { type: type, t: Math.round(performance.now()) }; for (var k in extra || {}) e[k] = extra[k]; window.__voiceEvents.push(e); }
   function callLang() { var v = $("#callLang").value; return v === "ui" ? state.ui : v; }
@@ -343,19 +346,32 @@
   function startCall() {
     if (call.on) return;
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebSocket && window.MediaRecorder)) { toast(t("call_unsupported")); return; }
-    call.on = true; $("#callBtn").classList.add("on"); $("#callBtn").textContent = t("call_end");
+    call.on = true; call.mode = "ws"; call.opened = false; call.chunks = [];
+    if (state.health && state.health.voice_call && state.health.voice_call.websocket_supported === false) call.mode = "http";
+    $("#callBtn").classList.add("on"); $("#callBtn").textContent = t("call_end");
     $("#callPanel").hidden = false; setPhase("connecting"); $("#callStats").textContent = "";
     var AC = window.AudioContext || window.webkitAudioContext;
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
       if (!call.on) { stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
       call.stream = stream;
       if (AC) { call.ctx = new AC(); var src = call.ctx.createMediaStreamSource(stream); call.analyser = call.ctx.createAnalyser(); call.analyser.fftSize = 1024; src.connect(call.analyser); }
+      track("chat_mode", "voice_call");
+      if (call.mode === "http") { vlog("http_mode"); toast(t("call_ws_failed")); listen(); return; }
       var ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/voice/ws");
       call.ws = ws;
-      ws.onopen = function () { vlog("ws_open"); track("chat_mode", "voice_call"); };
-      ws.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (e) { return; } onVoiceMsg(m); };
-      ws.onclose = function () { vlog("ws_close"); if (call.on) endCall(); };
-      ws.onerror = function () { toast(t("error")); };
+      ws.onopen = function () { vlog("ws_open"); };
+      ws.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.type === "ready") call.opened = true; onVoiceMsg(m); };
+      ws.onclose = function (ev) {
+        vlog("ws_close", { code: ev && ev.code, opened: call.opened });
+        if (call.ws !== ws || !call.on) return;
+        // never end the call because the socket dropped: continue turn-by-turn over HTTP and say why
+        call.ws = null; call.mode = "http"; vlog("http_mode"); toast(t("call_ws_failed"));
+        stopVad();
+        try { if (call.rec && call.rec.state !== "inactive") { call.rec.onstop = null; call.rec.stop(); } } catch (e) {}
+        call.rec = null; call.playing = call.playing && !!call.cur; call.turnEnded = true;
+        if (!call.playing && !call.queue.length) listen();
+      };
+      ws.onerror = function () { vlog("ws_error"); };
     }).catch(function () { toast(t("mic_denied")); endCall(); });
   }
   function endCall() {
@@ -380,18 +396,39 @@
     var mime = pickMime();
     var rec = mime ? new MediaRecorder(call.stream, { mimeType: mime }) : new MediaRecorder(call.stream);
     call.rec = rec; call.heard = false;
-    sendJson({ type: "start", lang: callLang(), mode: state.mode, session_id: state.session, mime: rec.mimeType || mime || "audio/webm" });
-    rec.ondataavailable = function (e) { if (e.data && e.data.size && call.ws && call.ws.readyState === 1) call.ws.send(e.data); };
+    call.chunks = [];
+    if (call.mode === "ws") sendJson({ type: "start", lang: callLang(), mode: state.mode, session_id: state.session, mime: rec.mimeType || mime || "audio/webm" });
+    rec.ondataavailable = function (e) {
+      if (!(e.data && e.data.size)) return;
+      if (call.mode === "ws" && call.ws && call.ws.readyState === 1) call.ws.send(e.data); else call.chunks.push(e.data);
+    };
     rec.onstop = function () {
       if (!call.on) return;
       if (!call.heard && !$("#pttToggle").checked) { listen(); return; }  // silence only: start a fresh utterance
       call.t0 = performance.now(); vlog("utterance_end");
-      setTimeout(function () { sendJson({ type: "end" }); }, 30);  // after the last chunk has been sent
       setPhase("thinking");
+      if (call.mode === "ws" && call.ws && call.ws.readyState === 1) setTimeout(function () { sendJson({ type: "end" }); }, 30);  // after the last chunk
+      else httpTurn(new Blob(call.chunks, { type: rec.mimeType || mime || "audio/webm" }), rec.mimeType || mime || "audio/webm");
     };
     rec.start(250);  // stream 250 ms chunks while the user speaks
     setPhase("listening"); vlog("listening");
     if (!$("#pttToggle").checked) startVad();
+  }
+  function httpTurn(blob, type) {
+    var ext = type.indexOf("ogg") >= 0 ? "ogg" : (type.indexOf("mp4") >= 0 ? "m4a" : "webm");
+    var fd = new FormData(); fd.append("file", blob, "turn." + ext); fd.append("lang", callLang()); fd.append("mode", state.mode);
+    if (state.session) fd.append("session_id", state.session);
+    api("/api/voice/turn", { method: "POST", body: fd }).then(function (r) {
+      if (!call.on) return;
+      if (r.no_speech) { vlog("no_speech"); call.turnEnded = true; afterSpeaking(); return; }
+      onVoiceMsg({ type: "transcript", text: r.transcript.text, language: r.transcript.language, model: r.transcript.model, pii: r.transcript.pii });
+      onVoiceMsg({ type: "answer", response: r.response });
+      (r.items || []).forEach(function (it) { onVoiceMsg(it); });
+      onVoiceMsg({ type: "turn_end", timings: {} });
+    }).catch(function (e) {
+      var d = e.data && e.data.detail; var msg = typeof d === "string" ? d : (d && d.message) || e.message;
+      vlog("error", { message: msg }); toast(t("call_http_error") + ": " + msg); call.turnEnded = true; afterSpeaking();
+    });
   }
   function stopUtterance() { stopVad(); if (call.rec && call.rec.state === "recording") call.rec.stop(); }
   function stopVad() { if (call.vad) clearInterval(call.vad); call.vad = null; }
@@ -431,7 +468,7 @@
       renderBot(r); return;
     }
     if (m.type === "no_speech") { vlog("no_speech"); return; }
-    if (m.type === "error") { vlog("error", { message: m.message }); toast(t("asr_failed") + ": " + (m.message || "")); return; }
+    if (m.type === "error") { vlog("error", { message: m.message }); toast(t(m.error === "asr_failed" || m.error === "asr_not_configured" ? "asr_failed" : "call_http_error") + ": " + (m.message || "")); return; }
     if (m.type === "turn_end") { call.turnEnded = true; vlog("turn_end", m.timings || {}); afterSpeaking(); }
   }
   function playNext() {

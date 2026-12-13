@@ -6,7 +6,7 @@ button,input,textarea{font:inherit;color:inherit}
 h1{font-size:1.15rem;margin:0}h2{font-size:1rem;margin:0 0 .6rem}h3{font-size:.92rem;margin:1rem 0 .3rem}
 .mt{margin-top:1.2rem}
 .topbar{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;padding:.8rem 1.2rem;background:linear-gradient(135deg,var(--teal-d),var(--teal));color:#fff}
-.brand{display:flex;gap:.7rem;align-items:center}.logo{font-size:1.8rem;background:rgba(255,255,255,.14);width:46px;height:46px;border-radius:12px;display:grid;place-items:center}
+.brand{display:flex;gap:.7rem;align-items:center}.logo{font-size:1.05rem;font-weight:800;letter-spacing:.02em;background:rgba(255,255,255,.14);min-width:46px;padding:0 .6rem;height:46px;border-radius:12px;display:grid;place-items:center}
 .sub{margin:0;font-size:.78rem;opacity:.85}
 .controls{display:flex;gap:.6rem;flex-wrap:wrap}
 .seg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px}
@@ -27,6 +27,7 @@ main{padding:1rem 1.2rem 2rem;max-width:1500px;margin:0 auto}
 .msg.bot{align-self:flex-start;background:#eef3f4;border-end-start-radius:4px}
 .msg p{margin:.25rem 0}.msg ul{margin:.3rem 0;padding-inline-start:1.2rem}.msg blockquote{margin:.4rem 0;padding:.3rem .7rem;border-inline-start:3px solid var(--gold);background:#fff;color:var(--muted)}
 .msg .typing{color:var(--muted)}
+.botname{font-size:.74rem;font-weight:700;color:var(--teal);margin-bottom:.15rem}
 .banner{padding:.6rem .9rem;border-radius:10px;margin:.5rem 0;font-size:.9rem}
 .banner.expiry{background:var(--warn-bg);color:var(--warn);border:1px solid #f2c27a}
 .banner.soon{background:#fffbe6;color:#7a5b00;border:1px solid #ecd68a}

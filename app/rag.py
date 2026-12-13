@@ -161,8 +161,8 @@ _GREETING_RE = re.compile(
     r"|مرحب[اًا]*|اهلا|أهلا|أهلًا|اهلًا|هاي|هلا|السلام\s+عليكم\S*|سلام|صباح\s+\S+|مساء\s+\S+|ازيك|إزيك|ازيكم|عامل\s+ايه|شكرا\S*|شكرًا|تمام|مين\s+انت|انت\s+مين)"
     r"[\s!?.؟،,]*$", re.I)
 SMALLTALK_FALLBACK = {
-    "ar": "أهلًا بك! أنا مساعد التيسيرات والحوافز الضريبية. اسألني مثلًا عن النظام الضريبي المبسط للمشروعات الصغيرة، أو الإعفاء من غرامات التأخير، أو إنهاء النزاعات الضريبية.",
-    "en": "Hello! I'm the tax facilitation assistant. Ask me, for example, about the simplified tax regime for small businesses, late-payment penalty waivers or settling tax disputes.",
+    "ar": "أهلًا بك! أنا يوسر — الضرائب أصبحت أسهل. اسألني مثلًا عن النظام الضريبي المبسط للمشروعات الصغيرة، أو الإعفاء من غرامات التأخير، أو إنهاء النزاعات الضريبية.",
+    "en": "Hello! I'm Yousr — taxes have become easier. Ask me, for example, about the simplified tax regime for small businesses, late-payment penalty waivers or settling tax disputes.",
 }
 
 
@@ -177,11 +177,12 @@ def llm_meta(adapter: LLMAdapter, reply) -> dict:
         model = model_of(reply, adapter)
         provider = getattr(reply, "provider", None) or adapter.provider
         label = "%s via %s" % (model, {"groq": "Groq", "openai": "OpenAI-compatible API"}.get(provider, provider))
-        return {"llm_used": True, "model": model, "llm_provider": provider, "answered_by": label, "llm_fallback_reason": None}
+        return {"llm_used": True, "model": model, "llm_provider": provider, "answered_by": label, "llm_fallback_reason": None,
+                "llm_notice": getattr(adapter, "notice", None)}
     configured = adapter.status().get("configured", False)
     reason = (getattr(adapter, "last_error", None) or "llm_unavailable") if configured else "llm_not_configured"
     return {"llm_used": False, "model": None, "llm_provider": adapter.provider, "answered_by": "template-fallback",
-            "llm_fallback_reason": reason}
+            "llm_fallback_reason": reason, "llm_notice": None}
 
 
 SAMPLE_NOTE = {

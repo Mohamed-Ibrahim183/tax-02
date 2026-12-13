@@ -1,7 +1,9 @@
-# TAX-02 · Smart Tax Facilitation Assistant · مساعد التيسيرات الضريبية الذكي
+# يوسر · Yousr — الضرائب أصبحت أسهل · Taxes have become easier
+
+> **Yousr (يوسر)** is the product name of the TAX-02 Smart Tax Facilitation Assistant (repository, package and module names are unchanged).
 
 > **ITIDA Impact Hackathon 2026 — Track `TAX-02`** · AI for Public Finance
-> Bilingual (Arabic / English) grounded AI assistant that helps **taxpayers and investors** benefit from Egyptian **tax facilitation packages**, and gives **ETA Investor Services staff** a research copilot.
+> **Yousr** is a bilingual (Arabic / English) grounded AI assistant that helps **taxpayers and investors** benefit from Egyptian **tax facilitation packages**, and gives **ETA Investor Services staff** a research copilot.
 
 **English** · [العربية](#العربية)
 

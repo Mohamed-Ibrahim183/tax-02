@@ -33,13 +33,13 @@ GROQ_DEFAULT_FALLBACK_MODEL = "openai/gpt-oss-20b"  # used when the main model i
 OPENAI_DEFAULT_MODEL = "gpt-4o-mini"
 
 SYSTEM_PROMPT = {
-    "ar": ("أنت مساعد لمصلحة الضرائب المصرية في التيسيرات والحوافز الضريبية. أجب فقط من المصادر المرقمة المرفقة، "
+    "ar": ("اسمك «يوسر» (Yousr) وشعارك «الضرائب أصبحت أسهل». أنت مساعد لمصلحة الضرائب المصرية في التيسيرات والحوافز الضريبية. أجب فقط من المصادر المرقمة المرفقة، "
            "بالعربية الفصحى المبسطة، دون اختلاق أي معلومة أو رقم أو نسبة أو تاريخ غير موجود في المصادر. "
            "ضع رقم المصدر بين قوسين مربعين بعد كل معلومة مثل [1]. اذكر المرجع وتاريخ السريان عند توفرهما. "
            "إذا لم تغطِّ المصادر السؤال أو جزءًا منه فقل صراحة إن قاعدة المعرفة الرسمية المتاحة لا تغطي ذلك واقترح التواصل مع مصلحة الضرائب، "
            "ولا تضف توقعات أو معلومات من خارج المصادر. سمِّ المصادر «المصادر الرسمية» وليس «المصادر التي أرسلتها». "
            "الإجابة استرشادية وليست فتوى ضريبية."),
-    "en": ("You assist the Egyptian Tax Authority on tax facilitations and incentives. Answer ONLY from the numbered "
+    "en": ("Your name is Yousr (يوسر) and your slogan is 'Taxes have become easier'. You assist the Egyptian Tax Authority on tax facilitations and incentives. Answer ONLY from the numbered "
            "sources supplied, in clear simple English (translate Arabic source text faithfully), never inventing facts, "
            "figures, rates or dates that are not in the sources. Put the source number in square brackets after each "
            "fact, e.g. [1]. Mention the reference and effective date when available. If the sources do not cover the "
@@ -56,10 +56,10 @@ CHAT_PROMPT = {
            "answer greetings briefly."),
 }
 SMALLTALK_PROMPT = {
-    "ar": (" الرسالة الحالية تحية أو كلام عام بلا سؤال ضريبي: رد بإيجاز وود (جملة أو جملتان)، عرّف بنفسك كمساعد التيسيرات الضريبية، "
+    "ar": (" الرسالة الحالية تحية أو كلام عام بلا سؤال ضريبي: رد بإيجاز وود (جملة أو جملتان)، عرّف بنفسك باسم «يوسر» (الضرائب أصبحت أسهل)، "
            "واقترح نوع الأسئلة التي يمكنك الإجابة عنها. لا تذكر أي معلومة ضريبية أو رقم."),
     "en": (" The current message is a greeting or small talk without a tax question: reply briefly and warmly (one or two "
-           "sentences), introduce yourself as the tax-facilitation assistant and suggest what you can help with. Do not state "
+           "sentences), introduce yourself as Yousr (يوسر) — 'Taxes have become easier' and suggest what you can help with. Do not state "
            "any tax fact or figure."),
 }
 VOICE_PROMPT = {
@@ -136,13 +136,54 @@ class OpenAIAdapter(LLMAdapter):
         self.fallback_model = fallback_model if fallback_model and fallback_model != model else None
         self.last_error: str | None = None
         self.last_model: str | None = None
+        self.active_model: str | None = None   # a model found via GET /models when the configured one is unavailable
+        self.notice: str | None = None         # human-readable note shown next to the answer
+        self.available_models: list[str] | None = None
 
     def status(self) -> dict:  # never includes the key
         return {"provider": self.provider, "model": self.model, "fallback_model": self.fallback_model,
-                "base_url": self.base_url, "configured": True, "last_error": self.last_error, "last_model": self.last_model}
+                "base_url": self.base_url, "configured": True, "last_error": self.last_error, "last_model": self.last_model,
+                "active_model": self.active_model, "notice": self.notice, "available_models": self.available_models}
+
+    def _error_text(self, model: str, r: httpx.Response) -> str:
+        """"groq model 'X' failed: HTTP 404 model_not_found: <provider message>": which provider, which model, why."""
+        msg = code = ""
+        try:
+            r.read()
+            err = (r.json().get("error") or {}) if isinstance(r.json(), dict) else {}
+            msg, code = str(err.get("message") or ""), str(err.get("code") or "")
+        except Exception:
+            msg = ""
+        text = "%s model '%s' failed: HTTP %d%s%s" % (self.provider, model, r.status_code, (" " + code) if code else "",
+                                                       (": " + msg[:220]) if msg else "")
+        return text.replace(self._api_key, "***")
+
+    @staticmethod
+    def _model_missing(r: httpx.Response, text: str) -> bool:
+        low = text.lower()
+        return r.status_code == 404 or "model_not_found" in low or "decommissioned" in low or "does not exist" in low
+
+    def _discover(self, tried: list[str]) -> str | None:
+        """Ask the provider which models this key can use (GET /models) and pick a usable chat model."""
+        try:
+            with httpx.Client(timeout=10, transport=self._transport) as client:
+                r = client.get(self.base_url + "/models", headers=self._headers())
+            if r.status_code != 200:
+                return None
+            ids = [m.get("id", "") for m in r.json().get("data", [])]
+        except Exception:
+            return None
+        self.available_models = sorted(ids)
+        chat = [i for i in ids if i and not re.search(r"whisper|orpheus|tts|guard|safeguard|embed|moderation|playai", i, re.I)]
+        prefer = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "qwen/qwen3.8-27b", "allam-2-7b"]
+        for cand in prefer + chat:
+            if cand in chat and cand not in tried:
+                return cand
+        return None
 
     def _models(self) -> list[str]:
-        return [self.model] + ([self.fallback_model] if self.fallback_model else [])
+        first = self.active_model or self.model
+        return [first] + [m for m in (self.fallback_model, self.model) if m and m != first][:2 if self.active_model else 1]
 
     def _payload(self, model: str, messages: list[dict], max_tokens: int, stream: bool = False) -> dict:
         extra = self._extra() if model == self.model else self._extra_for(model)
@@ -160,61 +201,107 @@ class OpenAIAdapter(LLMAdapter):
     def _headers(self) -> dict:
         return {"Authorization": "Bearer " + self._api_key}
 
+    def _success(self, model: str, out: str) -> LLMReply:
+        self.last_model, self.last_error = model, None
+        self._in_request = False
+        if model != self.model:
+            self.notice = ("The configured model '%s' was unavailable (%s); answered by '%s'."
+                           % (self.model, self._first_error or "see /api/health", model))
+        else:
+            self.notice = None
+        self._first_error = None
+        return LLMReply.of(out, self.provider, model)
+
+    _first_error: str | None = None
+    _in_request = False
+
+    def _fail(self, text: str) -> None:
+        """Keep every failed attempt of this request ("primary failed ...; fallback failed ...") for the UI / health."""
+        self._first_error = self._first_error or text
+        if self.last_error and self.last_error != text and self._in_request:
+            if text not in self.last_error:
+                self.last_error = (self.last_error + " | " + text)[:700]
+        else:
+            self.last_error = text
+        self._in_request = True
+
     def complete(self, messages: list[dict], max_tokens: int = 900) -> LLMReply | None:
-        """One completion. On HTTP 429 / 5xx it retries once (honouring a short Retry-After) and then
-        tries the fallback model. Returns None when everything failed (caller uses the template answer)."""
-        for model in self._models():
+        """One completion. On HTTP 429 / 5xx it retries once, then tries the fallback model; when a model is
+        missing (404) it asks GET /models for one this key can use. Returns None when everything failed."""
+        self._first_error, self._in_request = None, False
+        models, i, discovered = self._models(), 0, False
+        while i < len(models):
+            model = models[i]
+            i += 1
             for attempt in range(2):
                 try:
                     with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
                         r = client.post(self.base_url + "/chat/completions", headers=self._headers(),
                                         json=self._payload(model, messages, max_tokens))
                 except Exception as exc:  # network/format errors must never break the assistant
-                    self.last_error = type(exc).__name__
+                    self._fail("%s model '%s' failed: %s" % (self.provider, model, type(exc).__name__))
                     break
                 if r.status_code == 200:
                     try:
                         out = clean_output(r.json()["choices"][0]["message"].get("content") or "")
                     except Exception as exc:
-                        self.last_error = type(exc).__name__
+                        self._fail("%s model '%s' returned an unreadable response: %s" % (self.provider, model, type(exc).__name__))
                         break
                     if out:
-                        self.last_error, self.last_model = None, model
-                        return LLMReply.of(out, self.provider, model)
-                    self.last_error = "empty completion"
+                        return self._success(model, out)
+                    self._fail("%s model '%s' returned an empty completion" % (self.provider, model))
                     break
-                self.last_error = "HTTP %d" % r.status_code
+                text = self._error_text(model, r)
+                self._fail(text)
                 if r.status_code in (429, 500, 502, 503) and attempt == 0:
                     time.sleep(_retry_after(r))
                     continue
+                if self._model_missing(r, text) and not discovered:
+                    discovered = True
+                    alt = self._discover(models)
+                    if alt:
+                        models.append(alt)
+                        self.active_model = alt
                 break
         return None
 
     def stream(self, messages: list[dict], on_delta: Callable[[str], None], max_tokens: int = 900) -> LLMReply | None:
         """Streamed completion (SSE). on_delta(text) is called for every token chunk as it arrives.
-        Falls back to the next model only when nothing has been streamed yet."""
-        for model in self._models():
-            parts: list[str] = []
+        Falls back to the next model (or one found via GET /models) only when nothing has been streamed yet."""
+        self._first_error, self._in_request = None, False
+        models, i, discovered = self._models(), 0, False
+        parts: list[str] = []
+        model = models[0]
+        while i < len(models):
+            model = models[i]
+            i += 1
+            parts = []
             try:
                 with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
                     with client.stream("POST", self.base_url + "/chat/completions", headers=self._headers(),
                                        json=self._payload(model, messages, max_tokens, stream=True)) as r:
                         if r.status_code != 200:
-                            self.last_error = "HTTP %d" % r.status_code
+                            text = self._error_text(model, r)
+                            self._fail(text)
+                            if self._model_missing(r, text) and not discovered:
+                                discovered = True
+                                alt = self._discover(models)
+                                if alt:
+                                    models.append(alt)
+                                    self.active_model = alt
                             continue
                         for delta in _sse_deltas(r.iter_lines()):
                             parts.append(delta)
                             on_delta(delta)
             except Exception as exc:
-                self.last_error = type(exc).__name__
+                self._fail("%s model '%s' failed: %s" % (self.provider, model, type(exc).__name__))
                 if parts:
                     break
                 continue
             out = clean_output("".join(parts))
             if out:
-                self.last_error, self.last_model = None, model
-                return LLMReply.of(out, self.provider, model)
-            self.last_error = "empty completion"
+                return self._success(model, out)
+            self._fail("%s model '%s' returned an empty completion" % (self.provider, model))
         if parts:  # stream broke mid-way: keep what the user already heard
             out = clean_output("".join(parts))
             return LLMReply.of(out, self.provider, model) if out else None
