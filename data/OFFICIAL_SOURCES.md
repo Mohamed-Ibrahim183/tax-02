@@ -3,7 +3,7 @@
 **Status (fetched 2026-12-13):** the ETA facilitation portal page was publicly reachable with a normal HTTP/1.1
 request and a browser User-Agent (HTTP 200, no WAF block). All **16 PDF links** on the page were downloaded and
 their text was extracted. **Nothing in the official corpus is invented**: every passage comes from the PDF via the
-pypdf text layer (9 documents) or Tesseract OCR "ara+eng" (7 scanned documents).
+pypdf text layer (9 documents) or Tesseract OCR "ara+eng" (7 scanned documents), then cleaned (see below).
 
 | Item | Location |
 |---|---|
@@ -35,12 +35,40 @@ pypdf text layer (9 documents) or Tesseract OCR "ara+eng" (7 scanned documents).
 | 15 | نموذج 1 تيسيرات (طلب تسوية نزاع) | nmwdhj_1_tysyrat_tlb_tswyt_nza_0.pdf | OCR |
 | 16 | نموذج 2 تيسيرات (طلب محاسبة عن تصرف عقاري / أرباح رأسمالية) | nmwdhj_2_tysyrat_tlb_mhasbt_n_tsrf_qary_-arbah_rasmalyt_0.pdf | OCR |
 
+## Verified effective / expiry dates (read from the PDFs, 2026-12-13)
+Dates live in data/official/manifest.json (`effective_date`, `expiry_date`, `date_precision`, `date_kind`, `date_source_note`) and flow through
+data/official_corpus.json into every official package/citation. Nothing was guessed: the gazette laws were read from the text
+layer, the scanned decisions/instructions from the page images.
+
+| Document | effective_date | expiry_date | Source in the PDF |
+|---|---|---|---|
+| Laws 148-153 / 2026 | 2026-07-29 | - (152: **2026-12-31**) | Gazette issue 30 bis (A) of 28 Jul 2026 + final article "يعمل به اعتبارًا من اليوم التالي لتاريخ نشره"; Law 152 renews Law 79/2016 "حتى 31 ديسمبر 2026" |
+| Law 5 / 2025 | 2025-02-13 | - | Gazette 6 bis (و) of 12 Feb 2025 + Art. 11 (next day); Instructions 17/25 print "13/2/2025" |
+| Law 6 / 2025 | 2025-03-01 | - | Art. 16: first day of the month following publication (12 Feb 2025) |
+| Law 7 / 2025 | 2025-02-13 | - | Art. 2: next day after publication |
+| Decision 167 / 2025 | 2025-05-13 | - | Art. 1: extension "تبدأ من 13/5/2025" (3 months; relative window, so no expiry) |
+| Decision 90 / 2025 | 2025-03 (month only) | - | Art. 2 "من تاريخ صدوره"; issue line prints "/ 3 / 2025", day blank |
+| Instructions 17 and 25 / 2025 | 2025-02-13 (inherited) | - | No date of their own (issue line "/ / 2025"); they state Law 5/2025's effective date 13/2/2025 |
+| Forms 1 and 2 | 2025-03 (inherited) | - | Undated blank forms; inherited from Decision 90/2025 by subject matter |
+| First-package guide | 2025-02 (month only) | - | Cover/footer "الإصدار الأول – فبراير 2025" |
+
+Only the date printed on the document is used; `date_kind: inherited` marks documents that have no date of their own and show the
+date of the law/decision they implement, and `date_precision: month` marks documents whose PDF prints no day (ISO `YYYY-MM`).
+
+## Extraction cleanup (data/ingest_eta.py)
+* `fix_reversed_arabic_digits`: the 2026/2025 gazette PDFs store digits in visual order (pypdf returns "٦٢٠٢" for 2026, "٨٤١" for 148,
+  "٥,٢١" for 12,5, and a few scrambled runs such as "٠٢٢٦"). Digit runs are repaired against poppler's `pdftotext` reading-order digits
+  (falls back to a year-plausibility heuristic when poppler is missing). Result on the 9 text-layer PDFs: 86 reversed-year artifacts -> 0,
+  and every multi-digit number now equals the poppler reading-order number.
+* `clean_arabic_pdf_text`: NFKC, bidi/zero-width/tatweel noise, Persian -> Arabic-Indic digits, mirrored parentheses, detached tanween,
+  repeated gazette running headers and bare page numbers; for OCR text also Tesseract symbol noise (`| ~ ¢`...), stray Latin tokens and garbage lines.
+
 ## Known limitations (be honest with judges)
-* **Effective dates are deliberately left empty** (shown as "see official text" / "راجع النص الرسمي") until they are verified
-  from the Official Gazette; we do not guess legal dates.
-* Some Arabic text-layer PDFs (the 2026 laws) store digits in **visual order**, so numbers inside extracted passages can
-  appear reversed (e.g. "٦٢٠٢" for 2026). Titles, references and URLs come from the portal page and are correct.
-  OCR text can contain recognition errors. The official PDF always prevails.
+* Effective dates are verified for all 16 documents, but four have **month precision** only (Decision 90, the guide, Forms 1-2) and four
+  are **inherited** (Instructions 17/25, Forms 1-2) because the PDFs print no exact/own date. Relative windows (3 months from the effective
+  date, the Decision 167 extension) are described in `date_source_note` and deliberately not turned into a computed expiry_date.
+* OCR text of the 7 scanned documents (stamps, handwriting, low-contrast scans) still contains recognition errors (e.g. Decision 167's date line
+  is garbled in OCR; its date was read from the page image). Remaining pypdf word-split artifacts in the gazette laws (e.g. "هذ ا") are not rewritten. The official PDF always prevails.
 * data/tax_packages.json remains **STARTER SAMPLE data** (structured demo entries, one with a deliberately expired
   window for the expiry-alert demo). It is labelled as such in the UI and in every answer.
 

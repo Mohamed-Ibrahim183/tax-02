@@ -10,7 +10,12 @@
       "title_en_is_translation": true,
       "doc_type": "guide",
       "portal_upload_month": "2025-02",
-      "effective_date": null
+      "effective_date": "2025-02",
+      "expiry_date": null,
+      "date_precision": "month",
+      "date_kind": "own",
+      "date_source_note": "Informational guide (not a decree). Cover and every page footer print 'الإصدار الأول – فبراير 2025' (first edition, February 2025); the foreword is signed with a handwritten year only. The ETA portal upload folder is also 2025-02. Only the month is printed, so no day is guessed. It explains Laws 5/6/7 of 2025 (see their own dates). No expiry (ongoing).",
+      "date_source_note_ar": "دليل تعريفي (وليس قرارًا). الغلاف وتذييل كل صفحة يطبعان «الإصدار الأول – فبراير 2025». المقدمة موقعة بسنة فقط بخط اليد، ومجلد الرفع على بوابة المصلحة 2025-02. المطبوع هو الشهر فقط فلم يُخمَّن اليوم. يشرح القوانين 5 و6 و7 لسنة 2025 (لكل منها تاريخه). لا تاريخ انتهاء (ساري)."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.148.of_.2026.pdf",
@@ -21,7 +26,12 @@
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2026-08",
-      "effective_date": null
+      "effective_date": "2026-07-29",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 2: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29.",
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 2: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.of_.2026.pdf",
@@ -32,7 +42,12 @@
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2026-08",
-      "effective_date": null
+      "effective_date": "2026-07-29",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 5: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29.",
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 5: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.150.of_.2026.pdf",
@@ -43,7 +58,12 @@
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2026-08",
-      "effective_date": null
+      "effective_date": "2026-07-29",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 3: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29.",
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 3: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf",
@@ -54,7 +74,12 @@
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2026-08",
-      "effective_date": null
+      "effective_date": "2026-07-29",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 7: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29.",
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 7: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf",
@@ -65,7 +90,12 @@
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2026-08",
-      "effective_date": null
+      "effective_date": "2026-07-29",
+      "expiry_date": "2026-12-31",
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 2: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29. Expiry: Art. 1 renews Law 79/2016 (tax-dispute settlement) 'حتى 31 ديسمبر 2026' and lets the committees decide new requests 'حتى 31 ديسمبر سنة 2026'.",
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 2: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29. تاريخ الانتهاء: المادة الأولى تجدد العمل بالقانون 79 لسنة 2016 «حتى 31 ديسمبر 2026» وتتولى اللجان الفصل في الطلبات الجديدة «حتى 31 ديسمبر سنة 2026»."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.153.of_.2026.pdf",
@@ -76,7 +106,12 @@
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2026-08",
-      "effective_date": null
+      "effective_date": "2026-07-29",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 3: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29.",
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 3: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29."
     },
     {
       "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.5.of_.2025.pdf",
@@ -87,7 +122,12 @@
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2025-02",
-      "effective_date": null
+      "effective_date": "2025-02-13",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 6 مكرر (و) في 12 فبراير سنة 2025' and 'صدر برئاسة الجمهورية في 13 شعبان سنة 1446هـ (الموافق 12 فبراير سنة 2025م)'. Art. 11: 'ينشر هذا القانون في الجريدة الرسمية ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2025-02-12, in force 2025-02-13 (ETA Instructions 17/2025 and 25/2025 print the same date: 'تاريخ العمل بهذا القانون (13/2/2025)'). No absolute expiry: the registration/settlement windows are relative ('within three months of the effective date', Art. 2 and 6, extendable once by the Minister; extended by Finance Minister Decision 167/2025).",
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 6 مكرر (و) في 12 فبراير سنة 2025، وخاتمة القانون: صدر برئاسة الجمهورية في 13 شعبان سنة 1446هـ (الموافق 12 فبراير سنة 2025م). المادة 11: «ينشر هذا القانون في الجريدة الرسمية ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2025-02-12 والسريان 2025-02-13 (وتنص التعليمات التنفيذية 17 و25 لسنة 2025 على «تاريخ العمل بهذا القانون 13/2/2025»). لا تاريخ انتهاء مطلق: المُهل نسبية (ثلاثة أشهر من تاريخ العمل بالقانون، تمد مرة واحدة، وقد مُدت بقرار وزير المالية 167 لسنة 2025)."
     },
     {
       "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.6.of_.2025.pdf",
@@ -98,7 +138,12 @@
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2025-02",
-      "effective_date": null
+      "effective_date": "2025-03-01",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 6 مكرر (و) في 12 فبراير سنة 2025' and 'صدر برئاسة الجمهورية في 13 شعبان سنة 1446هـ (الموافق 12 فبراير سنة 2025م)'. Art. 16: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من أول الشهر التالي لتاريخ نشره' -> published 2025-02-12, in force from the first day of the following month = 2025-03-01. No expiry stated (ongoing).",
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 6 مكرر (و) في 12 فبراير سنة 2025، وخاتمة القانون: صدر برئاسة الجمهورية في 13 شعبان سنة 1446هـ (الموافق 12 فبراير سنة 2025م). المادة 16: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من أول الشهر التالي لتاريخ نشره» ← النشر 2025-02-12 والسريان 2025-03-01. لا تاريخ انتهاء (ساري)."
     },
     {
       "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.7.of_.2025.pdf",
@@ -109,7 +154,12 @@
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2025-02",
-      "effective_date": null
+      "effective_date": "2025-02-13",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 6 مكرر (و) في 12 فبراير سنة 2025' and 'صدر برئاسة الجمهورية في 13 شعبان سنة 1446هـ (الموافق 12 فبراير سنة 2025م)'. Art. 2: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2025-02-12, in force 2025-02-13. No expiry stated (ongoing).",
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 6 مكرر (و) في 12 فبراير سنة 2025، وخاتمة القانون: صدر برئاسة الجمهورية في 13 شعبان سنة 1446هـ (الموافق 12 فبراير سنة 2025م). المادة الثانية: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2025-02-12 والسريان 2025-02-13. لا تاريخ انتهاء (ساري)."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2025-05/qarar_no.167_of_2025.pdf",
@@ -121,7 +171,12 @@
       "doc_type": "decision",
       "portal_upload_month": "2025-05",
       "title_ar_override": true,
-      "effective_date": null
+      "effective_date": "2025-05-13",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "own",
+      "date_source_note": "Art. 1 (scanned PDF, read from the page image): the three-month period of Law 5/2025 Art. 2(2/1) and Art. 6 is extended 'لمدة ثلاثة أشهر أخرى تبدأ من 13/5/2025 اليوم التالي لتاريخ انتهاء المدة الحالية' -> the extension starts 2025-05-13. The issue date line ('صدر في') is handwritten/illegible and is not used. expiry_date left null on purpose: the end of the extension is a relative window (three months from 2025-05-13), not a printed date.",
+      "date_source_note_ar": "المادة الأولى (ملف ممسوح ضوئيًا، قُرئ من صورة الصفحة): تمد مدة الثلاثة أشهر المنصوص عليها في المادتين 2(الفقرة الثانية/1) و6 من القانون 5 لسنة 2025 «لمدة ثلاثة أشهر أخرى تبدأ من 13/5/2025 اليوم التالي لتاريخ انتهاء المدة الحالية» ← بداية التمديد 2025-05-13. تاريخ «صدر في» غير مقروء ولم يُستخدم. تُرك expiry_date فارغًا عمدًا لأن نهاية التمديد مدة نسبية (ثلاثة أشهر من 2025-05-13) وليست تاريخًا مطبوعًا."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2025-03/decision.no_.90.of_.2025.pdf",
@@ -133,7 +188,12 @@
       "doc_type": "decision",
       "portal_upload_month": "2025-03",
       "title_ar_override": true,
-      "effective_date": null
+      "effective_date": "2025-03",
+      "expiry_date": null,
+      "date_precision": "month",
+      "date_kind": "own",
+      "date_source_note": "Art. 2 (scanned PDF, read from the page image): 'يعمل بهذا القرار من تاريخ صدوره'. The issue line prints 'صدر في: / 3 / 2025' with the day left blank, so only the month (March 2025) is verifiable; no day is guessed. No expiry stated (ongoing).",
+      "date_source_note_ar": "المادة الثانية (ملف ممسوح ضوئيًا): «يعمل بهذا القرار من تاريخ صدوره». سطر الإصدار مطبوع «صدر في: / 3 / 2025» واليوم متروك فارغًا، لذلك الشهر فقط (مارس 2025) مؤكَّد ولم يُخمَّن اليوم. لا تاريخ انتهاء (ساري)."
     },
     {
       "url": "https://www.eta.gov.eg/sites/default/files/2025-05/instructions.no_.17.of_.2025.pdf",
@@ -144,7 +204,12 @@
       "title_en_is_translation": true,
       "doc_type": "instructions",
       "portal_upload_month": "2025-05",
-      "effective_date": null
+      "effective_date": "2025-02-13",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "inherited",
+      "date_source_note": "The issue line prints only 'صدر في: / / 2025' (day and month blank) and the text has no effective-date clause of its own. It applies Laws 5/6/7 of 2025 and states in-text 'تاريخ العمل بهذا القانون (13/2/2025)'; the date shown is that law-effective date (inherited from Law 5/2025), not a date the instructions set themselves. No expiry stated (ongoing).",
+      "date_source_note_ar": "سطر الإصدار مطبوع «صدر في: / / 2025» (اليوم والشهر فارغان) ولا يوجد بند سريان خاص بالتعليمات. وهي تطبق القوانين 5 و6 و7 لسنة 2025 وتنص في متنها على «تاريخ العمل بهذا القانون (13/2/2025)»؛ فالتاريخ المعروض هو تاريخ العمل بالقانون (موروث من القانون 5 لسنة 2025) وليس تاريخًا حددته التعليمات نفسها. لا تاريخ انتهاء (ساري)."
     },
     {
       "url": "https://www.eta.gov.eg/sites/default/files/2025-05/instructions.no_.25.of_.2025.pdf",
@@ -155,7 +220,12 @@
       "title_en_is_translation": true,
       "doc_type": "instructions",
       "portal_upload_month": "2025-05",
-      "effective_date": null
+      "effective_date": "2025-02-13",
+      "expiry_date": null,
+      "date_precision": "day",
+      "date_kind": "inherited",
+      "date_source_note": "Supplement to Instructions 17/2025. The issue line prints only 'صدر في: / / 2025' and the text has no effective-date clause of its own. Item 1 states the Law 5/2025 effective date 'تاريخ العمل بالقانون رقم 5 لسنة 2025 – 13/2/2025'; the date shown is inherited from that law, not set by the instructions. No expiry stated (ongoing).",
+      "date_source_note_ar": "ملحق للتعليمات التنفيذية 17 لسنة 2025. سطر الإصدار مطبوع «صدر في: / / 2025» ولا يوجد بند سريان خاص. البند 1 ينص على «تاريخ العمل بالقانون رقم 5 لسنة 2025 – 13/2/2025»؛ فالتاريخ المعروض موروث من ذلك القانون وليس مما حددته التعليمات. لا تاريخ انتهاء (ساري)."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2025-03/nmwdhj_1_tysyrat_tlb_tswyt_nza_0.pdf",
@@ -166,7 +236,12 @@
       "title_en_is_translation": true,
       "doc_type": "form",
       "portal_upload_month": "2025-03",
-      "effective_date": null
+      "effective_date": "2025-03",
+      "expiry_date": null,
+      "date_precision": "month",
+      "date_kind": "inherited",
+      "date_source_note": "The form carries no date (its 'تاريخ الطلب' field is a blank to be filled in by the applicant) and no effective-date clause. It matches the request forms contemplated by Law 5/2025 Art. 9; Decision 90/2025 Art. 1 requires these requests to use 'النماذج التوضيحية المعدة لهذا الغرض والمرفقة بهذا القرار'. The date shown is inherited from Decision 90/2025 (month precision, 2025-03), not printed on the form. Linkage is by subject matter, not by an explicit reference on the form. No expiry (ongoing).",
+      "date_source_note_ar": "النموذج لا يحمل تاريخًا (حقل «تاريخ الطلب» فارغ يملؤه مقدم الطلب) ولا بند سريان. وهو يطابق نماذج الطلبات المقصودة في المادة 9 من القانون 5 لسنة 2025؛ وتنص المادة الأولى من القرار 90 لسنة 2025 على استخدام «النماذج التوضيحية المعدة لهذا الغرض والمرفقة بهذا القرار». التاريخ المعروض موروث من القرار 90 لسنة 2025 (دقة الشهر، 2025-03) وغير مطبوع على النموذج. الربط بحسب الموضوع لا بإحالة صريحة على النموذج. لا تاريخ انتهاء (ساري)."
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2025-03/nmwdhj_2_tysyrat_tlb_mhasbt_n_tsrf_qary_-arbah_rasmalyt_0.pdf",
@@ -177,9 +252,16 @@
       "title_en_is_translation": true,
       "doc_type": "form",
       "portal_upload_month": "2025-03",
-      "effective_date": null
+      "effective_date": "2025-03",
+      "expiry_date": null,
+      "date_precision": "month",
+      "date_kind": "inherited",
+      "date_source_note": "The form carries no date (its 'تاريخ الطلب' field is a blank to be filled in by the applicant) and no effective-date clause. It matches the request forms contemplated by Law 5/2025 Art. 9; Decision 90/2025 Art. 1 requires these requests to use 'النماذج التوضيحية المعدة لهذا الغرض والمرفقة بهذا القرار'. The date shown is inherited from Decision 90/2025 (month precision, 2025-03), not printed on the form. Linkage is by subject matter, not by an explicit reference on the form. No expiry (ongoing).",
+      "date_source_note_ar": "النموذج لا يحمل تاريخًا (حقل «تاريخ الطلب» فارغ يملؤه مقدم الطلب) ولا بند سريان. وهو يطابق نماذج الطلبات المقصودة في المادة 9 من القانون 5 لسنة 2025؛ وتنص المادة الأولى من القرار 90 لسنة 2025 على استخدام «النماذج التوضيحية المعدة لهذا الغرض والمرفقة بهذا القرار». التاريخ المعروض موروث من القرار 90 لسنة 2025 (دقة الشهر، 2025-03) وغير مطبوع على النموذج. الربط بحسب الموضوع لا بإحالة صريحة على النموذج. لا تاريخ انتهاء (ساري)."
     }
   ],
   "discovered_at": "2026-12-13T15:19:37+00:00",
-  "note": "Exact official URLs and Arabic titles as published on the ETA portal page. English titles are unofficial translations. effective_date is left null on purpose: verify it from the Official Gazette text rather than guessing."
+  "note": "Exact official URLs and Arabic titles as published on the ETA portal page. English titles are unofficial translations. effective_date is left null on purpose: verify it from the Official Gazette text rather than guessing.",
+  "dates_verified_on": "2026-12-13",
+  "dates_note_en": "effective_date / expiry_date were read from the official PDFs (text layer, or the page image for scanned PDFs). date_precision is 'day' (ISO YYYY-MM-DD) or 'month' (ISO YYYY-MM, the PDF prints no day). date_kind 'own' = the document's own clause/header; 'inherited' = the document has no date of its own and shows the effective date of the law/decision it implements (see date_source_note). expiry_date is set only where an absolute end date is printed; relative windows are described in the note and left null."
 }
