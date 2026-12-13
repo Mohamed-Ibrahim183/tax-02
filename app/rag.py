@@ -151,6 +151,10 @@ OFFICIAL_NOTE = {
     "ar": "المقتطفات مأخوذة آليًا من وثيقة رسمية منشورة على بوابة مصلحة الضرائب المصرية (قد تحتوي على أخطاء استخراج/OCR)؛ راجع النص الأصلي.",
     "en": "Excerpts were extracted automatically from an official document published on the ETA portal (may contain extraction/OCR errors); check the original text.",
 }
+ITIDA_NOTE = {
+    "ar": "المصدر: صفحة مسار TAX-02 الرسمية على موقع هاكاثون المالية العامة (ITIDA)، وهي توضيحات للمسابقة وليست نصًا تشريعيًا؛ راجع القوانين والقرارات المشار إليها.",
+    "en": "Source: the official TAX-02 track page on the Public Finance Impact Hackathon site (ITIDA); these are competition clarifications, not legal text. Check the laws and decisions it points to.",
+}
 SAMPLE_NOTE = {
     "ar": "المحتوى مستند إلى بيانات نموذجية منظمة وليس نصًا قانونيًا رسميًا أو شاملًا.",
     "en": "Content is based on structured starter sample data, not official or exhaustive legal text.",
@@ -201,6 +205,9 @@ OFFICIAL_MIN_COVERAGE = 0.34  # long official documents match stray words more e
 K1, B_ = 1.5, 0.75
 DENSE_WEIGHT = 4.0  # hybrid score = BM25 + phrase bonus + DENSE_WEIGHT * best passage cosine
 RETRIEVAL_BACKEND = "hybrid: dense-vector cosine + BM25 + keyword-phrase bonus"
+# Ranking weight per category: the ITIDA track brief/Q&A are competition clarifications that quote law numbers a lot,
+# so they are ranked below the ETA laws/decrees/guides they point to (they still answer when nothing else matches).
+CATEGORY_WEIGHT = {"itida_track": 0.7}
 
 
 class Hit:
@@ -314,7 +321,8 @@ class Assistant:
                 score += min(bonus, 3.0)
             coverage = min(1.0, matched_idf / total_idf)
             dense = max(0.0, dense_by_pkg.get(p.id, 0.0))
-            hits.append(Hit(p, score + DENSE_WEIGHT * dense, coverage, lexical=score, dense=dense))
+            weight = CATEGORY_WEIGHT.get(p.category, 1.0)
+            hits.append(Hit(p, (score + DENSE_WEIGHT * dense) * weight, coverage, lexical=score, dense=dense))
         hits.sort(key=lambda h: h.score, reverse=True)
         # Gate: a lexical match with enough query coverage, OR a strong dense (semantic) match on its own.
         floor = self.embedder.dense_floor if self._vec_matrix else 0.0
@@ -366,7 +374,7 @@ class Assistant:
         top = hits[0]
         related = [h for h in hits[1:3] if h.score >= 0.6 * top.score]
         if top.pkg.source == "official":
-            base["sample_data_note"] = OFFICIAL_NOTE[lang]
+            base["sample_data_note"] = (ITIDA_NOTE if top.pkg.category == "itida_track" else OFFICIAL_NOTE)[lang]
         used = [top] + related
         expired = [h.pkg for h in used if h.pkg.is_expired(today)]
         soon = [h.pkg for h in used if (not h.pkg.is_expired(today)) and (h.pkg.days_left(today) is not None) and h.pkg.days_left(today) <= 30]

@@ -306,14 +306,15 @@ def test_ingest_cli_extracts_manual_scanned_pdf(tmp_path, monkeypatch):
 @pytest.mark.skipif(not (ROOT / "data" / "official_corpus.json").exists(), reason="official corpus not extracted")
 def test_official_corpus_is_grounded_and_retrievable():
     corpus = json.loads((ROOT / "data" / "official_corpus.json").read_text(encoding="utf-8"))
-    docs = corpus["documents"]
+    all_docs = corpus["documents"]
+    docs = [d for d in all_docs if d.get("file", "").endswith(".pdf")]  # the ETA PDFs (HTML / ITIDA entries: test_ingest_html.py)
     assert len(docs) >= 10
     assert all(d["url"].startswith(("https://eta.gov.eg/", "https://www.eta.gov.eg/")) for d in docs)
-    assert all(d["extraction_method"] in ("text-layer", "ocr") and d["text"] for d in docs)
+    assert all(d["extraction_method"] in ("text-layer", "ocr", "ocr-best-of-psm") and d["text"] for d in docs)
     store = Store(":memory:")
     store.seed_from_json(SEED)
     n = load_corpus(store, ROOT / "data" / "official_corpus.json")
-    assert n == len(docs)
+    assert n == len(all_docs)
     a = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
     resp = a.answer("قانون إنهاء المنازعات الضريبية رقم 79 لسنة 2016", lang="ar")
     ids = [m["id"] for m in resp["matched"]]
@@ -471,7 +472,7 @@ def test_manifest_has_verified_dates_for_all_16_documents():
 
 def test_official_corpus_is_clean_and_carries_the_manifest_dates():
     corpus = json.loads((ROOT / "data" / "official_corpus.json").read_text(encoding="utf-8"))
-    docs = {d["id"]: d for d in corpus["documents"]}
+    docs = {d["id"]: d for d in corpus["documents"] if d.get("file", "").endswith(".pdf")}
     assert set(docs) == set(VERIFIED_DATES)
     manifest = {d["id"]: d for d in _manifest_docs()}
     for did, d in docs.items():
@@ -492,7 +493,8 @@ def test_official_packages_and_citations_show_verified_dates_not_placeholder():
     corpus_path = ROOT / "data" / "official_corpus.json"
     store = Store(":memory:")
     store.seed_from_json(SEED)
-    assert load_corpus(store, corpus_path) == 16
+    n_pdf = sum(d.get("file", "").endswith(".pdf") for d in json.loads(corpus_path.read_text(encoding="utf-8"))["documents"])
+    assert n_pdf == 16 and load_corpus(store, corpus_path) >= 16
     for did, (eff, exp) in VERIFIED_DATES.items():
         pkg = store.get_package(did)
         assert pkg.source == "official" and pkg.effective_date == eff and pkg.expiry_date == exp, did
@@ -506,7 +508,7 @@ def test_official_packages_and_citations_show_verified_dates_not_placeholder():
                     ("small businesses incentives law 6 of 2025 annual turnover 20 million", "en"),
                     ("stamp duty on securities sales law 153 of 2026", "en")):
         resp = a.answer(q, lang=lang)
-        official = [c for c in resp["citations"] if c["id"].startswith("eta-")]
+        official = [c for c in resp["citations"] if c["id"] in VERIFIED_DATES]
         assert official, q
         for c in official:
             assert c["effective_date"] == VERIFIED_DATES[c["id"]][0] and c["effective_date"] != "راجع النص الرسمي", (q, c["id"])

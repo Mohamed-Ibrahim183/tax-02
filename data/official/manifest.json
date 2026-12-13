@@ -15,7 +15,15 @@
       "date_precision": "month",
       "date_kind": "own",
       "date_source_note": "Informational guide (not a decree). Cover and every page footer print 'الإصدار الأول – فبراير 2025' (first edition, February 2025); the foreword is signed with a handwritten year only. The ETA portal upload folder is also 2025-02. Only the month is printed, so no day is guessed. It explains Laws 5/6/7 of 2025 (see their own dates). No expiry (ongoing).",
-      "date_source_note_ar": "دليل تعريفي (وليس قرارًا). الغلاف وتذييل كل صفحة يطبعان «الإصدار الأول – فبراير 2025». المقدمة موقعة بسنة فقط بخط اليد، ومجلد الرفع على بوابة المصلحة 2025-02. المطبوع هو الشهر فقط فلم يُخمَّن اليوم. يشرح القوانين 5 و6 و7 لسنة 2025 (لكل منها تاريخه). لا تاريخ انتهاء (ساري)."
+      "date_source_note_ar": "دليل تعريفي (وليس قرارًا). الغلاف وتذييل كل صفحة يطبعان «الإصدار الأول – فبراير 2025». المقدمة موقعة بسنة فقط بخط اليد، ومجلد الرفع على بوابة المصلحة 2025-02. المطبوع هو الشهر فقط فلم يُخمَّن اليوم. يشرح القوانين 5 و6 و7 لسنة 2025 (لكل منها تاريخه). لا تاريخ انتهاء (ساري).",
+      "ocr": {
+        "dpi": 300,
+        "psm": [
+          3,
+          4,
+          6
+        ]
+      }
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.148.of_.2026.pdf",
@@ -263,5 +271,64 @@
   "discovered_at": "2026-12-13T15:19:37+00:00",
   "note": "Exact official URLs and Arabic titles as published on the ETA portal page. English titles are unofficial translations. effective_date is left null on purpose: verify it from the Official Gazette text rather than guessing.",
   "dates_verified_on": "2026-12-13",
-  "dates_note_en": "effective_date / expiry_date were read from the official PDFs (text layer, or the page image for scanned PDFs). date_precision is 'day' (ISO YYYY-MM-DD) or 'month' (ISO YYYY-MM, the PDF prints no day). date_kind 'own' = the document's own clause/header; 'inherited' = the document has no date of its own and shows the effective date of the law/decision it implements (see date_source_note). expiry_date is set only where an absolute end date is printed; relative windows are described in the note and left null."
+  "dates_note_en": "effective_date / expiry_date were read from the official PDFs (text layer, or the page image for scanned PDFs). date_precision is 'day' (ISO YYYY-MM-DD) or 'month' (ISO YYYY-MM, the PDF prints no day). date_kind 'own' = the document's own clause/header; 'inherited' = the document has no date of its own and shows the effective date of the law/decision it implements (see date_source_note). expiry_date is set only where an absolute end date is printed; relative windows are described in the note and left null.",
+  "html_sources": [
+    {
+      "id": "eta-news-mof-decree-420-of-2025",
+      "url": "https://portal.eta.gov.eg/ar/news/qrar-wzyr-almalyt-rqm-420-lsnt-2025",
+      "file": "html/qrar-wzyr-almalyt-rqm-420-lsnt-2025.html",
+      "doc_type": "news",
+      "linked_from": "ITIDA TAX-02 track Q&A",
+      "title_en": "Finance Minister Decree No. 420 of 2025 (ETA news item)",
+      "title_en_is_translation": true,
+      "date_note": "published_date is the date printed on the news page (DD-MM-YYYY); no effective date is stated on the page, so none is set."
+    },
+    {
+      "id": "eta-news-temporary-tax-cards-8-months",
+      "url": "https://portal.eta.gov.eg/ar/news/btaqat-drybyt-mwqtt-lmdt-8-ashhr-lmsandt-almstthmryn-fy-srt-anha-alajraat-altasysyt-lmshrwathm",
+      "file": "html/btaqat-drybyt-mwqtt-lmdt-8-ashhr.html",
+      "doc_type": "news",
+      "linked_from": "ITIDA TAX-02 track Q&A",
+      "title_en": "Temporary tax cards valid for 8 months to help investors complete their projects' incorporation procedures quickly (ETA news item)",
+      "title_en_is_translation": true,
+      "date_note": "published_date is the date printed on the news page (DD-MM-YYYY); no effective date is stated on the page, so none is set."
+    },
+    {
+      "id": "eta-news-egyptian-lebanese-businessmen-association",
+      "url": "https://portal.eta.gov.eg/ar/news/ryys-mslht-aldrayb-tltqy-ada-aljmyt-almsryt-allbnanyt-lrjal-alamal",
+      "file": "html/ryys-mslht-aldrayb-tltqy-ada-aljmyt-almsryt-allbnanyt.html",
+      "doc_type": "news",
+      "linked_from": "ITIDA TAX-02 track Q&A",
+      "title_en": "ETA Head meets members of the Egyptian-Lebanese Businessmen's Association (ETA news item)",
+      "title_en_is_translation": true,
+      "date_note": "published_date is the date printed on the news page (DD-MM-YYYY); no effective date is stated on the page, so none is set."
+    },
+    {
+      "id": "eta-news-austrian-chamber-of-commerce",
+      "url": "https://portal.eta.gov.eg/ar/news/lqa-ryys-mslht-aldrayb-almsryt-m-ghrft-altjart-alnmsawyt",
+      "file": "html/lqa-ryys-mslht-aldrayb-almsryt-m-ghrft-altjart-alnmsawyt.html",
+      "doc_type": "news",
+      "linked_from": "ITIDA TAX-02 track Q&A",
+      "title_en": "Meeting of the ETA Head with the Austrian Chamber of Commerce (ETA news item)",
+      "title_en_is_translation": true,
+      "date_note": "published_date is the date printed on the news page (DD-MM-YYYY); no effective date is stated on the page, so none is set."
+    },
+    {
+      "id": "eta-news-amcham-tax-and-customs-committee",
+      "url": "https://portal.eta.gov.eg/ar/news/mwtmr-ljnt-aldrayb-waljmark-bghrft-altjart-alamrykyt",
+      "file": "html/mwtmr-ljnt-aldrayb-waljmark-bghrft-altjart-alamrykyt.html",
+      "doc_type": "news",
+      "linked_from": "ITIDA TAX-02 track Q&A",
+      "title_en": "Conference of the Tax and Customs Committee at the American Chamber of Commerce (ETA news item)",
+      "title_en_is_translation": true,
+      "date_note": "published_date is the date printed on the news page (DD-MM-YYYY); no effective date is stated on the page, so none is set."
+    }
+  ],
+  "html_fetched_at": "2026-12-13T21:41:13+00:00",
+  "itida_track": {
+    "page": "https://impacthackathon.itida.gov.eg/tracks/TAX-02",
+    "api": "https://impacthackathon.itida.gov.eg/api/public/tracks/TAX-02/guide",
+    "file": "itida/tax02_track_guide.json",
+    "note": "Public JSON the track page loads (challenge brief + published Q&A). Snapshot via 'fetch-html'."
+  }
 }

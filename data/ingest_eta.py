@@ -5,9 +5,11 @@ Usage (from the repo root, inside the virtualenv):
 
     python data/ingest_eta.py discover   # parse the ETA portal page -> refresh data/official/manifest.json
     python data/ingest_eta.py download   # download every PDF in the manifest into data/official/
+    python data/ingest_eta.py fetch-html # snapshot the ETA news pages (manifest html_sources), the ETA portal page and the
+                                         # ITIDA TAX-02 track API into data/official/html/ and data/official/itida/
     python data/ingest_eta.py extract    # pypdf text layer, OCR fallback (ara+eng) -> data/official_corpus.json
     python data/ingest_eta.py load       # upsert the corpus into the SQLite knowledge base (TAX_AI_DB)
-    python data/ingest_eta.py all        # discover + download + extract + load
+    python data/ingest_eta.py all        # discover + download + fetch-html + extract + load
     python data/ingest_eta.py extract --files path/to/manual.pdf --title-ar "..." --url "https://..."
 
 If eta.gov.eg blocks automated downloads (WAF / 403 / timeout), download the PDFs manually in a
@@ -293,6 +295,219 @@ def pdftotext_reference(path: Path) -> str | None:
     return _FORMAT_CHARS_RE.sub("", unicodedata.normalize("NFKC", r.stdout.decode("utf-8", errors="replace")))
 
 
+# --------------------------------------------------------------------------- best-of-psm OCR (long scanned guides)
+def _tesseract_page(png: Path, psm: int, lang: str) -> tuple[str, float]:
+    """OCR one page image with Tesseract (CLI) -> (raw text, confident-char score from the TSV word confidences)."""
+    import os
+    import subprocess
+
+    env = dict(os.environ, OMP_THREAD_LIMIT="1")
+    base = png.with_suffix("").as_posix() + ".psm%d" % psm
+    subprocess.run(["tesseract", str(png), base, "-l", lang, "--psm", str(psm), "txt", "tsv"],
+                   capture_output=True, timeout=600, check=True, env=env)
+    text = Path(base + ".txt").read_text(encoding="utf-8", errors="replace")
+    score = 0.0
+    for row in Path(base + ".tsv").read_text(encoding="utf-8", errors="replace").splitlines()[1:]:
+        cols = row.split("\t")
+        if len(cols) >= 12 and cols[11].strip():
+            try:
+                conf = float(cols[10])
+            except ValueError:
+                continue
+            if conf >= 60:
+                score += len(cols[11].strip())
+    return text, score
+
+
+def ocr_pdf_best_of_psm(path: Path, dpi: int = 300, psms: tuple[int, ...] = (3, 4, 6), lang: str = "ara+eng",
+                        workers: int = 0) -> tuple[str, list[dict]]:
+    """Render every page with pdftoppm at dpi, OCR it once per page-segmentation mode and keep, per page, the
+    result with the most high-confidence (>= 60) characters. Returns (cleaned text, per-page stats)."""
+    import os
+    import subprocess
+    import tempfile
+    from concurrent.futures import ThreadPoolExecutor
+
+    with tempfile.TemporaryDirectory(prefix="eta-ocr-") as tmp:
+        subprocess.run(["pdftoppm", "-r", str(dpi), "-gray", "-png", str(path), str(Path(tmp) / "p")],
+                       capture_output=True, timeout=3600, check=True)
+        pngs = sorted(Path(tmp).glob("p-*.png"))
+        jobs = [(png, psm) for png in pngs for psm in psms]
+        with ThreadPoolExecutor(max_workers=workers or max(1, (os.cpu_count() or 2))) as ex:
+            results = list(ex.map(lambda j: _tesseract_page(j[0], j[1], lang), jobs))
+    by_page: dict[int, list[tuple[float, int, str]]] = {}
+    for (png, psm), (text, score) in zip(jobs, results):
+        by_page.setdefault(pngs.index(png), []).append((score, -psm, text))
+    texts, stats = [], []
+    for i in sorted(by_page):
+        cands = sorted(by_page[i], reverse=True)  # highest confident-char score; ties -> lower psm
+        score, neg_psm, raw = cands[0]
+        cleaned = clean_arabic_pdf_text(raw, is_ocr=True)
+        texts.append(cleaned)
+        stats.append({"page": i + 1, "psm": -neg_psm, "chars": len(cleaned), "confident_chars": int(score),
+                      "psm_scores": {str(-p): int(s) for s, p, _ in sorted(by_page[i], key=lambda c: -c[1])}})
+    return "\n\n".join(t for t in texts if t), stats
+
+
+# --------------------------------------------------------------------------- HTML sources (ETA news pages, ITIDA track)
+ITIDA_TRACK_URL = "https://impacthackathon.itida.gov.eg/tracks/TAX-02"
+ITIDA_GUIDE_API = "https://impacthackathon.itida.gov.eg/api/public/tracks/TAX-02/guide"
+ITIDA_SNAPSHOT = OFFICIAL_DIR / "itida" / "tax02_track_guide.json"
+PORTAL_SNAPSHOT = OFFICIAL_DIR / "html" / "eta_facilitation_portal.html"
+
+
+def normalize_html_text(text: str) -> str:
+    """NFKC, drop bidi/zero-width noise, Persian digits/letters -> Arabic, collapse spaces, keep paragraph breaks."""
+    import unicodedata
+
+    t = unicodedata.normalize("NFKC", text or "")
+    t = _FORMAT_CHARS_RE.sub("", t).translate(_PERSIAN_LETTERS).translate(_TO_ARABIC_INDIC).replace("\u00a0", " ")
+    out, blank = [], False
+    for line in t.split("\n"):
+        line = " ".join(line.split())
+        if line:
+            out.append(line)
+            blank = False
+        elif not blank and out:
+            out.append("")
+            blank = True
+    return "\n".join(out).strip()
+
+
+def html_to_text(fragment: str, keep_link_urls: bool = False) -> str:
+    """Tags -> text: paragraphs/headings/list items become separate paragraphs; optional ' (url)' after links."""
+    t = re.sub(r"(?is)<(script|style)\b.*?</\1>", "", fragment or "")
+    if keep_link_urls:
+        t = re.sub(r'(?is)<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', lambda m: "%s (%s)" % (m.group(2), html.unescape(m.group(1))), t)
+    t = re.sub(r"(?i)<br\s*/?>", "\n", t)
+    t = re.sub(r"(?i)<li\b[^>]*>", "\n\n- ", t)
+    t = re.sub(r"(?i)</(p|div|h[1-6]|li|ol|ul|tr|table)>", "\n\n", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    return normalize_html_text(html.unescape(t))
+
+
+def parse_eta_news(page_html: str) -> dict:
+    """Extract an ETA portal news article (Drupal 'news' node): title, category label, published date, body text
+    and the links inside the body. Raises ValueError when the page is not a news article."""
+    title = re.search(r'class="news-widget-title".*?field--name-title[^>]*>(.*?)</span>', page_html, re.S)
+    body = re.search(r'class="single-news-body">(.*?)</article>', page_html, re.S)
+    if not title or not body:
+        raise ValueError("not an ETA news article (title/body block not found)")
+    sub = re.search(r'class="news-widget-subtitle">(.*?)</p>', page_html, re.S)
+    tm = re.search(r'class="news-widget-date">.*?<time datetime="([^"]+)"[^>]*>([^<]+)</time>', page_html, re.S)
+    published_date = None
+    if tm:
+        dm = re.fullmatch(r"\s*(\d{1,2})-(\d{1,2})-(\d{4})\s*", tm.group(2))
+        if dm:  # the page prints DD-MM-YYYY
+            published_date = "%s-%02d-%02d" % (dm.group(3), int(dm.group(2)), int(dm.group(1)))
+    links = []
+    for m in re.finditer(r'<a\b[^>]*href="([^"]+)"', body.group(1)):
+        u = html.unescape(m.group(1))
+        links.append("https://portal.eta.gov.eg" + u if u.startswith("/") else u)
+    return {"title_ar": normalize_html_text(re.sub(r"<[^>]+>", "", html.unescape(title.group(1)))),
+            "page_category_ar": normalize_html_text(re.sub(r"<[^>]+>", "", html.unescape(sub.group(1)))) if sub else None,
+            "published_date": published_date, "published_date_printed": tm.group(2).strip() if tm else None,
+            "published_datetime_attr": tm.group(1) if tm else None,
+            "text": html_to_text(body.group(1)), "body_links": list(dict.fromkeys(links))}
+
+
+def html_source_entry(src: dict, page_html: str) -> dict:
+    """Corpus entry for one ETA news page (manifest html_sources item + its saved snapshot)."""
+    art = parse_eta_news(page_html)
+    entry = {k: v for k, v in src.items()}
+    entry.update({"title_ar": art["title_ar"], "page_category_ar": art["page_category_ar"],
+                  "published_date": art["published_date"], "published_date_printed": art["published_date_printed"],
+                  "published_datetime_attr": art["published_datetime_attr"], "body_links": art["body_links"],
+                  "effective_date": None, "expiry_date": None,
+                  "extraction_method": "html", "pages": None, "chars": len(art["text"]), "text": art["text"]})
+    entry.setdefault("category", "eta_news")
+    entry.setdefault("publisher", "eta_news")
+    return entry
+
+
+def _cairo_date(iso_ts: str) -> str:
+    """Calendar date of an ISO timestamp (with Z / offset) in Africa/Cairo."""
+    from zoneinfo import ZoneInfo
+
+    ts = re.sub(r"(\.\d{6})\d+", r"\1", iso_ts.replace("Z", "+00:00"))
+    return datetime.fromisoformat(ts).astimezone(ZoneInfo("Africa/Cairo")).date().isoformat()
+
+
+def itida_entries(track: dict, fetched_at: str | None = None) -> list[dict]:
+    """Corpus entries for the ITIDA TAX-02 track page: one challenge-brief entry + one entry per published Q&A."""
+    code = track.get("code") or "TAX-02"
+    common = {"url": ITIDA_TRACK_URL, "api_url": ITIDA_GUIDE_API, "file": "itida/" + ITIDA_SNAPSHOT.name,
+              "category": "itida_track", "publisher": "itida", "doc_type": "competition_track", "effective_date": None,
+              "expiry_date": None, "extraction_method": "itida-api-json", "pages": None, "snapshot_fetched_at": fetched_at}
+    parts = []
+    if track.get("descriptionAr"):
+        parts.append(normalize_html_text(track["descriptionAr"]))
+    for key, label in (("goalAr", "الهدف"), ("agenciesAr", "الجهات")):
+        if track.get(key):
+            parts.append("%s: %s" % (label, normalize_html_text(track[key])))
+    if track.get("guideHtml"):
+        parts.append(html_to_text(track["guideHtml"], keep_link_urls=True))
+    brief = "\n\n".join(parts)
+    out = [dict(common, id="itida-%s-challenge-brief" % code.lower(),
+                title_ar="مسار %s: %s — وصف التحدي (موقع هاكاثون المالية العامة)" % (code, track.get("nameAr", "")),
+                title_en="Track %s: %s — challenge brief (Public Finance Impact Hackathon site)" % (code, track.get("nameEn", "")),
+                title_en_is_translation=False, fields_present=[k for k in ("descriptionAr", "goalAr", "agenciesAr", "guideHtml") if track.get(k)],
+                fields_empty=[k for k in ("descriptionAr", "goalAr", "agenciesAr", "guideHtml") if not track.get(k)],
+                chars=len(brief), text=brief)]
+    for qa in track.get("qa", []):
+        q = normalize_html_text(qa.get("question", ""))
+        a = html_to_text(qa.get("answer", ""), keep_link_urls=True) if "<" in (qa.get("answer") or "") else normalize_html_text(qa.get("answer", ""))
+        text = "السؤال: %s\n\nالإجابة: %s" % (q, a)
+        short = q if len(q) <= 90 else q[:90].rsplit(" ", 1)[0] + "…"
+        out.append(dict(common, id="itida-%s-qa-%s" % (code.lower(), re.sub(r"[^a-z0-9]+", "-", qa["code"].lower()).strip("-")),
+                        title_ar="سؤال وجواب مسار %s (%s): %s" % (code, qa["code"], short),
+                        title_en="Track %s Q&A %s (Arabic only)" % (code, qa["code"]), title_en_is_translation=False,
+                        qa_code=qa["code"], published_at=qa.get("publishedAt"),
+                        published_date=_cairo_date(qa["publishedAt"]) if qa.get("publishedAt") else None,
+                        chars=len(text), text=text))
+    return out
+
+
+def cmd_fetch_html(_args) -> int:
+    """Snapshot every HTML source (manifest html_sources, the ETA portal page, the ITIDA TAX-02 track API)."""
+    man = load_manifest()
+    failed = 0
+    targets = [(s["url"], OFFICIAL_DIR / s["file"]) for s in man.get("html_sources", [])]
+    targets += [(PORTAL_URL, PORTAL_SNAPSHOT), (ITIDA_GUIDE_API, ITIDA_SNAPSHOT)]
+    for url, dest in targets:
+        try:
+            data = _get(url)
+            if dest.suffix == ".json":
+                data = (json.dumps(json.loads(data), ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+            print("+ %s (%d KB)" % (dest.relative_to(ROOT), len(data) // 1024))
+        except Exception as exc:  # never invent content: a page that cannot be fetched is reported, not filled in
+            failed += 1
+            print("! %s: %s (not fetched)" % (url, exc))
+    man["html_fetched_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    save_json(MANIFEST, man)
+    return 1 if failed else 0
+
+
+def extract_html_sources(man: dict) -> list[dict]:
+    """Corpus entries for the ETA news snapshots and the ITIDA track snapshot (offline, from data/official/)."""
+    out = []
+    for src in man.get("html_sources", []):
+        snap = OFFICIAL_DIR / src["file"]
+        if not snap.exists():
+            print("! missing snapshot %s (run fetch-html)" % snap.relative_to(ROOT))
+            continue
+        e = html_source_entry(src, snap.read_text(encoding="utf-8", errors="replace"))
+        out.append(e)
+        print("~ %-60s html       %6d chars  %s" % (src["file"][:60], e["chars"], e["published_date"]))
+    if ITIDA_SNAPSHOT.exists():
+        for e in itida_entries(json.loads(ITIDA_SNAPSHOT.read_text(encoding="utf-8")), man.get("html_fetched_at")):
+            out.append(e)
+            print("~ %-60s itida      %6d chars" % (e["id"][:60], e["chars"]))
+    return out
+
+
 def cmd_discover(_args) -> int:
     try:
         page = _get(PORTAL_URL).decode("utf-8", errors="replace")
@@ -331,11 +546,21 @@ def cmd_download(_args) -> int:
     return 1 if failed else 0
 
 
-def extract_one(path: Path, max_ocr_pages: int) -> tuple[str, str, int, dict]:
-    """Extract and clean one PDF -> (text, method, pages, cleanup_stats)."""
+def extract_one(path: Path, max_ocr_pages: int, ocr_opts: dict | None = None) -> tuple[str, str, int, dict]:
+    """Extract and clean one PDF -> (text, method, pages, cleanup_stats).
+
+    ocr_opts (manifest "ocr": {"dpi": 300, "psm": [3, 4, 6]}) switches scanned PDFs to the per-page best-of-psm OCR."""
     data = path.read_bytes()
     text, pages = ocr.pdf_text_layer(data)
     stats: dict = {}
+    if ocr_opts and len(text.replace("\n", "")) < ocr.OCR_MIN_CHARS:
+        cleaned, page_stats = ocr_pdf_best_of_psm(path, dpi=int(ocr_opts.get("dpi", 300)),
+                                                  psms=tuple(ocr_opts.get("psm", (3, 4, 6))))
+        counts = [p["chars"] for p in page_stats] or [0]
+        stats.update({"ocr_dpi": int(ocr_opts.get("dpi", 300)), "ocr_psm_candidates": list(ocr_opts.get("psm", (3, 4, 6))),
+                      "ocr_chars_after": len(cleaned), "page_chars_min": min(counts), "page_chars_max": max(counts),
+                      "page_chars_avg": round(sum(counts) / len(counts)), "pages_ocr": page_stats})
+        return cleaned, "ocr-best-of-psm", pages, stats
     if len(text.replace("\n", "")) >= ocr.OCR_MIN_CHARS:
         before = len(reversed_year_tokens(text))
         cleaned = clean_arabic_pdf_text(text, reference_text=pdftotext_reference(path), stats=stats)
@@ -365,17 +590,25 @@ def cmd_extract(args) -> int:
             print("! missing %s (run download, or place it manually)" % path)
             continue
         try:
-            text, method, pages, stats = extract_one(path, args.max_ocr_pages)
+            text, method, pages, stats = extract_one(path, args.max_ocr_pages, d.get("ocr"))
         except ocr.OCRUnavailable as exc:
             print("! %s needs OCR but OCR is unavailable: %s" % (path.name, exc))
             continue
         entry = {k: v for k, v in d.items() if k != "path"}
+        prev = by_id.get(d["id"], {})
+        if d.get("ocr") and prev.get("chars") is not None:  # keep the before/after numbers of an OCR upgrade
+            stats["chars_before_reocr"] = prev.get("cleanup", {}).get("chars_before_reocr", prev["chars"])
+            stats["method_before_reocr"] = prev.get("cleanup", {}).get("method_before_reocr", prev.get("extraction_method"))
         entry.update({"extraction_method": method, "pages": pages, "chars": len(text), "cleanup": stats, "text": text})
         by_id[d["id"]] = entry
         print("~ %-60s %-10s %3d pages %6d chars  %s" % (path.name[:60], method, pages, len(text), stats))
-    corpus = {"meta": {"portal": PORTAL_URL,
+    if not args.files and not args.skip_html:
+        for e in extract_html_sources(man):
+            by_id[e["id"]] = e
+    corpus = {"meta": {"portal": PORTAL_URL, "itida_track": ITIDA_TRACK_URL,
                        "note_en": "Text extracted automatically (pypdf text layer or Tesseract OCR ara+eng) from official PDFs "
-                                  "published by the Egyptian Tax Authority. Extraction/OCR errors are possible; the official PDF prevails.",
+                                  "published by the Egyptian Tax Authority, plus ETA portal news pages (saved HTML snapshots) and the "
+                                  "ITIDA TAX-02 track brief and Q&A (saved API snapshot). Extraction/OCR errors are possible; the official source prevails.",
                        "note_ar": "نصوص مستخرجة آليًا من ملفات PDF رسمية منشورة على بوابة مصلحة الضرائب المصرية، وقد تحتوي أخطاء استخراج؛ والعبرة بالملف الرسمي.",
                        "extracted_at": datetime.now(timezone.utc).isoformat(timespec="seconds")},
               "documents": sorted(by_id.values(), key=lambda x: x["id"])}
@@ -397,7 +630,8 @@ def cmd_load(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["discover", "download", "extract", "load", "all"])
+    ap.add_argument("command", choices=["discover", "download", "fetch-html", "extract", "load", "all"])
+    ap.add_argument("--skip-html", action="store_true", help="extract: PDFs only (skip the HTML / ITIDA snapshots)")
     ap.add_argument("--files", nargs="*", help="extract these PDFs instead of the manifest")
     ap.add_argument("--title-ar")
     ap.add_argument("--title-en")
@@ -408,9 +642,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "all":
         rc = cmd_discover(args)
         rc = max(rc, cmd_download(args))
+        rc = max(rc, cmd_fetch_html(args))
         rc = max(rc, cmd_extract(args))
         return max(rc, cmd_load(args))
-    return {"discover": cmd_discover, "download": cmd_download, "extract": cmd_extract, "load": cmd_load}[args.command](args)
+    return {"discover": cmd_discover, "download": cmd_download, "fetch-html": cmd_fetch_html, "extract": cmd_extract,
+            "load": cmd_load}[args.command](args)
 
 
 if __name__ == "__main__":
