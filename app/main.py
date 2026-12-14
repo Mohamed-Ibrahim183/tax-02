@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -39,6 +39,7 @@ from .official import load_corpus  # noqa: E402
 from .privacy import mask_pii, redact_ticket_text  # noqa: E402
 from .rag import (DEFAULT_FOLLOW_UPS, DISCLAIMER, VOICE_REPEAT, Assistant, SearchVerificationError,  # noqa: E402
                   detect_lang, resolve_voice_language, tokenize)
+from .reviewed_answers import AnswerContent, AnswerEdit, AnswerTransition, ReviewError  # noqa: E402
 from .source_identity import SourceIdentity, file_identity, text_identity, url_identity  # noqa: E402
 from .source_library import index_totals, source_details  # noqa: E402
 from .source_metadata import suggest_metadata  # noqa: E402
@@ -205,6 +206,44 @@ def _local_demo(connection: Request | WebSocket) -> bool:
                 and connection.url.hostname in loopback)
 
 
+def _answer_editor(request: Request, x_role_token: str | None = Header(default=None)) -> auth.StaffIdentity:
+    staff = auth.staff_identity(x_role_token, local_demo=_local_demo(request))
+    if not staff or staff.role not in {"admin", "superadmin"}:
+        raise HTTPException(status_code=403 if x_role_token else 401, detail="Data Editor access is required.")
+    return staff
+
+
+@app.exception_handler(ReviewError)
+async def reviewed_answer_error(request: Request, error: ReviewError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=error.status)
+
+
+@app.get("/api/reviewed-answers", dependencies=[Depends(_answer_editor)])
+def reviewed_answers_list() -> dict:
+    return {"answers": store.reviewed_answer_list(), "today": date.today().isoformat()}
+
+
+@app.get("/api/reviewed-answers/{answer_id}", dependencies=[Depends(_answer_editor)])
+def reviewed_answer_detail(answer_id: str) -> dict:
+    return store.reviewed_answer_detail(answer_id)
+
+
+@app.post("/api/reviewed-answers", status_code=201)
+def reviewed_answer_create(content: AnswerContent, actor: auth.StaffIdentity = Depends(_answer_editor)) -> dict:
+    return store.save_reviewed_answer(content, actor.id, actor.name)
+
+
+@app.put("/api/reviewed-answers/{answer_id}")
+def reviewed_answer_edit(answer_id: str, content: AnswerEdit, actor: auth.StaffIdentity = Depends(_answer_editor)) -> dict:
+    return store.save_reviewed_answer(content, actor.id, actor.name, answer_id=answer_id, revision=content.revision)
+
+
+@app.post("/api/reviewed-answers/{answer_id}/transition")
+def reviewed_answer_transition(answer_id: str, change: AnswerTransition,
+                               actor: auth.StaffIdentity = Depends(_answer_editor)) -> dict:
+    return store.transition_reviewed_answer(answer_id, change, actor.id, actor.name)
+
+
 def _request_key(value: str | uuid.UUID | None, channel: str) -> str | None:
     try:
         key = uuid.UUID(str(value))
@@ -215,7 +254,7 @@ def _request_key(value: str | uuid.UUID | None, channel: str) -> str | None:
 
 def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, session_id: str | None,
              query_override: str | None = None, extra_pii=None, channel: str = "qa", voice: bool = False,
-             *, request_id: str | uuid.UUID | None = None, demo_support: bool = False) -> dict:
+             *, request_id: str | uuid.UUID | None = None, demo_support: bool = False, allow_context: bool = True) -> dict:
     """Mask personal data before routing conversational replies or source-backed answers."""
     pii = mask_pii(message)
     if extra_pii is not None and extra_pii.detected:
@@ -227,10 +266,10 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
     resolved_lang = lang if lang in ("ar", "en") else detect_lang(_REDACTED.sub(" ", masked))
     session = store.ensure_session(session_id, resolved_lang, mode)
 
-    if history is None:
-        hist = [{"role": t.role, "content": t.content} for t in store.get_turns(session.id, 12)]
-    else:
-        hist = [{"role": h["role"], "content": mask_pii(h["content"]).text} for h in history]
+    persisted = store.get_turns(session.id, 12)
+    hist = [{"role": turn.role, "content": turn.content} for turn in persisted]
+    if not persisted and history:
+        hist = [{"role": turn["role"], "content": mask_pii(turn["content"]).text} for turn in history[-12:]]
 
     query = _REDACTED.sub(" ", query_override if query_override is not None else masked).strip()
     if not _HAS_WORD.search(query) and pii.detected:
@@ -239,7 +278,8 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
                 "I did not receive a clear question. Please ask about tax facilitations without sharing national IDs or tax registration numbers.")
         resp = _blank_response(resolved_lang, mode, text)
     else:
-        resp = assistant.answer(query, mode=mode, lang=resolved_lang, history=hist, session_id=session.id, voice=voice)
+        resp = assistant.answer(query, mode=mode, lang=resolved_lang, history=hist, session_id=session.id,
+                                voice=voice, allow_context=allow_context)
 
     resp["ticket"] = None
     record_turn = True
@@ -393,10 +433,11 @@ async def chat_upload(request: Request, file: UploadFile = File(...), question: 
     if not question.strip() and not doc_text:
         raise HTTPException(status_code=422, detail="No question and no extractable text was found in the file (OCR found no readable text)")
     q_masked = mask_pii(question).text
-    query = q_masked if len(tokenize(_REDACTED.sub(" ", q_masked))) >= 2 else (q_masked + " " + doc_text[:800]).strip()
+    has_question = len(tokenize(_REDACTED.sub(" ", q_masked))) >= 2
+    query = q_masked if has_question else (q_masked + " " + doc_text[:800]).strip()
     shown = (q_masked or "(document)") + " [attached: %s]" % (file.filename or "file")
     resp = run_chat(shown, mode, lang, None, session_id, query_override=query, extra_pii=doc_pii,
-                    request_id=request_id, demo_support=_local_demo(request))
+                    request_id=request_id, demo_support=_local_demo(request), allow_context=has_question)
     resp["attachment"] = {"filename": file.filename, "chars": len(text), "preview": doc_text[:300],
                           "pii_in_document": doc_pii.detected, "extraction": method}
     return resp
@@ -530,7 +571,8 @@ def _voice_repeat(lang: str) -> dict:
 
 
 @app.post("/api/voice/turn")
-async def voice_turn_http(request: Request, file: UploadFile = File(...), lang: str = Form("auto"), mode: str = Form("external"),
+async def voice_turn_http(request: Request, file: UploadFile | None = File(None), text: str | None = Form(None, max_length=4000),
+                          lang: str = Form("auto"), mode: str = Form("external"),
                           session_id: str | None = Form(None), call_id: str | None = Form(None, max_length=36),
                           turn_id: str | None = Form(None, max_length=36), lang_hint: str | None = Form(None)) -> dict:
     """Turn-by-turn voice (no WebSocket needed): audio in -> transcript + cited LLM answer + sentence audio out.
@@ -538,18 +580,23 @@ async def voice_turn_http(request: Request, file: UploadFile = File(...), lang: 
     if lang not in ("auto", "ar", "en") or mode not in ("external", "internal"):
         raise HTTPException(status_code=422, detail="invalid mode or lang")
     started = time.perf_counter()
-    data = await file.read(MAX_AUDIO_BYTES + 1)
-    if len(data) > MAX_AUDIO_BYTES:
-        raise HTTPException(status_code=413, detail="Audio larger than 25 MB")
+    if (file is None) == (text is None):
+        raise HTTPException(status_code=422, detail="Provide either audio or a transcript")
     hint = _voice_language("", lang, session_id, lang_hint)
-    if len(data) < 800:
-        return {"no_speech": True, "prompt": _voice_repeat(hint)}
-    try:
-        result = await run_in_threadpool(asr.transcribe_voice, data, file.filename or "turn.webm", lang, language_hint=hint)
-    except asr.ASRNotConfigured as exc:
-        raise HTTPException(status_code=503, detail={"error": "asr_not_configured", "message": str(exc)}) from exc
-    except asr.ASRError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if file is None:
+        result = {"text": text.strip(), "provider": "browser"}
+    else:
+        data = await file.read(MAX_AUDIO_BYTES + 1)
+        if len(data) > MAX_AUDIO_BYTES:
+            raise HTTPException(status_code=413, detail="Audio larger than 25 MB")
+        if len(data) < 800:
+            return {"no_speech": True, "prompt": _voice_repeat(hint)}
+        try:
+            result = await run_in_threadpool(asr.transcribe_voice, data, file.filename or "turn.webm", lang, language_hint=hint)
+        except asr.ASRNotConfigured as exc:
+            raise HTTPException(status_code=503, detail={"error": "asr_not_configured", "message": str(exc)}) from exc
+        except asr.ASRError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     asr_ms = round((time.perf_counter() - started) * 1000)
     pii = mask_pii(result["text"])
     if not pii.detected and not _HAS_WORD.search(pii.text):
@@ -559,7 +606,7 @@ async def voice_turn_http(request: Request, file: UploadFile = File(...), lang: 
                                    request_id=turn_id, demo_support=_local_demo(request))
     items = [await _voice_audio_item(snt, out_lang, seq)
              for seq, snt in enumerate(tts.split_sentences(resp.get("answer") or "", final=True)[0][:12])]
-    return {"transcript": {"text": pii.text, "language": result.get("language"), "provider": result.get("provider"),
+    return {"transcript": {"text": pii.text, "language": result.get("language") or out_lang, "provider": result.get("provider"),
                            "model": result.get("model"), "pii": pii.as_dict()},
             "response": resp, "items": items,
             "timings": {"asr_ms": asr_ms, "total_ms": round((time.perf_counter() - started) * 1000)},

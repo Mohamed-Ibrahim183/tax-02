@@ -47,6 +47,18 @@ CREATE TABLE IF NOT EXISTS admin_sources (
 CREATE TABLE IF NOT EXISTS knowledge_workflow (
     package_id TEXT PRIMARY KEY, status TEXT NOT NULL, snapshot TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS reviewed_answers (
+    id TEXT PRIMARY KEY, status TEXT NOT NULL, revision INTEGER NOT NULL, content TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reviewed_answer_keys (
+    question_key TEXT PRIMARY KEY, answer_id TEXT NOT NULL REFERENCES reviewed_answers(id)
+);
+CREATE TABLE IF NOT EXISTS reviewed_answer_history (
+    answer_id TEXT NOT NULL REFERENCES reviewed_answers(id), revision INTEGER NOT NULL,
+    action TEXT NOT NULL, actor_id TEXT NOT NULL, actor_name TEXT NOT NULL, at TEXT NOT NULL,
+    note TEXT NOT NULL, snapshot TEXT NOT NULL, PRIMARY KEY (answer_id, revision)
+);
 CREATE TABLE IF NOT EXISTS knowledge_replacements (
     previous_id TEXT PRIMARY KEY NOT NULL, replacement_id TEXT UNIQUE NOT NULL,
     created_at TEXT NOT NULL, published_at TEXT

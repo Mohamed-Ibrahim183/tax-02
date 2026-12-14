@@ -154,8 +154,55 @@
     <section id="tab-admin" class="tab" aria-labelledby="sourceLibraryTitle">
       <header class="source-library-head">
         <h2 id="sourceLibraryTitle" data-i18n="tab_admin">مكتبة المصادر</h2>
-        <button type="button" class="send source-add" id="addSource" data-i18n="add_source">إضافة مصدر</button>
+        <div class="source-actions">
+          <button type="button" class="ghost" id="reviewAnswers" data-review-label="title">الإجابات المراجَعة</button>
+          <button type="button" class="send source-add" id="addSource" data-i18n="add_source">إضافة مصدر</button>
+        </div>
       </header>
+      <dialog id="reviewDialog" class="source-dialog review-dialog" aria-labelledby="reviewTitle">
+        <header class="source-dialog-head">
+          <h2 id="reviewTitle" data-review-label="title">الإجابات المراجَعة</h2>
+          <button type="button" id="reviewClose" class="ghost" data-review-label="close">إغلاق</button>
+        </header>
+        <div class="source-dialog-body">
+          <div id="reviewListPanel">
+            <button type="button" class="send" id="reviewNew" data-review-label="new_answer">مسودة إجابة جديدة</button>
+            <ul class="review-list" id="reviewList"></ul>
+          </div>
+          <div id="reviewDetailPanel" hidden>
+            <div class="review-toolbar">
+              <button type="button" class="ghost" id="reviewBack" data-review-label="back">كل الإجابات</button>
+              <strong id="reviewState"></strong>
+            </div>
+            <form id="reviewForm">
+              <fieldset id="reviewFields">
+                <div class="review-columns">
+                  <label><span data-review-label="questions_ar">الأسئلة بالعربية</span><textarea name="questions_ar" lang="ar" dir="rtl" rows="3" required></textarea></label>
+                  <label><span data-review-label="questions_en">الأسئلة بالإنجليزية</span><textarea name="questions_en" lang="en" dir="ltr" rows="3" required></textarea></label>
+                  <label><span data-review-label="answer_ar">الإجابة بالعربية</span><textarea name="answer_ar" lang="ar" dir="rtl" rows="5" maxlength="2400" required></textarea></label>
+                  <label><span data-review-label="answer_en">الإجابة بالإنجليزية</span><textarea name="answer_en" lang="en" dir="ltr" rows="5" maxlength="2400" required></textarea></label>
+                  <label><span data-review-label="effective">تاريخ السريان</span><input type="date" name="effective_date" required></label>
+                  <label><span data-review-label="expiry">تاريخ الانتهاء (اختياري)</span><input type="date" name="expiry_date"></label>
+                </div>
+                <p class="hint" data-review-label="instructions">اكتب كل صياغة في سطر منفصل واستخدم [1] و[2] حسب ترتيب الاستشهادات في اللغتين.</p>
+                <h3 data-review-label="evidence">الأدلة الرسمية</h3>
+                <div id="reviewEvidence"></div>
+                <button type="button" class="ghost" id="reviewAddEvidence" data-review-label="add_evidence">إضافة استشهاد</button>
+              </fieldset>
+              <button type="submit" class="send" id="reviewSave" data-review-label="save">حفظ المسودة</button>
+            </form>
+            <div id="reviewWorkflow" class="source-quality" hidden>
+              <label><span data-review-label="note">ملاحظة للسجل (اختياري)</span><textarea rows="2" id="reviewNote" maxlength="1000"></textarea></label>
+              <div id="reviewActions" class="source-actions"></div>
+            </div>
+            <section id="reviewHistoryPanel" class="source-quality" hidden aria-labelledby="reviewHistoryTitle">
+              <h3 id="reviewHistoryTitle" data-review-label="history">سجل الاعتماد</h3>
+              <ol id="reviewHistory" class="review-list"></ol>
+            </section>
+          </div>
+          <p class="hint" id="reviewStatus" role="status" aria-live="polite"></p>
+        </div>
+      </dialog>
       <section class="index-overview" aria-labelledby="indexOverviewTitle">
         <div class="index-banner">
           <div class="index-banner-title">
@@ -475,6 +522,7 @@
   </main>
 
   <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/static/reviewed_answers.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

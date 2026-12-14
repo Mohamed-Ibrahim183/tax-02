@@ -14,7 +14,9 @@ TABLES = (
     "facilitation_packages", "legal_citations", "document_chunks", "chat_sessions", "chat_turns",
     "escalation_tickets", "faq_analytics_events", "nav_events", "admin_sources", "knowledge_workflow",
     "knowledge_replacements", "knowledge_source_keys", "ticket_activity", "staff_accounts", "ticket_knowledge_gaps",
+    "reviewed_answers", "reviewed_answer_keys", "reviewed_answer_history",
 )
+OPTIONAL_REVIEW_TABLES = {"reviewed_answers", "reviewed_answer_keys", "reviewed_answer_history"}
 
 
 def _comparison_rows(columns, rows):
@@ -36,8 +38,14 @@ def migrate(source: Path, database_url: str) -> dict[str, int]:
         with closing(sqlite3.connect(sqlite_url, uri=True)) as original, db.write():
             original.execute("BEGIN")
             populated = any(db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() for table in TABLES)
+            source_tables = {name for (name,) in original.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             counts = {}
             for table in TABLES:
+                if table in OPTIONAL_REVIEW_TABLES and table not in source_tables:
+                    if db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+                        raise ValueError(f"PostgreSQL contents differ from SQLite in {table}. The copy was rolled back.")
+                    counts[table] = 0
+                    continue
                 cursor = original.execute(f"SELECT * FROM {table}")
                 columns = tuple(column[0] for column in cursor.description)
                 values = cursor.fetchall()

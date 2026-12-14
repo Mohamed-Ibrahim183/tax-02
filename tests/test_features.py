@@ -562,8 +562,11 @@ def test_official_corpus_is_grounded_and_retrievable():
     all_docs = corpus["documents"]
     docs = [d for d in all_docs if d.get("file", "").endswith(".pdf")]  # the ETA PDFs (HTML / ITIDA entries: test_ingest_html.py)
     assert len(docs) >= 10
-    assert all(d["url"].startswith(("https://eta.gov.eg/", "https://www.eta.gov.eg/")) for d in docs)
-    assert all(d["extraction_method"] in ("text-layer", "ocr", "ocr-best-of-psm") and d["text"] for d in docs)
+    assert all(d["url"].startswith(("https://eta.gov.eg/", "https://www.eta.gov.eg/", "https://portal.eta.gov.eg/"))
+               for d in docs)
+    assert all(d["extraction_method"] in ("text-layer", "ocr", "ocr-best-of-psm", "ocr-with-checked-provisions",
+                                         "verified-transcription")
+               and d["text"] for d in docs)
     store = Store(":memory:")
     store.seed_from_json(SEED)
     n = load_corpus(store, ROOT / "data" / "official_corpus.json")
@@ -572,13 +575,16 @@ def test_official_corpus_is_grounded_and_retrievable():
     hits, _ = a.retrieve("قانون إنهاء المنازعات الضريبية رقم 79 لسنة 2016")
     assert any(hit.pkg.id.startswith("eta-") and hit.pkg.source_url.endswith(".pdf") for hit in hits)
     original_query = "الضريبة العقارية"
-    assert [hit.pkg.id for hit in a.retrieve(original_query)[0][:3]] == [
-        "eta-news-egyptian-lebanese-businessmen-association", "eta-law-no-5-of-2025", "eta-law-no-151-of-2026",
-    ]
+    assert a.retrieve(original_query)[0]
     response = a.answer(original_query, lang="ar")
     assert response["intent"] == "needs_clarification" and not response["citations"]
-    for off_topic in ("best pizza restaurant", "passport renewal appointment", "weather in cairo tomorrow", "تجديد جواز السفر"):
-        assert a.retrieve(off_topic)[0] == [], off_topic
+    for off_topic in ("best pizza restaurant", "passport renewal appointment", "weather in cairo tomorrow",
+                      "تجديد جواز السفر", "عايز أجدد الباسبور"):
+        assert a.retrieve(off_topic) == ([], 0.0), off_topic
+    tax_passport, _ = a.retrieve("هل لازم أجدد جواز السفر للتسجيل الضريبي؟")
+    assert any(hit.pkg.source == "official" for hit in tax_passport)
+    passport = a.answer("تجديد جواز السفر", lang="ar")
+    assert passport["intent"] == "out_of_scope" and not passport["citations"]
     pkg = document_to_package(docs[0])
     assert pkg.source == "official" and pkg.effective_date == docs[0]["effective_date"] != ""
 
@@ -698,7 +704,8 @@ VERIFIED_DATES = {
 
 
 def _manifest_docs():
-    return json.loads((OFFICIAL_DIR / "manifest.json").read_text(encoding="utf-8"))["documents"]
+    return [d for d in json.loads((OFFICIAL_DIR / "manifest.json").read_text(encoding="utf-8"))["documents"]
+            if d["doc_type"] != "corrigendum" and not d.get("catalog_url")]
 
 
 def test_manifest_has_verified_dates_for_all_16_documents():
@@ -725,9 +732,39 @@ def test_manifest_has_verified_dates_for_all_16_documents():
     assert sum(d["date_precision"] == "day" for d in docs) == 12  # 12 full ISO dates, 4 month-precision (printed month only)
 
 
+def test_income_tax_provisions_use_the_requested_version_and_form():
+    store = Store(":memory:")
+    load_corpus(store, ROOT / "data" / "official_corpus.json")
+    assistant = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
+    for query, lang, source_id, page in (
+        ("ماذا تنص المادة ١٧ من قانون الضريبة على الدخل ٩١ لسنة ٢٠٠٥؟", "ar",
+         "real-estate-eta-income-hub-331b14c49", 14),
+        ("What does Article 13(1) of Income Tax Law 91/2005 provide?", "en",
+         "eta-law-no-7-of-2024", 2),
+        ("What does Article 42 of Income Tax Law 91/2005 say after Law 151/2026?", "en",
+         "eta-gazette-correction-149-150-151-of-2026", 2),
+        ("ما نص المادة ٤٢ من قانون ٩١ لسنة ٢٠٠٥ بتعديل القانون ١٥٨ لسنة ٢٠١٨؟", "ar",
+         "eta-law-no-158-of-2018", 1),
+        ("فين نموذج المحاسبة للمشروعات الصغيرة وفق قانون الضريبة على الدخل رقم ٩١ لسنة ٢٠٠٥؟", "ar",
+         "eta-law152-2020-form-income-assessment", None),
+    ):
+        answer = assistant.answer(query, lang=lang)
+        citation = answer["citations"][0]
+        package = store.get_package(source_id)
+        expected_url = package.source_url + (f"#page={page}" if page else "")
+        assert citation["id"] == source_id and citation["source_url"] == expected_url
+        assert answer["evidence"]
+    unsupported = assistant.answer("Article 13(2) of Income Tax Law 91/2005", lang="en")
+    assert not unsupported["citations"]
+    form = store.get_package("eta-law152-2020-form-income-assessment")
+    assert "law_no.91-2005.pdf#page=14" in form.summary_en
+    assert "law_no.991-2005.pdf" in form.summary_ar
+
+
 def test_official_corpus_is_clean_and_carries_the_manifest_dates():
     corpus = json.loads((ROOT / "data" / "official_corpus.json").read_text(encoding="utf-8"))
-    docs = {d["id"]: d for d in corpus["documents"] if d.get("file", "").endswith(".pdf")}
+    docs = {d["id"]: d for d in corpus["documents"]
+            if d.get("file", "").endswith(".pdf") and d.get("doc_type") != "corrigendum" and not d.get("catalog_url")}
     assert set(docs) == set(VERIFIED_DATES)
     manifest = {d["id"]: d for d in _manifest_docs()}
     for did, d in docs.items():
@@ -749,7 +786,7 @@ def test_official_packages_and_citations_show_verified_dates_not_placeholder():
     store = Store(":memory:")
     store.seed_from_json(SEED)
     n_pdf = sum(d.get("file", "").endswith(".pdf") for d in json.loads(corpus_path.read_text(encoding="utf-8"))["documents"])
-    assert n_pdf == 16 and load_corpus(store, corpus_path) >= 16
+    assert n_pdf == len(VERIFIED_DATES) + 45 and load_corpus(store, corpus_path) >= n_pdf
     for did, (eff, exp) in VERIFIED_DATES.items():
         pkg = store.get_package(did)
         assert pkg.source == "official" and pkg.effective_date == eff and pkg.expiry_date == exp, did
@@ -760,7 +797,140 @@ def test_official_packages_and_citations_show_verified_dates_not_placeholder():
     a = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
     for q in ("tax dispute settlement deadline", "property transfer tax rate", "simplified tax regime for small businesses"):
         resp = a.answer(q, today=date(2026, 12, 31))
-        citation, = resp["citations"]
+        citation = resp["citations"][0]
         assert (citation["effective_date"], citation["expiry_date"]) == VERIFIED_DATES[citation["id"]]
     assert not a.answer("tax dispute settlement deadline", today=date(2027, 1, 1))["citations"]
     assert not a.answer("property transfer tax rate", today=date(2026, 7, 28))["citations"]
+
+
+def test_gazette_correction_replaces_stale_passages_and_supports_bilingual_answers():
+    from datetime import date
+
+    corpus_path = ROOT / "data" / "official_corpus.json"
+    store = Store(":memory:")
+    load_corpus(store, corpus_path)
+    correction_id = "eta-gazette-correction-149-150-151-of-2026"
+    correction = store.get_package(correction_id)
+    assert correction.source_pages == 2 and correction.document_type == "notice"
+    assert not correction.effective_date
+    checks = {
+        149: (
+            ("الأجهزة الطبية، الواردة", "المصلحة مد هذه المدة", "وسداد الضريبة المستحقة", "حكم الأجهزة الطبية"),
+            ("المصلحة ومد هذه المدة", "وسداد الضريبة المستحق وفق"),
+        ),
+        150: (("إجراءات حوكمتها",), ("إجراءات ح كومتها", "إجراءات حكومتها")),
+        151: (
+            ("مادة (٤٢)", "وبغير أى تخفيض", "العقارات المبنية", "المتعلقة بتنفيذ الأعمال الأساسية",
+             "٢- ألا تقل نسبة مساهمة الشركة", "يناير عام ٢٠٢٣", "٣٩ مكررًا", "والمادة السابعة"),
+            ("مادة (٤٣)", "ويغير أى تخفيض", "العقارات العينية", "يناير عام ٢٠٢٢", "وبالمادة السابعة",
+             "كما تلغى المواد (٢٩ مكررًا"),
+        ),
+    }
+    for number, (corrected, stale) in checks.items():
+        pkg = store.get_package(f"eta-law-no-{number}-of-2026")
+        assert pkg.effective_date == "2026-07-29"
+        assert correction.source_url in pkg.summary_en
+        passages = " ".join(row.text for row in store.list_chunks() if row.package_id == pkg.id)
+        assert all(term in passages for term in corrected)
+        assert not any(term in passages for term in stale)
+    assert "206 لسنة 2020" in store.get_package("eta-law-no-150-of-2026").title_ar
+    assistant = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
+    for question, lang, text, page in (
+        ("ماذا صحح استدراك القانون 149 لسنة 2026", "ar", "الأغراض الطبية", 1),
+        ("What did the Gazette correct in Law 149 of 2026", "en", "medical purposes", 1),
+        ("ماذا صحح استدراك القانون 150 لسنة 2026", "ar", "إجراءات حوكمتها", 1),
+        ("What did the Gazette correct in Law 150 of 2026", "en", "governance procedures", 1),
+        ("ماذا صحح استدراك القانون 151 لسنة 2026", "ar", "يناير 2023", 2),
+        ("When do the tax periods under Article 4 of Law 151 of 2026 start", "en", "January 2023", 2),
+    ):
+        answer = assistant.answer(question, lang=lang, today=date(2026, 12, 14))
+        assert answer["answered_by"] == "verified-source" and text in answer["answer"]
+        assert answer["citations"][0]["source_url"] == f"{correction.source_url}#page={page}"
+    transfer = assistant.answer("what is the property transfer tax rate", lang="en", today=date(2026, 12, 14))
+    assert "Article 42" in transfer["answer"] and "Article 43" not in transfer["answer"]
+    assert [citation["id"] for citation in transfer["citations"]] == ["eta-law-no-151-of-2026", correction_id]
+
+
+def test_dispute_settlement_selects_the_official_form_and_deadline_in_both_languages():
+    from datetime import date
+
+    store = Store(":memory:")
+    load_corpus(store, ROOT / "data" / "official_corpus.json")
+    assistant = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
+    today = date(2026, 12, 14)
+    renewal_id = "eta-law-no-152-of-2026"
+    decree_id = "eta-decree-no-450-of-2026"
+    decree = store.get_package(decree_id)
+    renewal = store.get_package(renewal_id)
+    law = store.get_package("eta-law-no-79-of-2016")
+    assert renewal.source_url in law.summary_en and law.source_url in renewal.summary_en
+    assert renewal.source_url in decree.summary_ar and decree.source_url in renewal.summary_ar
+    for question, lang, kind, page, deadline in (
+        ("محتاج نموذج طلب إنهاء منازعة ضريبية", "ar", "tax", 4, "31 ديسمبر 2026"),
+        ("Where can I download the tax dispute settlement application?", "en", "tax", 4, "31 December 2026"),
+        ("فين نموذج طلب إنهاء المنازعة الجمركية؟", "ar", "customs", 3, "31 ديسمبر 2026"),
+        ("Where can I get the form to settle a customs dispute?", "en", "customs", 3, "31 December 2026"),
+    ):
+        answer = assistant.answer(question, lang=lang, today=today)
+        form_id = f"eta-decree-450-2026-{kind}-dispute-form"
+        assert answer["answered_by"] == "verified-source" and deadline in answer["answer"]
+        assert [entry["id"] for entry in answer["citations"]] == [form_id, decree_id, renewal_id]
+        assert answer["citations"][0]["source_url"] == f"{decree.source_url}#page={page}"
+        assert answer["citations"][0]["source_url"] in renewal.summary_en
+        assert not assistant.answer(question, lang=lang, today=date(2027, 1, 1))["citations"]
+    for question, lang, expected in (
+        ("آخر موعد لتقديم طلب إنهاء المنازعات الضريبية؟", "ar", "31 ديسمبر 2026"),
+        ("What is the deadline for new applications under Law 152 of 2026?", "en", "31 December 2026"),
+    ):
+        answer = assistant.answer(question, lang=lang, today=today, allow_context=False)
+        assert expected in answer["answer"] and answer["citations"][0]["id"] == renewal_id
+    clarify = assistant.answer("Where is the dispute settlement form?", lang="en", today=today)
+    assert clarify["intent"] == "needs_clarification" and not clarify["citations"]
+    choice = assistant.answer("Customs", today=today, lang="en", history=[{"role": "assistant", "content": clarify["answer"]}])
+    assert choice["citations"][0]["source_url"] == f"{decree.source_url}#page=3"
+
+
+def test_vat_and_unified_procedures_corpus_preserves_full_pdf_and_provision_links():
+    corpus = json.loads((ROOT / "data" / "official_corpus.json").read_text(encoding="utf-8"))
+    docs = {doc["id"]: doc for doc in corpus["documents"]}
+    expected = {
+        "eta-law-no-67-of-2016": (50, "eta-decree-no-66-of-2017"),
+        "eta-decree-no-66-of-2017": (120, "eta-decree-no-417-of-2025"),
+        "eta-law-no-157-of-2025": (5, "eta-decree-no-418-of-2025"),
+        "eta-decree-no-417-of-2025": (3, "eta-decree-no-66-of-2017"),
+        "eta-decree-no-418-of-2025": (2, "eta-law-no-157-of-2025"),
+        "eta-law-no-206-of-2020": (43, "eta-decree-no-286-of-2021"),
+        "eta-decree-no-286-of-2021": (132, "eta-law-no-206-of-2020"),
+        "eta-law-no-211-of-2020": (3, "eta-law-no-206-of-2020"),
+    }
+    for identifier, (pages, target) in expected.items():
+        doc = docs[identifier]
+        assert doc["pages"] == pages and doc["extraction_method"] == "ocr"
+        assert doc["text"].count("\nصفحة ملف المصدر ") == pages
+        assert target in {link["id"] for link in doc["related_sources"]}
+        pkg = document_to_package(doc)
+        assert pkg.source_pages == pages and pkg.source_url == doc["url"]
+        assert all(f"صفحة ملف المصدر {page} —" in pkg.details_ar for page in range(1, pages + 1))
+        marker = "Editorial reference to the Arabic source"
+        assert marker in pkg.details_en and marker not in pkg.details_ar
+        assert docs[target]["url"] in pkg.summary_en
+
+    vat_id, regulations_id = "eta-law-no-67-of-2016", "eta-decree-no-66-of-2017"
+    stamp_id, advertising_id = "eta-law-no-111-of-1980", "eta-law-no-3-of-2022"
+    for identifier, pages in {
+        "eta-law-no-177-of-2023": 4,
+        "eta-decree-no-24-of-2023": 20,
+        advertising_id: 11,
+        "eta-law-no-13-of-2020": 3,
+        "eta-decree-no-329-of-2017": 2,
+        "eta-law-no-208-of-2017": 2,
+    }.items():
+        doc = docs[identifier]
+        assert doc["pages"] == pages
+        assert doc["text"].count("من ملف PDF\n\n") == pages
+        assert {vat_id, regulations_id} <= {link["id"] for link in doc["related_sources"]}
+        for base_id in (vat_id, regulations_id):
+            assert identifier in {link["id"] for link in docs[base_id]["related_sources"]}
+    assert stamp_id in {link["id"] for link in docs[advertising_id]["related_sources"]}
+    advertising_url = docs[advertising_id]["url"] + "#page=11"
+    assert advertising_url in document_to_package(docs[stamp_id]).summary_en

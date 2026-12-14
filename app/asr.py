@@ -54,7 +54,7 @@ def _faster_whisper_installed() -> bool:
 
 def provider() -> str:
     """Resolve the active provider name: faster-whisper | openai | none."""
-    choice = (os.environ.get("ASR_PROVIDER") or "auto").strip().lower()
+    choice = (os.environ.get("ASR_PROVIDER") or "none").strip().lower()
     if os.environ.get("ASR_ENABLED") == "0":
         return "none"
     if choice in ("none", "off", "disabled"):
@@ -65,8 +65,6 @@ def provider() -> str:
         return "groq" if os.environ.get("GROQ_API_KEY") else "none"
     if choice in ("faster-whisper", "local", "whisper"):
         return "faster-whisper" if _faster_whisper_installed() else "none"
-    if os.environ.get("GROQ_API_KEY"):
-        return "groq"
     if _faster_whisper_installed():
         return "faster-whisper"
     if os.environ.get("OPENAI_API_KEY"):

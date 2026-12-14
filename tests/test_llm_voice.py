@@ -166,20 +166,44 @@ def test_streaming_sse_deltas():
 
 
 # ------------------------------------------------------------------ ASR (Groq Whisper) and TTS
-def test_groq_whisper_is_auto_selected_and_posts_language(monkeypatch):
+def test_explicit_groq_whisper_posts_language(monkeypatch):
     seen = {}
 
     def fake_post(url, data=None, files=None, headers=None, timeout=None):
         seen.update(url=url, data=data, fname=files["file"][0])
         return httpx.Response(200, json={"text": " مرحبا ", "language": "arabic", "duration": 1.2}, request=httpx.Request("POST", url))
 
-    monkeypatch.delenv("ASR_PROVIDER", raising=False)
+    monkeypatch.setenv("ASR_PROVIDER", "groq")
     monkeypatch.setenv("GROQ_API_KEY", "test-key-not-real")
     monkeypatch.setattr(httpx, "post", fake_post)
     assert asr.provider() == "groq" and asr.status()["model"] == "whisper-large-v3-turbo"
     out = asr.transcribe_detailed(b"RIFF....", "turn.webm", "ar")
     assert out == {"text": "مرحبا", "language": "ar", "provider": "groq", "model": "whisper-large-v3-turbo", "duration": 1.2}
     assert seen["url"] == "https://api.groq.com/openai/v1/audio/transcriptions" and seen["data"]["language"] == "ar"
+
+
+@pytest.mark.parametrize(("lang", "question"), [
+    ("en", "What is the property transfer tax rate?"),
+    ("ar", "نسبة ضريبة التصرفات العقارية كام؟"),
+])
+def test_browser_voice_uses_the_same_official_answer_without_groq_speech(client, monkeypatch, lang, question):
+    monkeypatch.delenv("ASR_PROVIDER", raising=False)
+    monkeypatch.delenv("TTS_PROVIDER", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "test-key-not-real")
+    assert not asr.is_enabled() and tts.status()["engines"][lang] == ["browser"]
+
+    def unexpected_asr(*args, **kwargs):
+        pytest.fail("Browser transcripts must bypass server transcription")
+
+    monkeypatch.setattr(asr, "transcribe_voice", unexpected_asr)
+    typed = client.post("/api/chat", json={"message": question, "lang": lang}).json()
+    response = client.post("/api/voice/turn", data={"text": question, "lang": lang})
+    assert response.status_code == 200, response.text
+    voice = response.json()
+    assert voice["transcript"]["provider"] == "browser" and voice["transcript"]["language"] == lang
+    assert voice["response"]["answer"] == typed["answer"]
+    assert voice["response"]["citations"] == typed["citations"] and typed["citations"]
+    assert voice["items"] and all(item["type"] == "speak" for item in voice["items"])
 
 
 @pytest.mark.parametrize(("primary", "hint", "retry_lang", "retry", "expected"), [
@@ -298,7 +322,10 @@ def test_tax_evidence_policy_matches_across_chat_and_voice(client, llm, monkeypa
     assert not llm.calls and "999%" not in json.dumps([typed, http, wire, spoken]) and "[99]" not in typed["answer"]
     assert typed["citations"] == http["response"]["citations"] == live["citations"]
     if intent == "tax_query":
-        assert [source["id"] for source in typed["citations"]] == ["eta-law-no-151-of-2026"]
+        assert "للمادة 42" in typed["answer"] and "للمادة 43" not in typed["answer"]
+        assert [source["id"] for source in typed["citations"]] == [
+            "eta-law-no-151-of-2026", "eta-gazette-correction-149-150-151-of-2026",
+        ]
         assert typed["citations"][0]["source_url"].endswith("#page=2") and typed["evidence"]
     else:
         assert not typed["citations"] and not typed["evidence"] and not typed["ticket"]

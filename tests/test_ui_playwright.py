@@ -485,7 +485,12 @@ def test_single_assistant_tab_multi_turn_and_new_conversation(page):
     assert "تقصد الضريبة السنوية على العقارات المبنية" in second.inner_text()
     assert second.locator(".pills .pill").count() == 0 and "2.5%" not in second.inner_text()
     transfer = ask(page, "التانية")
-    assert "2.5%" in transfer.inner_text() and transfer.locator(".pills .pill").count() == 1
+    assert "2.5%" in transfer.inner_text()
+    links = transfer.locator(".pills a.pill").evaluate_all("links => links.map(link => link.href)")
+    assert links == [
+        "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf#page=2",
+        "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=2",
+    ]
     assert page.locator("#messages .msg.user").count() == 3
     page.click("#newChat")
     assert page.locator("#messages .msg.user").count() == 0
@@ -639,6 +644,55 @@ def _speech_like_wav(path, seconds_on=1.2, seconds_off=2.5, rate=48000):
         w.writeframes(on + b"\x00\x00" * int(rate * seconds_off))
 
 
+@pytest.fixture
+def server_recognition(monkeypatch):
+    from app import asr
+
+    monkeypatch.setattr(asr, "status", lambda: {"enabled": True, "provider": "test"})
+
+
+@pytest.mark.parametrize(("lang", "locale", "question"), [
+    ("en", "en-US", "What is the property transfer tax rate?"),
+    ("ar", "ar-EG", "نسبة ضريبة التصرفات العقارية كام؟"),
+])
+def test_browser_voice_submits_transcript_and_displays_official_citations(browser, server_url, lang, locale, question):
+    context = browser.new_context()
+    context.add_init_script("""window.SpeechRecognition = class {
+      start() { window.activeRecognition = this; }
+      abort() {}
+    };""")
+    try:
+        page = context.new_page()
+        with page.expect_response(lambda response: response.url.endswith("/api/health")):
+            page.goto(server_url + "/?lang=" + lang)
+        typed = ask(page, question)
+        expected_links = typed.locator(".pills a").evaluate_all("links => links.map(link => link.href)")
+        assert expected_links
+        expected_answer = typed.locator(".answer-body").inner_text()
+        page.click("#newChat")
+        page.click("#inputOptions summary")
+        page.click("#callBtn")
+        page.wait_for_function("() => Boolean(window.activeRecognition)")
+        assert page.evaluate("window.activeRecognition.lang") == locale
+        with page.expect_request(lambda request: request.url.endswith("/api/voice/turn")) as turn:
+            page.evaluate("""text => {
+                const result = [{transcript: text}]; result.isFinal = true;
+                const recognition = window.activeRecognition;
+                recognition.onresult({results: [result]}); recognition.onend();
+            }""", question)
+        body = turn.value.post_data or ""
+        assert 'name="text"' in body and 'name="file"' not in body
+        answer = page.locator("#messages .msg.bot .answer-body").last
+        answer.wait_for()
+        assert answer.inner_text() == expected_answer
+        assert page.locator("#messages .msg.bot").last.locator(".pills a").evaluate_all(
+            "links => links.map(link => link.href)") == expected_links
+        page.click("#endCallBtn")
+    finally:
+        context.close()
+
+
+@pytest.mark.usefixtures("server_recognition")
 def test_browser_voice_escalation_reaches_support_inbox(browser, server_url, tmp_path, monkeypatch):
     from types import SimpleNamespace
 
@@ -674,6 +728,7 @@ def test_browser_voice_escalation_reaches_support_inbox(browser, server_url, tmp
         voice_browser.close()
 
 
+@pytest.mark.usefixtures("server_recognition")
 def test_call_waits_for_sustained_voice_after_isolated_mic_spikes(browser, server_url):
     from types import SimpleNamespace
 
@@ -709,6 +764,7 @@ def test_call_waits_for_sustained_voice_after_isolated_mic_spikes(browser, serve
     ("en", "HI", "", "Hey! How can I help?", "ملخص المكالمة", True),
     ("ar", "سلامو عليكو", "", "وعليكم السلام! أهلًا بيك. أقدر أساعدك في إيه؟", "ملخص المكالمة", True),
 ])
+@pytest.mark.usefixtures("server_recognition")
 def test_voice_call_with_fake_microphone_end_to_end(browser, server_url, tmp_path, monkeypatch,
                                                     lang, question, reply, match, recap_heading, greeting):
     """Play fake microphone input through ASR, the reviewed answer policy, and browser playback."""
@@ -789,6 +845,7 @@ def test_voice_call_with_fake_microphone_end_to_end(browser, server_url, tmp_pat
 
 
 
+@pytest.mark.usefixtures("server_recognition")
 def test_voice_call_stays_open_for_two_turns_even_when_websocket_is_unavailable(browser, server_url, tmp_path, monkeypatch):
     """The browser plays the reviewed answer over HTTP when WebSocket is unavailable."""
     import app.main as main
@@ -845,6 +902,7 @@ def test_voice_call_stays_open_for_two_turns_even_when_websocket_is_unavailable(
         b.close()
 
 
+@pytest.mark.usefixtures("server_recognition")
 def test_arabic_call_permission_denied_restores_chat(browser, server_url):
     ctx = browser.new_context(viewport={"width": 320, "height": 700})
     try:
@@ -861,6 +919,7 @@ def test_arabic_call_permission_denied_restores_chat(browser, server_url):
         ctx.close()
 
 
+@pytest.mark.usefixtures("server_recognition")
 def test_voice_interruption_discards_late_reply_and_preserves_open_question(browser, server_url):
     ctx = browser.new_context()
     try:

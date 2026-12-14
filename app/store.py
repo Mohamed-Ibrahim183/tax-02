@@ -9,12 +9,15 @@ import sqlite3
 import threading
 import uuid
 from contextlib import contextmanager, nullcontext
+from datetime import date
 from pathlib import Path
 from typing import Callable, TypeVar
 
 from .language import group_passages
 from .models import (ChatSession, ChatTurn, DocumentChunk, EscalationTicket, FacilitationPackage,
                      FaqAnalyticsEvent, LegalCitation, now_iso, parse_date)
+from .reviewed_answers import IMPORTED_ANSWER_PREFIXES, AnswerContent, AnswerTransition, ReviewError, evidence_matches
+from .tax_answers import ReviewedAnswer
 from .source_identity import SourceIdentity, text_identity, url_identity
 
 _SCHEMA = """
@@ -56,6 +59,18 @@ CREATE TABLE IF NOT EXISTS admin_sources (
 );
 CREATE TABLE IF NOT EXISTS knowledge_workflow (
     package_id TEXT PRIMARY KEY, status TEXT NOT NULL, snapshot TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reviewed_answers (
+    id TEXT PRIMARY KEY, status TEXT NOT NULL, revision INTEGER NOT NULL, content TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reviewed_answer_keys (
+    question_key TEXT PRIMARY KEY, answer_id TEXT NOT NULL REFERENCES reviewed_answers(id)
+);
+CREATE TABLE IF NOT EXISTS reviewed_answer_history (
+    answer_id TEXT NOT NULL REFERENCES reviewed_answers(id), revision INTEGER NOT NULL,
+    action TEXT NOT NULL, actor_id TEXT NOT NULL, actor_name TEXT NOT NULL, at TEXT NOT NULL,
+    note TEXT NOT NULL, snapshot TEXT NOT NULL, PRIMARY KEY (answer_id, revision)
 );
 CREATE TABLE IF NOT EXISTS knowledge_replacements (
     previous_id TEXT PRIMARY KEY NOT NULL, replacement_id TEXT UNIQUE NOT NULL,
@@ -419,6 +434,168 @@ class Store:
                    WHERE package_id=? AND position>=0 ORDER BY lang, position, id""", (package_id,)
             ).fetchall()
         return version, [dict(row) for row in rows]
+
+    @staticmethod
+    def _reviewed_record(row) -> dict:
+        return {**dict(row), "content": json.loads(row["content"])}
+
+    def reviewed_answer_list(self) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM reviewed_answers ORDER BY updated_at DESC, id").fetchall()
+            return [self._reviewed_record(row) for row in rows]
+
+    def reviewed_answer_detail(self, answer_id: str) -> dict:
+        with self._lock, (self._db.snapshot() if self.backend == "postgresql" else nullcontext()):
+            row = self._db.execute("SELECT * FROM reviewed_answers WHERE id=?", (answer_id,)).fetchone()
+            if not row:
+                raise ReviewError("Reviewed answer not found.", 404)
+            history = self._db.execute(
+                "SELECT revision, action, actor_id, actor_name, at, note, snapshot FROM reviewed_answer_history "
+                "WHERE answer_id=? ORDER BY revision DESC", (answer_id,),
+            ).fetchall()
+            return {**self._reviewed_record(row),
+                    "history": [{**dict(event), "snapshot": json.loads(event["snapshot"])} for event in history]}
+
+    def _check_answer_evidence(self, record: dict, *, today: date | None = None) -> list[FacilitationPackage]:
+        packages = []
+        for index, evidence in enumerate(record["content"]["evidence"], 1):
+            package = self.get_package(evidence["source_id"])
+            row = self._db.execute(
+                "SELECT text FROM document_chunks WHERE id=? AND package_id=? AND position>=0",
+                (evidence["passage_id"], evidence["source_id"]),
+            ).fetchone()
+            if not row or not evidence_matches(package, row["text"], evidence["excerpt"], today=today):
+                raise ReviewError(f"Citation [{index}] needs an exact excerpt from an active official passage.")
+            approved_url = evidence.get("approved_url")
+            if approved_url and package.source_url != approved_url:
+                raise ReviewError(f"The official URL for citation [{index}] changed. Review the answer again.")
+            packages.append(package)
+        return packages
+
+    def _answer_event(self, record: dict, action: str, actor_id: str, actor_name: str, note: str = "") -> None:
+        self._db.execute("INSERT INTO reviewed_answer_history VALUES (?,?,?,?,?,?,?,?)", (
+            record["id"], record["revision"], action, actor_id, actor_name, record["updated_at"], note,
+            json.dumps(record, ensure_ascii=False),
+        ))
+
+    def save_reviewed_answer(self, content: AnswerContent, actor_id: str, actor_name: str, *,
+                             answer_id: str | None = None, revision: int | None = None) -> dict:
+        with self._lock, self._write(immediate=True):
+            data = content.publication_content()
+            if not content.effective_date and not (answer_id and answer_id.startswith(IMPORTED_ANSWER_PREFIXES)):
+                raise ReviewError("Enter an effective date.")
+            if answer_id:
+                row = self._db.execute("SELECT status, revision, content FROM reviewed_answers WHERE id=?", (answer_id,)).fetchone()
+                if not row:
+                    raise ReviewError("Reviewed answer not found.", 404)
+                if row["status"] != "draft" or row["revision"] != revision:
+                    raise ReviewError("The draft changed or is no longer editable. Reload and retry.", 409)
+                previous = json.loads(row["content"])
+                for key in ("legacy_topic_id", "legacy_covers_eligibility"):
+                    if key in previous:
+                        data[key] = previous[key]
+            record = {"id": answer_id or _uid("answer"), "status": "draft", "revision": (revision or 0) + 1,
+                      "content": data, "updated_at": now_iso()}
+            data = json.dumps(record["content"], ensure_ascii=False)
+            if answer_id:
+                self._db.execute("UPDATE reviewed_answers SET revision=?, content=?, updated_at=? WHERE id=?",
+                                 (record["revision"], data, record["updated_at"], answer_id))
+            else:
+                self._db.execute("INSERT INTO reviewed_answers VALUES (?,?,?,?,?)",
+                                 (record["id"], "draft", 1, data, record["updated_at"]))
+            self._answer_event(record, "edited" if answer_id else "created", actor_id, actor_name)
+            return record
+
+    def transition_reviewed_answer(self, answer_id: str, change: AnswerTransition, actor_id: str, actor_name: str) -> dict:
+        transitions = {"submit": ("draft", "review"), "return": ("review", "draft"),
+                       "approve": ("review", "approved"), "withdraw": ("approved", "withdrawn"),
+                       "reopen": ("withdrawn", "draft")}
+        previous, target = transitions[change.action]
+        with self._lock, self._write(immediate=True):
+            row = self._db.execute("SELECT * FROM reviewed_answers WHERE id=?", (answer_id,)).fetchone()
+            if not row:
+                raise ReviewError("Reviewed answer not found.", 404)
+            if row["status"] != previous or row["revision"] != change.revision:
+                raise ReviewError("This answer changed. Reload before taking another action.", 409)
+            record = self._reviewed_record(row)
+            if change.action in {"submit", "approve"}:
+                packages = self._check_answer_evidence(record)
+                for evidence, package in zip(record["content"]["evidence"], packages):
+                    evidence["approved_url"] = package.source_url
+            if change.action in {"return", "reopen"}:
+                for evidence in record["content"]["evidence"]:
+                    evidence.pop("approved_url", None)
+            if change.action == "approve":
+                content = AnswerContent.model_validate(record["content"])
+                self._register_answer_keys(answer_id, content)
+            if change.action == "withdraw":
+                self._db.execute("DELETE FROM reviewed_answer_keys WHERE answer_id=?", (answer_id,))
+            record.update(status=target, revision=change.revision + 1, updated_at=now_iso())
+            self._db.execute("UPDATE reviewed_answers SET status=?, revision=?, content=?, updated_at=? WHERE id=?",
+                             (target, record["revision"], json.dumps(record["content"], ensure_ascii=False),
+                              record["updated_at"], answer_id))
+            self._answer_event(record, change.action, actor_id, actor_name, change.note)
+            return record
+
+    def _register_answer_keys(self, answer_id: str, content: AnswerContent) -> None:
+        for key in sorted(content.keys()):
+            if not self._db.execute(
+                "INSERT INTO reviewed_answer_keys VALUES (?,?) ON CONFLICT DO NOTHING", (key, answer_id),
+            ).rowcount:
+                raise ReviewError("Another approved answer already covers one of these questions.", 409)
+
+    def import_reviewed_answers(self, items: list[tuple[str, ReviewedAnswer, AnswerContent]]) -> list[str]:
+        """Move an already reviewed batch atomically without overwriting later editor decisions."""
+        inserted = []
+        with self._lock, self._write(immediate=True):
+            for answer_id, legacy, content in items:
+                if not answer_id.startswith(IMPORTED_ANSWER_PREFIXES):
+                    raise ReviewError("Imported reviewed answers need a stable migration ID.")
+                if self._db.execute("SELECT 1 FROM reviewed_answers WHERE id=?", (answer_id,)).fetchone():
+                    continue
+                record = {"id": answer_id, "status": "approved", "revision": 1,
+                          "content": {**content.publication_content(), "legacy_topic_id": legacy.topic_id,
+                                      "legacy_covers_eligibility": legacy.covers_eligibility}, "updated_at": now_iso()}
+                for evidence, package in zip(record["content"]["evidence"], self._check_answer_evidence(record)):
+                    evidence["approved_url"] = package.source_url
+                self._db.execute("INSERT INTO reviewed_answers VALUES (?,?,?,?,?)",
+                                 (answer_id, "approved", 1, json.dumps(record["content"], ensure_ascii=False), record["updated_at"]))
+                self._register_answer_keys(answer_id, content)
+                self._answer_event(record, "imported", "legacy-review-import", "Yosr migration",
+                                   "Imported from the existing reviewed-answer registry with the original sources and dates.")
+                inserted.append(answer_id)
+        return inserted
+
+    def _active_review(self, row, today: date) -> tuple[dict, list[FacilitationPackage]] | None:
+        if not row or row["status"] != "approved":
+            return None
+        record = self._reviewed_record(row)
+        start, end = record["content"]["effective_date"], record["content"]["expiry_date"]
+        if (start and today.isoformat() < start) or (end and today.isoformat() > end):
+            return None
+        try:
+            # An imported answer already carries its reviewed legal window. The publication
+            # date of a supporting Gazette correction can be later than that legal start.
+            source_day = None if record["id"].startswith(IMPORTED_ANSWER_PREFIXES) else today
+            return record, self._check_answer_evidence(record, today=source_day)
+        except ReviewError:
+            return None
+
+    def published_reviewed_answer(self, question: str, today: date, *,
+                                  route_id: str | None = None) -> tuple[dict, list[FacilitationPackage]] | None:
+        with self._lock, (self._db.snapshot() if self.backend == "postgresql" else nullcontext()):
+            row = self._db.execute(
+                "SELECT a.* FROM reviewed_answer_keys k JOIN reviewed_answers a ON a.id=k.answer_id "
+                "WHERE k.question_key=? AND a.status='approved'", (question,),
+            ).fetchone()
+            if not row and route_id:
+                row = self._db.execute("SELECT * FROM reviewed_answers WHERE id=?", (route_id,)).fetchone()
+            return self._active_review(row, today)
+
+    def reviewed_answer_is_managed(self, answer_id: str) -> bool:
+        with self._lock:
+            return bool(self._db.execute("SELECT 1 FROM reviewed_answers WHERE id=?",
+                                         (answer_id,)).fetchone())
 
     def unlink_replacement(self, replacement_id: str) -> bool:
         with self._lock, self._write():

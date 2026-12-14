@@ -15,6 +15,10 @@ The homepage opens into the Arabic-first assistant with an English switch, sugge
 
 Use **Staff sign-in** at `/staff`. Data Editors open the Source Library at `/data-editor`, Customer Support Agents open their inbox at `/support`, and Super Admins open the dashboard at `/superadmin`. Data Editors receive aggregate knowledge-gap reports and can review and publish draft sources. Support agents claim unassigned tickets, add internal notes, and resolve their cases. Super Admins assign and reopen tickets, monitor the queue, and manage staff accounts.
 
+In **Data Editor → Reviewed answers**, create a bilingual draft with one supported question per line, an effective date, and excerpts selected from indexed official sources. Use numbered citations in both answers. Save the draft, submit it for review, then explicitly approve it to publish. The approval history records who acted, when, and any review note. Chat and voice use editor-published answers for the approved question variants while their date range and evidence remain valid. Withdraw an approved answer to take it out of use.
+
+To update an imported answer, withdraw it, reopen it as a draft, and submit the revision for approval. The same record retains its approval history and topic routing. On another PostgreSQL installation with the same official passages indexed, run `python -m app.migrate_property_answers` for the reviewed real estate answers and `python -m app.migrate_eta_answers` for the remaining reviewed ETA answers. Re-running either import preserves edits and withdrawals.
+
 ### Customer Support pilot
 
 - On localhost with both bootstrap tokens unset, select **Customer Support Agent** and continue with an empty token to try the local demo. Ask to speak to a person from chat or a call, then check the ticket from the link in the assistant's reply.
@@ -27,18 +31,16 @@ The chat API still returns its retrieval and provider metadata. `POST /api/ai-ch
 ## Live calls with Yousr
 
 1. Open `http://localhost:8000` or the HTTPS preview. Select the **Call / مكالمة** control in the header and grant microphone access.
-2. Speak. Voice-activity detection ends your turn after ~1 s of silence (or tick **Push-to-talk** and hold the button).
-   Speech language defaults to Auto-detect. Choose العربية or English in call settings to keep the call in one language.
+2. Speak in the interface language or choose العربية or English in call settings. The browser ends each turn after a pause.
+   You can also hold **Push-to-talk** and release it to end the turn.
 3. The written answer appears as Yousr speaks. Use **Mute** or **Stop speaking** to take control. **Interrupt by speaking** is available in call settings.
 4. Select **End call / إنهاء المكالمة** to stop the microphone. The chat shows a recap with next steps, sources, and open questions when available.
 
-Pipeline: browser `getUserMedia` + `MediaRecorder` (250 ms chunks streamed over the WebSocket `/api/voice/ws` while you
-speak) → **Groq Whisper** (`whisper-large-v3-turbo`, `ASR_GROQ_MODEL`) → PII masking → the same reviewed-answer policy as chat
-→ sentence TTS from the completed answer → WAV chunks played in order in the browser. TTS engines
-(`TTS_PROVIDER=auto`): Groq Orpheus (`canopylabs/orpheus-v1-english` voice `troy`, `canopylabs/orpheus-arabic-saudi` voice
-`fahad`; the Groq org admin must accept the model terms once in the Groq console, otherwise Groq returns
-`model_terms_required`) → local `espeak-ng` if installed → the browser's `speechSynthesis` (ar-EG / en-US voice). The call is
-turn-based. When enabled, interruption monitors microphone levels during playback and starts a new recording after stopping the reply. Audio is never stored.
+By default the browser recognizes speech (`ar-EG` or `en-US`) and sends the transcript to `/api/voice/turn`. Yosr masks personal
+data and applies the same reviewed-answer policy as chat. The browser reads the resulting answer with `speechSynthesis` and
+Yosr displays the official links in the conversation. Browser recognition support varies by browser and the browser may use its
+own online speech service. Use **Stop speaking** to interrupt playback. Audio file uploads and automatic interruption by speaking
+are available when a server recognizer such as local `faster-whisper` is configured. Groq credentials alone enable no speech services.
 
 | WebSocket message | Direction | Meaning |
 |---|---|---|
@@ -158,9 +160,9 @@ pip install -r requirements-dev.txt && python -m playwright install chromium
 | `EMBEDDING_PROVIDER` | `auto` | `auto` · `qwen3` · `openai` · `sentence-transformers` · `hashing` (auto = OpenAI if key, else cached sentence-transformers model, else offline hashing) |
 | `QWEN_EMBEDDING_URL` | `http://127.0.0.1:11434` | Ollama server URL for `qwen3-embedding:0.6b-fp16` |
 | `EMBEDDING_MODEL` / `EMBEDDING_BASE_URL` | `paraphrase-multilingual-MiniLM-L12-v2` / OpenAI | embedding model / OpenAI-compatible base URL |
-| `ASR_PROVIDER` | `auto` | `auto` (Groq Whisper when `GROQ_API_KEY` is set) · `groq` · `faster-whisper` · `openai` · `none` |
+| `ASR_PROVIDER` | `none` | `none` uses browser recognition for the microphone. `faster-whisper` enables local server transcription and audio uploads. |
 | `ASR_GROQ_MODEL` | `whisper-large-v3-turbo` | Groq Whisper model (`whisper-large-v3` = most accurate Arabic) |
-| `TTS_PROVIDER` (+ `GROQ_TTS_VOICE_EN`, `GROQ_TTS_VOICE_AR`) | `auto` / `troy` / `fahad` | voice-call speech: `auto` (Groq Orpheus → espeak-ng → browser) · `groq` · `espeak` · `browser` |
+| `TTS_PROVIDER` | `browser` | Browser voices. `espeak` uses the local `espeak-ng` engine when installed. |
 | `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-20b` | answers when `GROQ_MODEL` is rate-limited (429) or down; empty = off |
 | `ASR_MODEL` | `tiny` | faster-whisper model (`small`/`medium` = better Egyptian Arabic) |
 | `OCR_LANG` | `ara+eng` | Tesseract languages |
@@ -216,7 +218,7 @@ Dockerfile · docker-compose.yml · requirements.txt · LICENSE (MIT)
 | `POST /api/chat/upload` | multipart: `file` (.txt, .pdf, scanned .pdf, .png/.jpg/.jpeg/.webp/.tiff), `question`, `mode`, `lang`, `session_id` → `attachment.extraction` = plain-text / text-layer / ocr |
 | `POST /api/asr` | multipart `file` (.webm/.wav/.mp3/.m4a/.ogg), `lang` → `{text (PII-masked), provider, model, duration}`; 503 + setup hint if no ASR backend |
 | `POST /api/ai-chat` | Deprecated alias of `/api/chat` (same pipeline; `channel: "ai_chat"`) |
-| `WS /api/voice/ws` | Streamed mic audio → Groq Whisper → shared chat answer policy → sentence TTS |
+| `WS /api/voice/ws` | Streams audio to a configured server recognizer and applies the shared chat answer policy |
 | `POST /api/tts` | `{text, lang}` → WAV (Groq Orpheus / espeak-ng); 503 + browser fallback hint |
 | `GET /api/roles` · `GET /api/auth/check?role=` | Role / dev-mode status · validate an `X-Role-Token` |
 | `POST /api/admin/upload` · `POST /api/admin/url` · `GET /api/admin/sources` · `DELETE /api/admin/sources/{id}` | **Admin**: ingest a file / link into the vector index, list sources with status, delete |

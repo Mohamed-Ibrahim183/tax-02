@@ -27,6 +27,7 @@ import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -586,8 +587,14 @@ def cmd_extract(args) -> int:
     by_id = {d["id"]: d for d in corpus.get("documents", [])}
     for d in docs:
         path = Path(d.get("path") or OFFICIAL_DIR / d["file"])
+        prev = by_id.get(d["id"], {})
         if not path.exists():
             print("! missing %s (run download, or place it manually)" % path)
+            continue
+        if digest := prev.get("reviewed_pdf_sha256"):
+            if sha256(path.read_bytes()).hexdigest() != digest:
+                raise ValueError(f"{path.name} changed since review. Verify its text before rebuilding the corpus.")
+            print(f"~ {path.name} (retaining Gazette-verified text)")
             continue
         try:
             text, method, pages, stats = extract_one(path, args.max_ocr_pages, d.get("ocr"))
@@ -595,7 +602,6 @@ def cmd_extract(args) -> int:
             print("! %s needs OCR but OCR is unavailable: %s" % (path.name, exc))
             continue
         entry = {k: v for k, v in d.items() if k != "path"}
-        prev = by_id.get(d["id"], {})
         if d.get("ocr") and prev.get("chars") is not None:  # keep the before/after numbers of an OCR upgrade
             stats["chars_before_reocr"] = prev.get("cleanup", {}).get("chars_before_reocr", prev["chars"])
             stats["method_before_reocr"] = prev.get("cleanup", {}).get("method_before_reocr", prev.get("extraction_method"))

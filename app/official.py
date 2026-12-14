@@ -23,6 +23,7 @@ from .models import FacilitationPackage
 
 PORTAL_URL = "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt"
 PASSAGE_CHARS = 550
+_EDITORIAL_REFERENCE = re.compile(r"^(Editorial reference to the Arabic source:[^\r\n]+)$", re.MULTILINE)
 
 
 def split_passages(text: str, max_chars: int = PASSAGE_CHARS) -> list[str]:
@@ -71,6 +72,9 @@ def _date_summary(doc: dict, lang: str) -> str:
 def _source_texts(doc: dict, title_ar: str, title_en: str) -> tuple[str, str, str, str]:
     """(reference_ar, reference_en, summary_ar, summary_en) by publisher: ETA PDF (default), ETA news page, ITIDA track."""
     pub, method, day = doc.get("publisher"), doc.get("extraction_method", "?"), doc.get("published_date")
+    if pub == "official_external":
+        return (f"{doc['publisher_ar']} — {title_ar}", f"{doc['publisher_en']} — {title_en}",
+                title_ar, title_en)
     if pub == "eta_news":
         on_ar, on_en = (" بتاريخ %s" % day, " on %s" % day) if day else ("", "")
         return ("خبر رسمي منشور على بوابة مصلحة الضرائب المصرية%s — %s" % (on_ar, title_ar),
@@ -88,6 +92,11 @@ def _source_texts(doc: dict, title_ar: str, title_en: str) -> tuple[str, str, st
                 "Public resource published or linked by the Egyptian Tax Authority — %s" % title_en,
                 "%s (طريقة الاستخراج: %s)." % (title_ar, method),
                 "%s (extraction method: %s)." % (title_en, method))
+    if method == "verified-transcription":
+        return (doc.get("source_reference_ar") or title_ar,
+                doc.get("source_reference_en") or title_en,
+                f"{title_ar}. نُقل النص من صفحات المصدر الرسمي بعد مراجعتها.",
+                f"{title_en}. The text was transcribed from the reviewed official source pages.")
     return ("وثيقة رسمية منشورة على بوابة مصلحة الضرائب المصرية — %s" % title_ar,
             "Official document published on the Egyptian Tax Authority portal — %s" % title_en,
             ("%s (نص مستخرج آليًا من ملف PDF الرسمي؛ طريقة الاستخراج: %s). %s" % (title_ar, method, _date_summary(doc, "ar"))).strip(),
@@ -96,7 +105,10 @@ def _source_texts(doc: dict, title_ar: str, title_en: str) -> tuple[str, str, st
 
 def document_to_package(doc: dict) -> FacilitationPackage:
     text = doc.get("text", "")
-    native = group_passages(split_passages(text))
+    # Keep labeled English navigation apart from the adjacent Arabic PDF text.
+    native = group_passages([
+        passage for section in _EDITORIAL_REFERENCE.split(text) for passage in split_passages(section)
+    ])
     source_lang = detect_lang(text)
     source_title = doc["title_ar"] if source_lang == "ar" else (doc.get("title_en") or "")
     if source_lang == "en" and doc.get("title_en_is_translation"):
@@ -110,6 +122,12 @@ def document_to_package(doc: dict) -> FacilitationPackage:
         sum_ar += "\nمصدر التحقق من تاريخ السريان: " + note_ar
     if note_en:
         sum_en += "\nEffective-date source: " + note_en
+    if correction_url := doc.get("gazette_correction_url"):
+        sum_ar += f"\nأُدرجت تصويبات استدراك الجريدة الرسمية المؤرخ ٨ أغسطس ٢٠٢٦: {correction_url}"
+        sum_en += f"\nIncludes the Official Gazette corrections published on 8 August 2026: {correction_url}"
+    for related in doc.get("related_sources", ()):
+        sum_ar += f"\n{related['title_ar']} — {related['url']}"
+        sum_en += f"\n{related['title_en']} — {related['url']}"
     return FacilitationPackage(
         id=doc["id"], category=doc.get("category") or "official_document", title_ar=title_ar, title_en=title_en,
         source_reference_ar=ref_ar, source_reference_en=ref_en,

@@ -128,7 +128,9 @@ def test_fetch_html_reports_unfetchable_pages_and_writes_nothing(tmp_path, monke
 
 def test_eta_portal_snapshot_still_lists_exactly_the_16_manifest_pdfs():
     found = INGEST.parse_portal(INGEST.PORTAL_SNAPSHOT.read_text(encoding="utf-8"))
-    assert {f["file"] for f in found} == {d["file"] for d in _manifest()["documents"]}
+    assert {f["file"] for f in found} == {
+        d["file"] for d in _manifest()["documents"] if d["doc_type"] != "corrigendum" and not d.get("catalog_url")
+    }
     assert len(found) == 16
 
 

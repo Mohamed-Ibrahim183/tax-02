@@ -27,7 +27,8 @@
       sys_title: "AI pipeline status", sys_retrieval: "Retrieval", sys_embed: "Embeddings", sys_asr: "Speech-to-text (Whisper)",
       sys_ocr: "OCR (scanned PDF / image)", sys_docs: "Official ETA documents indexed", off: "not configured",
       recording: "Recording… tap 🎤 again to stop and transcribe.", transcribing: "Transcribing with Whisper…",
-      asr_fallback: "Server Whisper unavailable — using the browser's speech recognition.", asr_failed: "Could not transcribe the audio",
+      asr_fallback: "Using your browser’s speech recognition.", asr_failed: "Could not transcribe the audio",
+      audio_upload_disabled: "Audio uploads require a transcription server. Use the microphone to dictate instead.",
       mic_denied: "Microphone permission denied.", ocr_used: "Text extracted with OCR",
       role_title: "Choose how you want to use the assistant", role_sub: "You can switch role at any time from the top bar.",
       role_customer: "Customer", role_customer_d: "Ask questions and chat with the AI assistant", role_default: "Default",
@@ -86,7 +87,8 @@
       sys_title: "حالة مكونات الذكاء الاصطناعي", sys_retrieval: "الاسترجاع", sys_embed: "التضمينات المتجهية", sys_asr: "تحويل الصوت إلى نص (Whisper)",
       sys_ocr: "التعرف الضوئي (PDF ممسوح / صور)", sys_docs: "وثائق رسمية مفهرسة من مصلحة الضرائب", off: "غير مفعّل",
       recording: "جارٍ التسجيل… اضغط 🎤 مرة أخرى للإيقاف والتحويل إلى نص.", transcribing: "جارٍ تحويل الصوت إلى نص عبر Whisper…",
-      asr_fallback: "خدمة Whisper على الخادم غير متاحة — سيتم استخدام التعرف الصوتي في المتصفح.", asr_failed: "تعذر تحويل الصوت إلى نص",
+      asr_fallback: "هيتم التعرّف على الكلام من المتصفح.", asr_failed: "تعذر تحويل الصوت إلى نص",
+      audio_upload_disabled: "رفع التسجيلات يحتاج لخدمة تحويل الصوت إلى نص. استخدم الميكروفون للإملاء.",
       mic_denied: "تم رفض إذن الميكروفون.", ocr_used: "تم استخراج النص بالتعرف الضوئي (OCR)",
       role_title: "اختر طريقة استخدام المساعد", role_sub: "يمكنك تغيير الدور في أي وقت من الشريط العلوي.",
       role_customer: "عميل", role_customer_d: "اطرح أسئلتك وتحدث مع المساعد الذكي", role_default: "افتراضي",
@@ -420,6 +422,8 @@
     });
   }
   function post(path, body) { return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  var reviewedAnswers = window.initReviewedAnswers({ api: api, language: function () { return state.ui; },
+    sources: function () { return state.sources || []; }, loadSources: loadKb });
 
   /* ---------- i18n / layout ---------- */
   function applyUi() {
@@ -429,6 +433,7 @@
     document.title = state.receipt ? t("receipt_title") + " · " + t("app_title")
       : state.staff ? t(title) + " · " + t("app_title") : t("app_title") + " · " + t("service_name");
     $$("[data-i18n]").forEach(function (node) { node.textContent = t(node.dataset.i18n); });
+    reviewedAnswers.localize();
     $$("[data-i18n-label]").forEach(function (node) { node.setAttribute("aria-label", t(node.dataset.i18nLabel)); });
     $$("[data-i18n-ph]").forEach(function (node) { node.placeholder = t(node.dataset.i18nPh); });
     $$("#langSeg button").forEach(function (button) { button.setAttribute("aria-pressed", button.dataset.ui === state.ui); });
@@ -720,6 +725,11 @@
   }
   function discardCallCapture() {
     stopVad();
+    if (call.recognition) {
+      var recognition = call.recognition;
+      call.recognition = null;
+      recognition.abort();
+    }
     if (call.rec && call.rec.state !== "inactive") {
       call.rec.onstop = null;
       call.rec.ondataavailable = null;
@@ -732,7 +742,7 @@
     $("#callMute").setAttribute("aria-pressed", muted);
     $("#callMute").textContent = t(muted ? "unmute_mic" : "mute_mic");
     if (call.stream) call.stream.getAudioTracks().forEach(function (track) { track.enabled = !muted; });
-    if (muted && call.rec && call.rec.state === "recording") discardCallCapture();
+    if (muted) discardCallCapture();
     if (["listening", "hearing", "ptt", "muted"].includes(call.phase)) {
       if (muted) setPhase("muted");
       else if ($("#pttToggle").checked) setPhase("ptt");
@@ -745,8 +755,10 @@
   }
   function startCall() {
     if (call.on || state.busy) return;
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebSocket && window.MediaRecorder)) { toast(t("call_unsupported")); return; }
-    call.on = true; call.mode = "ws"; call.opened = false; call.chunks = [];
+    var browserInput = !asrReady();
+    if (browserInput && !(window.SpeechRecognition || window.webkitSpeechRecognition)) { toast(t("mic_unsupported")); return; }
+    if (!browserInput && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.WebSocket && window.MediaRecorder)) { toast(t("call_unsupported")); return; }
+    call.on = true; call.mode = browserInput ? "browser" : "ws"; call.opened = false; call.chunks = [];
     call.id = globalThis.crypto.randomUUID();
     call.turn = null; call.ignored = new Set(); call.muted = false; call.turnEnded = true;
     call.recoveryTurn = null; call.repeatPrompted = false;
@@ -760,9 +772,13 @@
     updateTimer();
     call.timer = setInterval(updateTimer, 1000);
     callNotice(null);
-    if (state.health && state.health.voice_call && state.health.voice_call.websocket_supported === false) call.mode = "http";
+    if (!browserInput && state.health.voice_call && state.health.voice_call.websocket_supported === false) call.mode = "http";
     $("#callBtn").setAttribute("aria-expanded", "true");
+    $("#callAutoInterrupt").disabled = browserInput;
+    $("#callLang").options[0].disabled = browserInput;
+    if (browserInput && callLang() === "auto") $("#callLang").value = state.ui;
     $("#callPanel").hidden = false; setPhase("connecting"); $("#callStats").textContent = ""; $("#callMute").focus();
+    if (browserInput) { track("chat_mode", "voice_call"); listen(); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
       if (!call.on || call.id !== id) { stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
@@ -799,7 +815,7 @@
   function endCall() {
     if (!call.on) return;
     var recap = call.recap;
-    var connected = !!call.stream;
+    var connected = !!call.stream || call.mode === "browser";
     if (connected) markIncompleteSpeech();
     call.on = false; stopBargeIn(); clearInterval(call.timer); clearTimeout(call.connectTimer);
     document.body.classList.remove("call-live");
@@ -821,10 +837,11 @@
   }
   function sendJson(o) { if (call.ws && call.ws.readyState === 1) call.ws.send(JSON.stringify(o)); }
   function listen(manual) {
-    if (!call.on || !call.stream || call.rec && call.rec.state !== "inactive") return;
+    if (!call.on || call.recognition || call.rec && call.rec.state !== "inactive" || !call.stream && call.mode !== "browser") return;
     if (call.muted) { setPhase("muted"); return; }
     if ($("#pttToggle").checked && !manual) { setPhase("ptt"); return; }
     call.turn = globalThis.crypto.randomUUID();
+    if (call.mode === "browser") { listenInBrowser(); return; }
     var turn = call.turn;
     var id = call.id;
     var mime = pickMime();
@@ -848,9 +865,42 @@
     setPhase("listening"); vlog("listening");
     if (!$("#pttToggle").checked) startVad();
   }
+  function listenInBrowser() {
+    var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var recognition = new Recognition(), transcript = "";
+    call.recognition = recognition;
+    call.heard = false;
+    recognition.lang = (callLang() === "auto" ? state.ui : callLang()) === "ar" ? "ar-EG" : "en-US";
+    recognition.continuous = false;
+    recognition.onresult = function (event) {
+      transcript = Array.from(event.results).filter(function (result) { return result.isFinal; })
+        .map(function (result) { return result[0].transcript; }).join(" ").trim();
+    };
+    recognition.onerror = function (event) {
+      if (call.recognition !== recognition || event.error === "no-speech") return;
+      endCall();
+      toast(t(event.error === "not-allowed" ? "mic_denied" : "mic_unsupported"));
+    };
+    recognition.onend = function () {
+      if (call.recognition !== recognition) return;
+      call.recognition = null;
+      if (!transcript) { afterSpeaking(); return; }
+      call.turnEnded = false;
+      call.t0 = performance.now();
+      setPhase("thinking");
+      var form = new FormData();
+      form.append("text", transcript);
+      submitVoiceTurn(form);
+    };
+    try { recognition.start(); setPhase("listening"); } catch (error) { endCall(); toast(t("mic_unsupported")); }
+  }
   function httpTurn(blob, type) {
     var ext = type.indexOf("ogg") >= 0 ? "ogg" : (type.indexOf("mp4") >= 0 ? "m4a" : "webm");
-    var fd = new FormData(); fd.append("file", blob, "turn." + ext); fd.append("lang", callLang()); fd.append("mode", state.mode);
+    var fd = new FormData(); fd.append("file", blob, "turn." + ext);
+    submitVoiceTurn(fd);
+  }
+  function submitVoiceTurn(fd) {
+    fd.append("lang", callLang()); fd.append("mode", state.mode);
     fd.append("lang_hint", state.ui);
     if (state.session) fd.append("session_id", state.session);
     var id = call.id, turn = call.turn;
@@ -874,7 +924,7 @@
       vlog("error", { message: msg }); toast(t("call_http_error") + ": " + msg); call.turnEnded = true; afterSpeaking();
     });
   }
-  function stopUtterance() { stopVad(); if (call.rec && call.rec.state === "recording") call.rec.stop(); }
+  function stopUtterance() { stopVad(); if (call.recognition) call.recognition.stop(); if (call.rec && call.rec.state === "recording") call.rec.stop(); }
   function stopVad() { if (call.vad) clearInterval(call.vad); call.vad = null; }
   function startVad() {
     stopVad();
@@ -973,7 +1023,7 @@
     var u = new SpeechSynthesisUtterance(m.text); u.lang = m.lang === "ar" ? "ar-EG" : "en-US";
     var voices = window.speechSynthesis.getVoices() || [], want = m.lang === "ar" ? "ar" : "en";
     var v = voices.filter(function (x) { return (x.lang || "").toLowerCase().indexOf(want) === 0; })[0]; if (v) u.voice = v;
-    u.onstart = started; u.onend = done; u.onerror = done;
+    u.onstart = started; u.onend = done; u.onerror = function () { if ((call.playback || 0) === playback) callNotice("voice_text_only"); done(); };
     window.speechSynthesis.speak(u);
     setTimeout(function () { if (call.playing && call.cur === null && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) done(); }, 4000);
   }
@@ -1023,7 +1073,7 @@
     setTimeout(function () { if (call.on && !call.playing && call.turnEnded && (!call.rec || call.rec.state === "inactive")) listen(); }, 250);
   }
   function pttDown(e) { if (e) e.preventDefault(); if (call.on && !call.muted && call.phase !== "thinking" && call.phase !== "speaking") { listen(true); call.heard = true; setPhase("hearing"); } }
-  function pttUp(e) { if (e) e.preventDefault(); if (call.on && call.rec && call.rec.state === "recording") stopUtterance(); }
+  function pttUp(e) { if (e) e.preventDefault(); if (call.on) stopUtterance(); }
 
   function markIncompleteSpeech() {
     if (call.turn && call.heard && call.recap && call.turn !== call.recoveryTurn && !call.recap.turns.has(call.turn)) {
@@ -2367,7 +2417,10 @@
     $("#tokenForm").addEventListener("submit", submitToken);
     $("#signOut").onclick = function () { store(SS_ROLE, null, true); store(SS_TOKEN, null, true); location.replace(staffPath + location.search); };
     $("#attachBtn").onclick = function () { $("#fileInput").click(); };
-    $("#audioBtn").onclick = function () { $("#audioInput").click(); };
+    $("#audioBtn").onclick = function () {
+      if (!asrReady()) { toast(t("audio_upload_disabled")); return; }
+      $("#audioInput").click();
+    };
     function resetSourcePage() { state.sourcePage = 1; renderKb(); }
     $("#kbFilter").onchange = resetSourcePage;
     $("#kbType").onchange = resetSourcePage;
@@ -2436,14 +2489,27 @@
     $("#callBtn").onclick = function () {
       if (call.on) { $("#callMute").focus(); return; }
       $("#inputOptions").open = false;
-      startCall();
+      if (state.health) startCall();
+      else loadHealth().then(startCall);
     };
     $("#endCallBtn").onclick = endCall;
     window.addEventListener("pagehide", endCall);
     $("#callMute").onclick = function () { setMicMuted(!call.muted); };
     $("#callInterrupt").onclick = interruptCall;
     $("#callAutoInterrupt").onchange = function () { if (call.playing) startBargeIn(); };
-    $("#pttToggle").onchange = function () { var on = $("#pttToggle").checked; $("#pttBtn").hidden = !on; if (call.on) { stopUtterance(); if (!on) afterSpeaking(); else setPhase("ptt"); } };
+    $("#callLang").onchange = function () {
+      if (!call.recognition) return;
+      discardCallCapture();
+      afterSpeaking();
+    };
+    $("#pttToggle").onchange = function () {
+      var on = $("#pttToggle").checked;
+      $("#pttBtn").hidden = !on;
+      if (!call.on) return;
+      if (call.mode === "browser") { discardCallCapture(); afterSpeaking(); return; }
+      stopUtterance();
+      if (!on) afterSpeaking(); else setPhase("ptt");
+    };
     ["pointerdown"].forEach(function (ev) { $("#pttBtn").addEventListener(ev, pttDown); });
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { $("#pttBtn").addEventListener(ev, pttUp); });
     $("#pttBtn").addEventListener("keydown", function (event) { if (!event.repeat && [" ", "Enter"].includes(event.key)) pttDown(event); });

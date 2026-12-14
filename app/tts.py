@@ -37,7 +37,7 @@ class TTSUnavailable(RuntimeError):
 
 
 def _choice() -> str:
-    return (os.environ.get("TTS_PROVIDER") or "auto").strip().lower()
+    return (os.environ.get("TTS_PROVIDER") or "browser").strip().lower()
 
 
 def _espeak() -> str | None:
@@ -49,7 +49,7 @@ def engines(lang: str) -> list[str]:
     if c in ("browser", "none", "off"):
         return []
     out = []
-    if c in ("auto", "groq") and os.environ.get("GROQ_API_KEY") and lang not in _groq_disabled:
+    if c == "groq" and os.environ.get("GROQ_API_KEY") and lang not in _groq_disabled:
         out.append("groq")
     if c in ("auto", "espeak") and _espeak():
         out.append("espeak")

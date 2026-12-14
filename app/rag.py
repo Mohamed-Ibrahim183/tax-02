@@ -6,16 +6,28 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from functools import cached_property
 from statistics import median
 from threading import RLock
 
 from .embeddings import EmbeddingProvider, Qwen3Embedder, cosine_many, get_provider
+from .income_tax import INCOME_LAW, INCOME_LAW_ID, INCOME_REGULATIONS, INCOME_REGULATIONS_ID, income_provision
 from .language import ARABIC_LETTER, LATIN_LETTER, detect_lang
 from .llm_adapter import LLMAdapter, NullAdapter, model_of
 from .models import DocumentChunk, FacilitationPackage
+from .property_answers import managed_property_topic, matches_reviewed_property_source, reviewed_property_answer
+from .property_search import matches_property_source, property_source
+from .reviewed_answers import MANAGED_ETA_PREFIX, MANAGED_PROPERTY_PREFIX, build_reply
 from .store import Store
+from .stamp_levy import matches_stamp_levy_source, stamp_levy_answer
+from .tax_dialogue import SEMANTIC_TOPICS, TaxDialogue, clarification, semantic_topics, tax_dialogue
+from .vat_amendments import matches_vat_amendment_source, vat_amendment_answer
 from .tax_answers import (AMBIGUOUS_PROPERTY, ANNUAL_CHOICE, ANNUAL_PROPERTY, ANNUAL_PROPERTY_REPLY,
-                          PROPERTY_QUESTION, TRANSFER_CHOICE, ReviewedForm, question_key, reviewed_answer, reviewed_form_request)
+                          DISPUTE_FORM_QUESTION, DISPUTE_INSTRUMENTS, PROPERTY_QUESTION, TRANSFER_CHOICE,
+                          ReviewedForm, dispute_form_request, eta_topic_for_route, is_dispute_deadline_request,
+                          managed_eta_topic, matches_dispute_form, question_key, reviewed_answer,
+                          reviewed_form_by_number, reviewed_form_request, simplified_form_answer,
+                          small_project_form_answer, small_project_form_id)
 
 # --------------------------------------------------------------------------
 # Normalization
@@ -249,6 +261,10 @@ _TAX_WORD = re.compile(
     r"\b(?:tax(?:es|ation|payer|payers)?|vat|withholding|levy|decree|ضريب\w*|الضريب\w*|ضرايب|الضرايب|"
     r"ضريبه|اقرار\w*|الاقرار\w*|تيسير\w*|التيسير\w*|ممول\w*|الممول\w*|"
     r"late payment penalt\w*|غرامات التاخير|مقابل التاخير)\b", re.I)
+_PASSPORT = re.compile(r"\b(?:passports?|(?:ال)?باسبور|(?:ال)?جواز(?:ات)? (?:ال)?سفر|جواز سفري)\b")
+_PASSPORT_SERVICE = re.compile(
+    r"\b(?:renew|renewal|renewing|apply|application|replace|replacement|issue|issuance|"
+    r"تجديد|اجدد|تجدد|نجدد|استخراج|استخرج|اطلع|اصدار|بدل فاقد)\b")
 _VAGUE_QUESTION = re.compile(
     r"help|help me|can you help(?: me)?|i (?:have|got) a (?:tax )?question|tax (?:help|question)"
     r"|مساعده|ممكن تساعدني|ممكن اسال|عندي سوال(?: ضريبي| عن الضرايب)?|استفسار(?: ضريبي)?|الضرايب")
@@ -295,7 +311,9 @@ _ENGLISH_INSTRUMENT = re.compile(
     r"(\d{1,6})\s*(?:of\s+|[/\-]\s*)(\d{4})\b", re.IGNORECASE
 )
 _ARABIC_INSTRUMENT = re.compile(
-    r"\bو?(?:ب?ال|لل|ب|ل)?(قانون|قرار(?:\s+وزير\s+المالية)?)\s+(?:رقم\s+)?"
+    r"\bو?(?:ب?ال|لل|ب|ل)?(قانون|قرار(?:\s+وزير\s+المالية)?)\s+"
+    r"(?:(?:(?:الضريبة\s+عل[ىي]|ضريبة)\s+(?:الدخل|القيمة\s+المضافة)|ضريبة\s+الدمغة|"
+    r"(?:فرض\s+)?رسم\s+تنمية\s+الموارد\s+المالية(?:\s+للدولة)?)\s+)?(?:رقم\s+)?"
     r"(\d{1,6})\s*(?:لسنة\s+|لعام\s+|[/\-]\s*)(\d{4})\b"
 )
 _OFFICIAL_FORM_ID = re.compile(r"eta-law(\d+)-(\d{4})-form-(\d+(?:-\d+)?)")
@@ -303,6 +321,8 @@ _FORM_REFERENCE = re.compile(
     r"\b(?:form|(?:ال)?نموذج)\b\s*(?:(?:no\.?|number|رقم)\s*)?[#(\[]?\s*"
     r"(\d+(?:\s*[/\-]\s*\d+)?)(?![\w/\-]|[.,]\d)", re.IGNORECASE
 )
+_SMALL_PROJECT_INSTRUMENTS = frozenset({("law", 152, 2020), ("decree", 654, 2021)})
+_SIMPLIFIED_INSTRUMENTS = frozenset({("law", 6, 2025), ("decree", 420, 2025)})
 
 
 def _instrument_key(kind: str, number: str, year: str) -> tuple[str, int, int]:
@@ -322,9 +342,26 @@ def _form_number(text: str) -> str:
 
 
 def _natural_form_reference(query: str, instruments: frozenset[tuple[str, int, int]]) -> ReviewedForm | None:
-    if instruments - {("law", 6, 2025), ("decree", 420, 2025)} or _FORM_REFERENCE.search(query):
+    if instruments - _SIMPLIFIED_INSTRUMENTS or _FORM_REFERENCE.search(query):
         return None
     return reviewed_form_request(question_key(query))
+
+
+def _small_project_form_reference(query: str, instruments: frozenset[tuple[str, int, int]]) -> str | None:
+    if instruments & _SIMPLIFIED_INSTRUMENTS or instruments - _SMALL_PROJECT_INSTRUMENTS - {INCOME_LAW}:
+        return None
+    scoped = bool(instruments & _SMALL_PROJECT_INSTRUMENTS)
+    key = question_key(query)
+    if scoped or not instruments:
+        return small_project_form_id(key, scoped=scoped)
+    if instruments == {INCOME_LAW} and re.search(
+        r"\b(?:small (?:business(?:es)?|enterprises?)|microenterprises?|msmes?|"
+        r"(?:ال|لل)(?:مشروعات|مشاريع|منشات) الصغيره|متناهيه الصغر)\b", key,
+    ):
+        form = small_project_form_id(key, scoped=True)
+        if form == "eta-law152-2020-form-income-assessment":
+            return form
+    return None
 
 
 def is_document(p: FacilitationPackage) -> bool:
@@ -496,7 +533,11 @@ class Assistant:
         for pkg in packages:
             if pkg.source == "official" and readiness[pkg.id]["status"] == "ready":
                 match = _OFFICIAL_INSTRUMENT_ID.fullmatch(pkg.id)
-                if match:
+                if pkg.id == INCOME_LAW_ID:
+                    instruments.setdefault(INCOME_LAW, []).append(pkg.id)
+                elif pkg.id == INCOME_REGULATIONS_ID:
+                    instruments.setdefault(INCOME_REGULATIONS, []).append(pkg.id)
+                elif match:
                     instruments.setdefault(_instrument_key(*match.groups()), []).append(pkg.id)
                 if pkg.document_type == "form" and (form := _OFFICIAL_FORM_ID.fullmatch(pkg.id)):
                     number, year, form_number = form.groups()
@@ -596,6 +637,10 @@ class Assistant:
         return {"language": lang, "draft_rank": draft_rank, "matches": matches}
 
     def _retrieve(self, index: _SearchIndex, query: str, *, private: bool = False) -> tuple[list[Hit], float]:
+        key = question_key(query)
+        # Tax documents mention passports as ID. A passport service request is a different intent.
+        if _PASSPORT.search(key) and _PASSPORT_SERVICE.search(key) and not _TAX_WORD.search(key):
+            return [], 0.0
         hits = self._score_hits(index, query, private=True) if private else self._score_hits(index, query)
         language = detect_lang(query)
         qwen_search = isinstance(self.embedder, Qwen3Embedder)
@@ -605,6 +650,25 @@ class Assistant:
         explicit_instruments = _instrument_references(query) if qwen_search else frozenset()
         if english_search:
             references = frozenset(pkg_id for key in explicit_instruments for pkg_id in index.instruments.get(key, ()))
+        if qwen_search:
+            provision = income_provision(question_key(query), explicit_instruments)
+            if provision and index.readiness.get(provision.source_id, {}).get("status") == "ready":
+                references = (references - {INCOME_LAW_ID, INCOME_REGULATIONS_ID}) | {provision.source_id}
+            stamp_levy = stamp_levy_answer(question_key(query), explicit_instruments, date.today())
+            if stamp_levy and index.readiness.get(stamp_levy.source_id, {}).get("status") == "ready":
+                references = frozenset({stamp_levy.source_id})
+            vat_amendment = vat_amendment_answer(question_key(query), explicit_instruments, date.today())
+            if vat_amendment and index.readiness.get(vat_amendment.source_id, {}).get("status") == "ready":
+                references = frozenset({vat_amendment.source_id})
+        if qwen_search and not explicit_instruments and (source := property_source(query, language)):
+            references |= frozenset(hit.pkg.id for hit in hits
+                                    if matches_property_source(hit.pkg, source)
+                                    and index.readiness.get(hit.pkg.id, {}).get("status") == "ready")
+        if qwen_search and not explicit_instruments and tax_dialogue(key, []).answer == "rental_notification":
+            rental = reviewed_property_answer(key, date.today(), language, topic="rental_notification")
+            if (rental and index.readiness.get(rental.source_id, {}).get("status") == "ready"
+                    and any(matches_reviewed_property_source(rental, hit.pkg) for hit in hits)):
+                references |= {rental.source_id}
         if qwen_search and index.forms:
             normalized_query = _DIACRITICS.sub("", query.translate(_AR_DIGITS))
             form_references = frozenset(
@@ -616,6 +680,23 @@ class Assistant:
                 if (index.readiness.get(form.source_id, {}).get("status") == "ready"
                         and any(form.matches(hit.pkg) for hit in hits)):
                     form_references = frozenset({form.source_id})
+        if qwen_search:
+            small_project_form = _small_project_form_reference(query, explicit_instruments)
+            if index.readiness.get(small_project_form, {}).get("status") == "ready":
+                form_references |= {small_project_form}
+            # Keep similarly named forms from the other regime out of scoped results.
+            if explicit_instruments & _SMALL_PROJECT_INSTRUMENTS and not explicit_instruments & _SIMPLIFIED_INSTRUMENTS:
+                hits = [hit for hit in hits if not hit.pkg.id.startswith("eta-law6-2025-form-")]
+            if explicit_instruments & _SIMPLIFIED_INSTRUMENTS and not explicit_instruments & _SMALL_PROJECT_INSTRUMENTS:
+                hits = [hit for hit in hits if not hit.pkg.id.startswith("eta-law152-2020-form-")]
+        if qwen_search and not explicit_instruments - DISPUTE_INSTRUMENTS:
+            dispute_form, _ = dispute_form_request(key)
+            if (dispute_form and index.readiness.get(dispute_form.source_id, {}).get("status") == "ready"
+                    and any(matches_dispute_form(dispute_form, hit.pkg) for hit in hits)):
+                form_references |= {dispute_form.source_id}
+            if (is_dispute_deadline_request(key)
+                    and index.readiness.get("eta-law-no-152-of-2026", {}).get("status") == "ready"):
+                references |= {"eta-law-no-152-of-2026"}
         supplementary = [hit for hit in hits if hit.pkg.category in SUPPLEMENTARY_CATEGORIES]
         primary = [hit for hit in hits if hit.pkg.category not in SUPPLEMENTARY_CATEGORIES]
         ranked, coverage = self._rank_hits(primary, self.embedder.dense_threshold,
@@ -742,11 +823,11 @@ class Assistant:
 
     def answer(self, message: str, *, mode: str = "external", lang: str = "auto",
                history: list[dict] | None = None, today: date | None = None,
-               session_id: str = "-", voice: bool = False) -> dict:
+               session_id: str = "-", voice: bool = False, allow_context: bool = True) -> dict:
         """Publish reviewed guidance or ask for clarification without making a tax claim."""
         today = today or date.today()
         mode = mode if mode in ("external", "internal") else "external"
-        history = history or []
+        history = (history or []) if allow_context else []
         lang = lang if lang in ("ar", "en") else detect_lang(message)
 
         social = smalltalk_intent(message)
@@ -768,23 +849,91 @@ class Assistant:
         asked_which_tax = last_turn.get("role") == "assistant" and any(
             last_turn.get("content", "").endswith(question) for question in PROPERTY_QUESTION.values()
         )
-        if ANNUAL_PROPERTY.search(key) or (asked_which_tax and key in ANNUAL_CHOICE):
-            response = self._recovery("unsupported_tax", lang, mode, opening, reply=ANNUAL_PROPERTY_REPLY[lang])
-            response["offer_support"] = False  # The generic support card links to ETA, not the Real Estate Tax Authority.
-            return response
         if asked_which_tax and key in TRANSFER_CHOICE:
             key = question_key("property transfer tax")
 
-        entry = reviewed_answer(key, today)
+        instruments = _instrument_references(message)
+        dispute_entry = None
+        eta_route = None
+        if not instruments - DISPUTE_INSTRUMENTS:
+            following_dispute_choice = (last_turn.get("role") == "assistant" and len(key.split()) <= 3
+                                        and last_turn.get("content", "").endswith(tuple(DISPUTE_FORM_QUESTION.values())))
+            dispute_form, choose_dispute = dispute_form_request(key, following_choice=following_dispute_choice)
+            if choose_dispute:
+                return self._recovery("needs_clarification", lang, mode, opening, reply=DISPUTE_FORM_QUESTION[lang])
+            if dispute_form:
+                eta_route = dispute_form.topic_id
+                if dispute_form.applies(today) and matches_dispute_form(dispute_form, self.store.get_package(dispute_form.source_id)):
+                    dispute_entry = dispute_form
+            elif is_dispute_deadline_request(key):
+                eta_route = eta_topic_for_route("dispute_deadline")
+                dispute_entry = reviewed_answer(key, today, topic="dispute_deadline")
+        dialogue = tax_dialogue(key, history, following_property_question=asked_which_tax) if allow_context else TaxDialogue()
+        if instruments and (
+            (dialogue.answer, instruments) not in (
+                ("gazette", {("law", 3, 2026)}), ("dispute_deadline", {("law", 152, 2026)}),
+                ("transfer_rate", {("law", 151, 2026)}), ("simplified_eligibility", {("law", 6, 2025)}),
+            )
+        ):
+            # An explicit reference must fit the reviewed provision, including its year.
+            dialogue = TaxDialogue()
+        form = _natural_form_reference(message.translate(_AR_DIGITS), instruments)
+        if not form and dialogue.form_number and not instruments and not _FORM_REFERENCE.search(key):
+            form = reviewed_form_by_number(dialogue.form_number)
+        eta_route = eta_route or (form.source_id if form else eta_topic_for_route(dialogue.answer))
+        eta_topic = managed_eta_topic(key, eta_route)
+        property_topic = managed_property_topic(key, dialogue.answer)
+        managed_id = route_id = None
+        if eta_topic:
+            managed_id = MANAGED_ETA_PREFIX + eta_topic
+            if eta_route == eta_topic:
+                route_id = managed_id
+        elif property_topic:
+            managed_id = MANAGED_PROPERTY_PREFIX + property_topic
+            if dialogue.answer == property_topic:
+                route_id = managed_id
+        published = self.store.published_reviewed_answer(
+            key, today, route_id=route_id,
+        ) if allow_context or managed_id else None
+        citations = None
+        if published:
+            entry, citations = build_reply(*published, lang)
+        elif managed_id and self.store.reviewed_answer_is_managed(managed_id):
+            entry = None
+        else:
+            entry = reviewed_property_answer(key, today, lang) or (
+                reviewed_property_answer(key, today, lang, topic=dialogue.answer) if dialogue.answer else None
+            )
+            if entry and not matches_reviewed_property_source(entry, self.store.get_package(entry.source_id)):
+                entry = None
+            entry = dispute_entry or entry or reviewed_answer(key, today) or (
+                reviewed_answer(key, today, topic=dialogue.answer) if dialogue.answer else None
+            )
+            if not entry and form:
+                package = self.store.get_package(form.source_id)
+                if package and form.matches(package):
+                    entry = simplified_form_answer(form)
+        if small_project_id := _small_project_form_reference(message, instruments):
+            if small_project_entry := small_project_form_answer(self.store.get_package(small_project_id)):
+                entry, citations = small_project_entry, None
+        if not entry and (provision := income_provision(key, instruments)):
+            entry = provision.answer(self.store.get_package(provision.source_id))
+        if not entry and (candidate := stamp_levy_answer(key, instruments, today)):
+            if matches_stamp_levy_source(candidate, self.store.get_package(candidate.source_id)):
+                entry = candidate
+        if not entry and (candidate := vat_amendment_answer(key, instruments, today)):
+            if matches_vat_amendment_source(candidate, self.store.get_package(candidate.source_id)):
+                entry = candidate
         if entry:
             title = entry.reference_ar if lang == "ar" else entry.reference_en
             script = entry.text(lang)
             answer = f"{opening} {script}".strip()
             structured = None
-            if mode == "internal":
+            simple_form = _OFFICIAL_FORM_ID.fullmatch(entry.topic_id) or entry.topic_id.startswith("eta-law152-2020-form-")
+            if mode == "internal" and not simple_form:
                 effective = "تاريخ السريان" if lang == "ar" else "Effective"
                 script_label = "نص مقترح للرد على الممول" if lang == "ar" else "Suggested script for the taxpayer"
-                summary = f"{title} ({effective} {entry.effective.isoformat()})"
+                summary = f"{title} ({effective} {entry.effective.isoformat()})" if entry.effective else title
                 answer = f"{opening} **{summary}**\n\n**{script_label}**\n\n{script}".strip()
                 structured = {"decree_summary": summary, "eligibility": [script] if entry.covers_eligibility else [],
                               "key_points": [script], "suggested_script": script}
@@ -793,33 +942,24 @@ class Assistant:
                 "greeting_ack": opening or None,
                 "topic_id": entry.topic_id,
                 "matched": [{"id": entry.topic_id, "source": "official", "title_ar": entry.reference_ar, "title_en": entry.reference_en}],
-                "citations": [entry.citation(lang)],
-                "evidence": list(entry.excerpts),
-                "follow_ups": DEFAULT_FOLLOW_UPS[lang],
+                "citations": citations or [entry.citation(lang), *(source.citation(lang) for source in entry.supporting_sources)],
+                "evidence": [excerpt for source in (entry, *entry.supporting_sources) for excerpt in source.excerpts],
+                "follow_ups": [] if simple_form else DEFAULT_FOLLOW_UPS[lang],
                 "structured": structured,
                 "answered_by": "verified-source",
             }
 
-        form = _natural_form_reference(message.translate(_AR_DIGITS), _instrument_references(message))
-        if form:
-            pkg = self.store.get_package(form.source_id)
-            if pkg and form.matches(pkg):
-                title = form.title_ar if lang == "ar" else form.title_en
-                text = (f"ده {title} من دليل مصلحة الضرائب المصرية [1]." if lang == "ar"
-                        else f"The Egyptian Tax Authority’s guide has {title} [1].")
-                citation = {"id": pkg.id, "title": title, "reference": title, "reference_ar": form.title_ar,
-                            "reference_en": form.title_en, "source_url": pkg.source_url, "source": pkg.source,
-                            "effective_date": None, "expiry_date": None, "is_expired": False}
-                return {
-                    **self._conversation_reply(lang, mode, f"{opening} {text}".strip(), "tax_query"),
-                    "greeting_ack": opening or None, "topic_id": pkg.id,
-                    "matched": [{"id": pkg.id, "source": pkg.source,
-                                 "title_ar": form.title_ar, "title_en": form.title_en}],
-                    "citations": [citation], "evidence": [form.excerpt], "answered_by": "verified-source",
-                }
-
+        if dialogue.clarification:
+            return self._recovery("needs_clarification", lang, mode, opening,
+                                  reply=clarification(dialogue.clarification, lang))
+        if ANNUAL_PROPERTY.search(key) or (asked_which_tax and key in ANNUAL_CHOICE):
+            response = self._recovery("unsupported_tax", lang, mode, opening, reply=ANNUAL_PROPERTY_REPLY[lang])
+            response["offer_support"] = False  # The generic support card links to ETA, not the Real Estate Tax Authority.
+            return response
         if _VAGUE_QUESTION.fullmatch(_social_phrase(message)):
             return self._recovery("needs_clarification", lang, mode, opening)
+        if allow_context and (topic := self._clarification_topic(message, key)):
+            return self._recovery("needs_clarification", lang, mode, opening, reply=clarification(topic, lang))
         word_count = len(key.split())
         if _TAX_WORD.search(key):
             intent = "unsupported_tax" if word_count >= 3 else "needs_clarification"
@@ -828,6 +968,24 @@ class Assistant:
         else:
             intent = "needs_clarification" if word_count <= 2 else "out_of_scope"
         return self._recovery(intent, lang, mode, opening)
+
+    @cached_property
+    def _dialogue_topic_vectors(self) -> list[list[float]]:
+        return self.embedder.embed(list(SEMANTIC_TOPICS.values()))
+
+    def _clarification_topic(self, message: str, key: str) -> str | None:
+        """Qwen3 can suggest a clarification, but it cannot authorize an answer."""
+        topics = semantic_topics(key)
+        if not topics or not isinstance(self.embedder, Qwen3Embedder):
+            return None
+        try:
+            scores = cosine_many(self.embedder.embed_one(message), self._dialogue_topic_vectors)
+        except Exception:
+            # The existing unsupported-answer path remains usable if Ollama is unavailable.
+            return None
+        ranked = sorted(zip(scores, topics), reverse=True)
+        best, topic = ranked[0]
+        return topic if best >= 0.56 and best - ranked[1][0] >= 0.07 else None
 
     def _smalltalk(self, kind: str, lang: str, mode: str) -> dict:
         intent = "greeting" if kind in _GREETING_KINDS else "smalltalk"

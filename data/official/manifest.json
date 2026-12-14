@@ -39,7 +39,14 @@
       "date_precision": "day",
       "date_kind": "own",
       "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 2: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29.",
-      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 2: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29."
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 2: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29.",
+      "related_sources": [
+        {
+          "title_ar": "قانون فرض رسم تنمية الموارد المالية للدولة رقم 147 لسنة 1984",
+          "title_en": "State Financial Resources Development Levy Law 147/1984",
+          "url": "https://www.eta.gov.eg/sites/default/files/2026-05/law.no_.147.of_.1984.pdf"
+        }
+      ]
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.of_.2026.pdf",
@@ -60,9 +67,9 @@
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.150.of_.2026.pdf",
       "file": "law.no_.150.of_.2026.pdf",
-      "title_ar": "القانون الصادر برقم 150 لسنة 2026 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2026",
+      "title_ar": "القانون الصادر برقم 150 لسنة 2026 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2020",
       "id": "eta-law-no-150-of-2026",
-      "title_en": "Law No. 150 of 2026 amending certain provisions of the Unified Tax Procedures Law (Law No. 206)",
+      "title_en": "Law No. 150 of 2026 amending certain provisions of the Unified Tax Procedures Law (Law No. 206 of 2020)",
       "title_en_is_translation": true,
       "doc_type": "law",
       "portal_upload_month": "2026-08",
@@ -71,7 +78,8 @@
       "date_precision": "day",
       "date_kind": "own",
       "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 3: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29.",
-      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 3: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29."
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 3: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29.",
+      "title_ar_override": true
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf",
@@ -103,7 +111,33 @@
       "date_precision": "day",
       "date_kind": "own",
       "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 2: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29. Expiry: Art. 1 renews Law 79/2016 (tax-dispute settlement) 'حتى 31 ديسمبر 2026' and lets the committees decide new requests 'حتى 31 ديسمبر سنة 2026'.",
-      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 2: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29. تاريخ الانتهاء: المادة الأولى تجدد العمل بالقانون 79 لسنة 2016 «حتى 31 ديسمبر 2026» وتتولى اللجان الفصل في الطلبات الجديدة «حتى 31 ديسمبر سنة 2026»."
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 2: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29. تاريخ الانتهاء: المادة الأولى تجدد العمل بالقانون 79 لسنة 2016 «حتى 31 ديسمبر 2026» وتتولى اللجان الفصل في الطلبات الجديدة «حتى 31 ديسمبر سنة 2026».",
+      "related_sources": [
+        {
+          "id": "eta-law-no-79-of-2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.79-2016.pdf",
+          "title_ar": "قانون رقم ٧٩ لسنة ٢٠١٦ في شأن إنهاء المنازعات الضريبية",
+          "title_en": "Law 79 of 2016 on Tax Dispute Settlement"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf",
+          "title_ar": "قرار وزير المالية رقم ٤٥٠ لسنة ٢٠٢٦",
+          "title_en": "Minister of Finance Decree 450 of 2026"
+        },
+        {
+          "id": "eta-decree-450-2026-tax-dispute-form",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=4",
+          "title_ar": "طلب إنهاء منازعة ضريبية",
+          "title_en": "Tax dispute settlement application form"
+        },
+        {
+          "id": "eta-decree-450-2026-customs-dispute-form",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=3",
+          "title_ar": "طلب إنهاء منازعة جمركية",
+          "title_en": "Customs dispute settlement application form"
+        }
+      ]
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.153.of_.2026.pdf",
@@ -119,7 +153,14 @@
       "date_precision": "day",
       "date_kind": "own",
       "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 3: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29.",
-      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 3: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29."
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 3: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29.",
+      "related_sources": [
+        {
+          "title_ar": "قانون ضريبة الدمغة رقم 111 لسنة 1980",
+          "title_en": "Stamp Tax Law 111/1980",
+          "url": "https://www.eta.gov.eg/sites/default/files/2026-05/law.no_.111.of_.1981.pdf"
+        }
+      ]
     },
     {
       "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.5.of_.2025.pdf",
@@ -266,6 +307,1758 @@
       "date_kind": "inherited",
       "date_source_note": "The form carries no date (its 'تاريخ الطلب' field is a blank to be filled in by the applicant) and no effective-date clause. It matches the request forms contemplated by Law 5/2025 Art. 9; Decision 90/2025 Art. 1 requires these requests to use 'النماذج التوضيحية المعدة لهذا الغرض والمرفقة بهذا القرار'. The date shown is inherited from Decision 90/2025 (month precision, 2025-03), not printed on the form. Linkage is by subject matter, not by an explicit reference on the form. No expiry (ongoing).",
       "date_source_note_ar": "النموذج لا يحمل تاريخًا (حقل «تاريخ الطلب» فارغ يملؤه مقدم الطلب) ولا بند سريان. وهو يطابق نماذج الطلبات المقصودة في المادة 9 من القانون 5 لسنة 2025؛ وتنص المادة الأولى من القرار 90 لسنة 2025 على استخدام «النماذج التوضيحية المعدة لهذا الغرض والمرفقة بهذا القرار». التاريخ المعروض موروث من القرار 90 لسنة 2025 (دقة الشهر، 2025-03) وغير مطبوع على النموذج. الربط بحسب الموضوع لا بإحالة صريحة على النموذج. لا تاريخ انتهاء (ساري)."
+    },
+    {
+      "id": "eta-gazette-correction-149-150-151-of-2026",
+      "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf",
+      "file": "law.no_.149.150.151.of_.2026.retractation.pdf",
+      "title_ar": "استدراك الجريدة الرسمية للقوانين أرقام ١٤٩ و١٥٠ و١٥١ لسنة ٢٠٢٦",
+      "title_en": "Official Gazette correction of Laws 149, 150 and 151 of 2026",
+      "title_en_is_translation": true,
+      "doc_type": "corrigendum",
+      "document_type": "notice",
+      "portal_upload_month": "2026-08",
+      "published_date": "2026-08-08",
+      "effective_date": null,
+      "expiry_date": null
+    },
+    {
+      "id": "eta-decree-no-450-of-2026",
+      "url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf",
+      "title_ar": "قرار وزير المالية رقم ٤٥٠ لسنة ٢٠٢٦",
+      "title_en": "Minister of Finance Decree 450 of 2026",
+      "title_en_is_translation": true,
+      "document_type": "decree",
+      "related_sources": [
+        {
+          "id": "eta-law-no-152-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf",
+          "title_ar": "القانون ١٥٢ لسنة ٢٠٢٦ وتجديد العمل حتى ٣١ ديسمبر ٢٠٢٦",
+          "title_en": "Law 152 of 2026 and the 31 December 2026 renewal deadline"
+        },
+        {
+          "id": "eta-law-no-79-of-2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.79-2016.pdf",
+          "title_ar": "قانون رقم ٧٩ لسنة ٢٠١٦ في شأن إنهاء المنازعات الضريبية",
+          "title_en": "Law 79 of 2016 on Tax Dispute Settlement"
+        },
+        {
+          "id": "eta-decree-450-2026-tax-dispute-form",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=4",
+          "title_ar": "طلب إنهاء منازعة ضريبية",
+          "title_en": "Tax dispute settlement application form"
+        },
+        {
+          "id": "eta-decree-450-2026-customs-dispute-form",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=3",
+          "title_ar": "طلب إنهاء منازعة جمركية",
+          "title_en": "Customs dispute settlement application form"
+        }
+      ],
+      "expiry_date": "2026-12-31",
+      "file": "mof.qarar_.no_.450.of_.2026.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "doc_type": "decree",
+      "portal_upload_month": "2026-08",
+      "issued_date": "2026-08-16",
+      "effective_date": null,
+      "source_reference_ar": "وزارة المالية، قرار رقم ٤٥٠ لسنة ٢٠٢٦، صادر في ١٦ أغسطس ٢٠٢٦",
+      "source_reference_en": "Ministry of Finance, Decree 450 of 2026, issued on 16 August 2026"
+    },
+    {
+      "id": "eta-law-no-79-of-2016",
+      "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.79-2016.pdf",
+      "title_ar": "قانون رقم ٧٩ لسنة ٢٠١٦ في شأن إنهاء المنازعات الضريبية",
+      "title_en": "Law 79 of 2016 on Tax Dispute Settlement",
+      "title_en_is_translation": true,
+      "document_type": "law",
+      "related_sources": [
+        {
+          "id": "eta-law-no-152-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf",
+          "title_ar": "القانون ١٥٢ لسنة ٢٠٢٦ وتجديد العمل حتى ٣١ ديسمبر ٢٠٢٦",
+          "title_en": "Law 152 of 2026 and the 31 December 2026 renewal deadline"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf",
+          "title_ar": "قرار وزير المالية رقم ٤٥٠ لسنة ٢٠٢٦",
+          "title_en": "Minister of Finance Decree 450 of 2026"
+        }
+      ],
+      "expiry_date": null,
+      "file": "law_no.79-2016.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "doc_type": "law",
+      "portal_upload_month": "2024-03",
+      "published_date": "2016-09-26",
+      "effective_date": "2016-09-27",
+      "date_kind": "own",
+      "date_precision": "day",
+      "date_source_note_ar": "الجريدة الرسمية، العدد ٣٨ مكرر (ج) في ٢٦ سبتمبر ٢٠١٦. المادة الثامنة تحدد بدء العمل من اليوم التالي للنشر.",
+      "date_source_note": "Official Gazette issue 38 bis (C), 26 September 2016. Article 8 provides that the law takes effect the day after publication.",
+      "source_reference_ar": "الجريدة الرسمية، العدد ٣٨ مكرر (ج)، ٢٦ سبتمبر ٢٠١٦، ص ٧–٩",
+      "source_reference_en": "Official Gazette, issue 38 bis (C), 26 September 2016, pp. 7–9"
+    },
+    {
+      "id": "eta-law-no-67-of-2016",
+      "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+      "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+      "title_en": "VAT Law 67 of 2016",
+      "file": "vat-law_no.67-2016.pdf",
+      "title_en_is_translation": true,
+      "document_type": "law",
+      "doc_type": "law",
+      "effective_date": null,
+      "expiry_date": null,
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "related_sources": [
+        {
+          "id": "eta-decree-no-66-of-2017",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.66-2017.pdf",
+          "title_ar": "قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+          "title_en": "Decree 66 of 2017, VAT implementing regulations"
+        },
+        {
+          "id": "eta-law-no-157-of-2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-07/vat-law_no.157.of_.2025.pdf",
+          "title_ar": "قانون ١٥٧ لسنة ٢٠٢٥ بتعديل قانون الضريبة على القيمة المضافة",
+          "title_en": "VAT Amendment Law 157 of 2025"
+        },
+        {
+          "id": "eta-law-no-149-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.of_.2026.pdf",
+          "title_ar": "القانون الصادر برقم 149 لسنة 2026 تعديل بعض أحكام قانون الضريبة على القيمة المضافة الصادر بالقانون رقم 67 لسنة 2016",
+          "title_en": "Law No. 149 of 2026 amending the Value Added Tax Law issued by Law No. 67 of 2016"
+        },
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=1",
+          "title_ar": "استدراك الجريدة الرسمية لقانوني ١٤٩ و١٥٠ لسنة ٢٠٢٦",
+          "title_en": "Official Gazette correction to Laws 149 and 150 of 2026"
+        },
+        {
+          "title_ar": "القانون رقم 177 لسنة 2023 — تعديل ضريبة الجدول على التبغ والسجائر والسائل الإلكتروني",
+          "title_en": "Law 177/2023: amending schedule tax on tobacco, cigarettes and e-liquids",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.177-2023.pdf",
+          "id": "eta-law-no-177-of-2023"
+        },
+        {
+          "title_ar": "قرار وزير المالية رقم 24 لسنة 2023 — تعديل اللائحة التنفيذية بشأن السلع والخدمات المستوردة وتسجيل الموردين المبسط",
+          "title_en": "Minister of Finance Decree 24/2023: amending the VAT regulations, including imported goods and services and simplified supplier registration",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.24-2023.pdf",
+          "id": "eta-decree-no-24-of-2023"
+        },
+        {
+          "title_ar": "القانون رقم 3 لسنة 2022 — تعديل قانوني القيمة المضافة والدمغة: الخدمات الإعلانية وتسجيل الموردين المبسط",
+          "title_en": "Law 3/2022: amending the VAT and Stamp Tax Laws: advertising services and simplified supplier registration",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.3-2022.pdf",
+          "id": "eta-law-no-3-of-2022"
+        },
+        {
+          "title_ar": "القانون رقم 13 لسنة 2020 — تعديل ضريبة الجدول على التبغ وإضافة التبغ المسخن والسائل الإلكتروني",
+          "title_en": "Law 13/2020: historical schedule amendment covering tobacco, heated tobacco and e-liquids",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.13-2020.pdf",
+          "id": "eta-law-no-13-of-2020"
+        },
+        {
+          "title_ar": "قرار وزير المالية رقم 329 لسنة 2017 — تعديل الفقرتين الثانية والأخيرة من المادة 16 من اللائحة التنفيذية بشأن الإقرارات",
+          "title_en": "Minister of Finance Decree 329/2017: historical amendment to VAT regulations Article 16 on returns",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.329-2017.pdf",
+          "id": "eta-decree-no-329-of-2017"
+        },
+        {
+          "title_ar": "القانون رقم 208 لسنة 2017 — تعديل ضريبة الجدول على التبغ والسجائر والمعسل",
+          "title_en": "Law 208/2017: historical schedule amendment covering tobacco, cigarettes and molasses tobacco",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.208-2017.pdf",
+          "id": "eta-law-no-208-of-2017"
+        }
+      ],
+      "source_reference_ar": "مصلحة الضرائب المصرية — قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+      "source_reference_en": "Egyptian Tax Authority — VAT Law 67 of 2016"
+    },
+    {
+      "id": "eta-decree-no-66-of-2017",
+      "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.66-2017.pdf",
+      "title_ar": "قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+      "title_en": "Decree 66 of 2017, VAT implementing regulations",
+      "file": "vat-law_no.66-2017.pdf",
+      "title_en_is_translation": true,
+      "document_type": "decree",
+      "doc_type": "decree",
+      "effective_date": null,
+      "expiry_date": null,
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "related_sources": [
+        {
+          "id": "eta-law-no-67-of-2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+          "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+          "title_en": "VAT Law 67 of 2016"
+        },
+        {
+          "id": "eta-decree-no-417-of-2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-12/mof.decision.no_.417.of_.2025.pdf",
+          "title_ar": "قرار ٤١٧ لسنة ٢٠٢٥ بتعديل اللائحة التنفيذية للقيمة المضافة",
+          "title_en": "Decree 417 of 2025 amending the VAT implementing regulations"
+        },
+        {
+          "title_ar": "القانون رقم 177 لسنة 2023 — تعديل ضريبة الجدول على التبغ والسجائر والسائل الإلكتروني",
+          "title_en": "Law 177/2023: amending schedule tax on tobacco, cigarettes and e-liquids",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.177-2023.pdf",
+          "id": "eta-law-no-177-of-2023"
+        },
+        {
+          "title_ar": "قرار وزير المالية رقم 24 لسنة 2023 — تعديل اللائحة التنفيذية بشأن السلع والخدمات المستوردة وتسجيل الموردين المبسط",
+          "title_en": "Minister of Finance Decree 24/2023: amending the VAT regulations, including imported goods and services and simplified supplier registration",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.24-2023.pdf",
+          "id": "eta-decree-no-24-of-2023"
+        },
+        {
+          "title_ar": "القانون رقم 3 لسنة 2022 — تعديل قانوني القيمة المضافة والدمغة: الخدمات الإعلانية وتسجيل الموردين المبسط",
+          "title_en": "Law 3/2022: amending the VAT and Stamp Tax Laws: advertising services and simplified supplier registration",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.3-2022.pdf",
+          "id": "eta-law-no-3-of-2022"
+        },
+        {
+          "title_ar": "القانون رقم 13 لسنة 2020 — تعديل ضريبة الجدول على التبغ وإضافة التبغ المسخن والسائل الإلكتروني",
+          "title_en": "Law 13/2020: historical schedule amendment covering tobacco, heated tobacco and e-liquids",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.13-2020.pdf",
+          "id": "eta-law-no-13-of-2020"
+        },
+        {
+          "title_ar": "قرار وزير المالية رقم 329 لسنة 2017 — تعديل الفقرتين الثانية والأخيرة من المادة 16 من اللائحة التنفيذية بشأن الإقرارات",
+          "title_en": "Minister of Finance Decree 329/2017: historical amendment to VAT regulations Article 16 on returns",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.329-2017.pdf",
+          "id": "eta-decree-no-329-of-2017"
+        },
+        {
+          "title_ar": "القانون رقم 208 لسنة 2017 — تعديل ضريبة الجدول على التبغ والسجائر والمعسل",
+          "title_en": "Law 208/2017: historical schedule amendment covering tobacco, cigarettes and molasses tobacco",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.208-2017.pdf",
+          "id": "eta-law-no-208-of-2017"
+        }
+      ],
+      "source_reference_ar": "مصلحة الضرائب المصرية — قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+      "source_reference_en": "Egyptian Tax Authority — Decree 66 of 2017, VAT implementing regulations"
+    },
+    {
+      "id": "eta-law-no-157-of-2025",
+      "url": "https://eta.gov.eg/sites/default/files/2025-07/vat-law_no.157.of_.2025.pdf",
+      "title_ar": "قانون ١٥٧ لسنة ٢٠٢٥ بتعديل قانون الضريبة على القيمة المضافة",
+      "title_en": "VAT Amendment Law 157 of 2025",
+      "file": "vat-law_no.157.of_.2025.pdf",
+      "title_en_is_translation": true,
+      "document_type": "law",
+      "doc_type": "law",
+      "effective_date": null,
+      "expiry_date": null,
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "related_sources": [
+        {
+          "id": "eta-law-no-67-of-2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+          "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+          "title_en": "VAT Law 67 of 2016"
+        },
+        {
+          "id": "eta-decree-no-417-of-2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-12/mof.decision.no_.417.of_.2025.pdf",
+          "title_ar": "قرار ٤١٧ لسنة ٢٠٢٥ بتعديل اللائحة التنفيذية للقيمة المضافة",
+          "title_en": "Decree 417 of 2025 amending the VAT implementing regulations"
+        },
+        {
+          "id": "eta-decree-no-418-of-2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-12/mof.decision.no_.418.of_.2025.pdf",
+          "title_ar": "قرار ٤١٨ لسنة ٢٠٢٥ بشأن ضريبة عقود المقاولات والتشييد والبناء",
+          "title_en": "Decree 418 of 2025, VAT on transitional construction contracts"
+        },
+        {
+          "id": "eta-law-no-149-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.of_.2026.pdf",
+          "title_ar": "القانون الصادر برقم 149 لسنة 2026 تعديل بعض أحكام قانون الضريبة على القيمة المضافة الصادر بالقانون رقم 67 لسنة 2016",
+          "title_en": "Law No. 149 of 2026 amending the Value Added Tax Law issued by Law No. 67 of 2016"
+        }
+      ],
+      "source_reference_ar": "مصلحة الضرائب المصرية — قانون ١٥٧ لسنة ٢٠٢٥ بتعديل قانون الضريبة على القيمة المضافة",
+      "source_reference_en": "Egyptian Tax Authority — VAT Amendment Law 157 of 2025"
+    },
+    {
+      "id": "eta-decree-no-417-of-2025",
+      "url": "https://eta.gov.eg/sites/default/files/2025-12/mof.decision.no_.417.of_.2025.pdf",
+      "title_ar": "قرار ٤١٧ لسنة ٢٠٢٥ بتعديل اللائحة التنفيذية للقيمة المضافة",
+      "title_en": "Decree 417 of 2025 amending the VAT implementing regulations",
+      "file": "mof.decision.no_.417.of_.2025.pdf",
+      "title_en_is_translation": true,
+      "document_type": "decree",
+      "doc_type": "decree",
+      "effective_date": null,
+      "expiry_date": null,
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "related_sources": [
+        {
+          "id": "eta-decree-no-66-of-2017",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.66-2017.pdf",
+          "title_ar": "قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+          "title_en": "Decree 66 of 2017, VAT implementing regulations"
+        },
+        {
+          "id": "eta-law-no-157-of-2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-07/vat-law_no.157.of_.2025.pdf",
+          "title_ar": "قانون ١٥٧ لسنة ٢٠٢٥ بتعديل قانون الضريبة على القيمة المضافة",
+          "title_en": "VAT Amendment Law 157 of 2025"
+        },
+        {
+          "id": "eta-decree-no-418-of-2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-12/mof.decision.no_.418.of_.2025.pdf",
+          "title_ar": "قرار ٤١٨ لسنة ٢٠٢٥ بشأن ضريبة عقود المقاولات والتشييد والبناء",
+          "title_en": "Decree 418 of 2025, VAT on transitional construction contracts"
+        }
+      ],
+      "source_reference_ar": "مصلحة الضرائب المصرية — قرار ٤١٧ لسنة ٢٠٢٥ بتعديل اللائحة التنفيذية للقيمة المضافة",
+      "source_reference_en": "Egyptian Tax Authority — Decree 417 of 2025 amending the VAT implementing regulations"
+    },
+    {
+      "id": "eta-decree-no-418-of-2025",
+      "url": "https://eta.gov.eg/sites/default/files/2025-12/mof.decision.no_.418.of_.2025.pdf",
+      "title_ar": "قرار ٤١٨ لسنة ٢٠٢٥ بشأن ضريبة عقود المقاولات والتشييد والبناء",
+      "title_en": "Decree 418 of 2025, VAT on transitional construction contracts",
+      "file": "mof.decision.no_.418.of_.2025.pdf",
+      "title_en_is_translation": true,
+      "document_type": "decree",
+      "doc_type": "decree",
+      "effective_date": null,
+      "expiry_date": null,
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "related_sources": [
+        {
+          "id": "eta-law-no-67-of-2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+          "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+          "title_en": "VAT Law 67 of 2016"
+        },
+        {
+          "id": "eta-law-no-157-of-2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-07/vat-law_no.157.of_.2025.pdf",
+          "title_ar": "قانون ١٥٧ لسنة ٢٠٢٥ بتعديل قانون الضريبة على القيمة المضافة",
+          "title_en": "VAT Amendment Law 157 of 2025"
+        },
+        {
+          "id": "eta-decree-no-417-of-2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-12/mof.decision.no_.417.of_.2025.pdf",
+          "title_ar": "قرار ٤١٧ لسنة ٢٠٢٥ بتعديل اللائحة التنفيذية للقيمة المضافة",
+          "title_en": "Decree 417 of 2025 amending the VAT implementing regulations"
+        }
+      ],
+      "source_reference_ar": "مصلحة الضرائب المصرية — قرار ٤١٨ لسنة ٢٠٢٥ بشأن ضريبة عقود المقاولات والتشييد والبناء",
+      "source_reference_en": "Egyptian Tax Authority — Decree 418 of 2025, VAT on transitional construction contracts"
+    },
+    {
+      "id": "eta-law-no-206-of-2020",
+      "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.206-2020.pdf",
+      "title_ar": "قانون الإجراءات الضريبية الموحد رقم ٢٠٦ لسنة ٢٠٢٠",
+      "title_en": "Unified Tax Procedures Law 206 of 2020",
+      "file": "law_no.206-2020.pdf",
+      "title_en_is_translation": true,
+      "document_type": "law",
+      "doc_type": "law",
+      "effective_date": null,
+      "expiry_date": null,
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "related_sources": [
+        {
+          "id": "eta-decree-no-286-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.286-2021.pdf",
+          "title_ar": "قرار ٢٨٦ لسنة ٢٠٢١ بإصدار اللائحة التنفيذية لقانون الإجراءات الضريبية الموحد",
+          "title_en": "Decree 286 of 2021, Unified Tax Procedures implementing regulations"
+        },
+        {
+          "id": "eta-law-no-211-of-2020",
+          "url": "https://eta.gov.eg/sites/default/files/2026-05/law_no.211-2020.pdf",
+          "title_ar": "قانون ٢١١ لسنة ٢٠٢٠ بتعديل قانون الإجراءات الضريبية الموحد",
+          "title_en": "Law 211 of 2020 amending the Unified Tax Procedures Law"
+        },
+        {
+          "id": "eta-law-no-7-of-2025",
+          "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.7.of_.2025.pdf",
+          "title_ar": "القانون الصادر برقم 7 لسنة 2025 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2020",
+          "title_en": "Law No. 7 of 2025 amending the Unified Tax Procedures Law issued by Law No. 206 of 2020"
+        },
+        {
+          "id": "eta-law-no-150-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.150.of_.2026.pdf",
+          "title_ar": "القانون الصادر برقم 150 لسنة 2026 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2020",
+          "title_en": "Law No. 150 of 2026 amending certain provisions of the Unified Tax Procedures Law (Law No. 206 of 2020)"
+        },
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=1",
+          "title_ar": "استدراك الجريدة الرسمية لقانوني ١٤٩ و١٥٠ لسنة ٢٠٢٦",
+          "title_en": "Official Gazette correction to Laws 149 and 150 of 2026"
+        }
+      ],
+      "source_reference_ar": "مصلحة الضرائب المصرية — قانون الإجراءات الضريبية الموحد رقم ٢٠٦ لسنة ٢٠٢٠",
+      "source_reference_en": "Egyptian Tax Authority — Unified Tax Procedures Law 206 of 2020"
+    },
+    {
+      "id": "eta-decree-no-286-of-2021",
+      "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.286-2021.pdf",
+      "title_ar": "قرار ٢٨٦ لسنة ٢٠٢١ بإصدار اللائحة التنفيذية لقانون الإجراءات الضريبية الموحد",
+      "title_en": "Decree 286 of 2021, Unified Tax Procedures implementing regulations",
+      "file": "law_no.286-2021.pdf",
+      "title_en_is_translation": true,
+      "document_type": "decree",
+      "doc_type": "decree",
+      "effective_date": null,
+      "expiry_date": null,
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "related_sources": [
+        {
+          "id": "eta-law-no-206-of-2020",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.206-2020.pdf",
+          "title_ar": "قانون الإجراءات الضريبية الموحد رقم ٢٠٦ لسنة ٢٠٢٠",
+          "title_en": "Unified Tax Procedures Law 206 of 2020"
+        },
+        {
+          "id": "eta-law-no-211-of-2020",
+          "url": "https://eta.gov.eg/sites/default/files/2026-05/law_no.211-2020.pdf",
+          "title_ar": "قانون ٢١١ لسنة ٢٠٢٠ بتعديل قانون الإجراءات الضريبية الموحد",
+          "title_en": "Law 211 of 2020 amending the Unified Tax Procedures Law"
+        },
+        {
+          "id": "eta-law-no-7-of-2025",
+          "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.7.of_.2025.pdf",
+          "title_ar": "القانون الصادر برقم 7 لسنة 2025 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2020",
+          "title_en": "Law No. 7 of 2025 amending the Unified Tax Procedures Law issued by Law No. 206 of 2020"
+        },
+        {
+          "id": "eta-law-no-150-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.150.of_.2026.pdf",
+          "title_ar": "القانون الصادر برقم 150 لسنة 2026 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2020",
+          "title_en": "Law No. 150 of 2026 amending certain provisions of the Unified Tax Procedures Law (Law No. 206 of 2020)"
+        }
+      ],
+      "source_reference_ar": "مصلحة الضرائب المصرية — قرار ٢٨٦ لسنة ٢٠٢١ بإصدار اللائحة التنفيذية لقانون الإجراءات الضريبية الموحد",
+      "source_reference_en": "Egyptian Tax Authority — Decree 286 of 2021, Unified Tax Procedures implementing regulations"
+    },
+    {
+      "id": "eta-law-no-211-of-2020",
+      "url": "https://eta.gov.eg/sites/default/files/2026-05/law_no.211-2020.pdf",
+      "title_ar": "قانون ٢١١ لسنة ٢٠٢٠ بتعديل قانون الإجراءات الضريبية الموحد",
+      "title_en": "Law 211 of 2020 amending the Unified Tax Procedures Law",
+      "file": "law_no.211-2020.pdf",
+      "title_en_is_translation": true,
+      "document_type": "law",
+      "doc_type": "law",
+      "effective_date": null,
+      "expiry_date": null,
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "related_sources": [
+        {
+          "id": "eta-law-no-206-of-2020",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.206-2020.pdf",
+          "title_ar": "قانون الإجراءات الضريبية الموحد رقم ٢٠٦ لسنة ٢٠٢٠",
+          "title_en": "Unified Tax Procedures Law 206 of 2020"
+        },
+        {
+          "id": "eta-decree-no-286-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.286-2021.pdf",
+          "title_ar": "قرار ٢٨٦ لسنة ٢٠٢١ بإصدار اللائحة التنفيذية لقانون الإجراءات الضريبية الموحد",
+          "title_en": "Decree 286 of 2021, Unified Tax Procedures implementing regulations"
+        },
+        {
+          "id": "eta-law-no-7-of-2025",
+          "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.7.of_.2025.pdf",
+          "title_ar": "القانون الصادر برقم 7 لسنة 2025 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2020",
+          "title_en": "Law No. 7 of 2025 amending the Unified Tax Procedures Law issued by Law No. 206 of 2020"
+        },
+        {
+          "id": "eta-law-no-150-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.150.of_.2026.pdf",
+          "title_ar": "القانون الصادر برقم 150 لسنة 2026 بتعديل بعض أحكام قانون الإجراءات الضريبية الموحد الصادر بالقانون رقم 206 لسنة 2020",
+          "title_en": "Law No. 150 of 2026 amending certain provisions of the Unified Tax Procedures Law (Law No. 206 of 2020)"
+        }
+      ],
+      "source_reference_ar": "مصلحة الضرائب المصرية — قانون ٢١١ لسنة ٢٠٢٠ بتعديل قانون الإجراءات الضريبية الموحد",
+      "source_reference_en": "Egyptian Tax Authority — Law 211 of 2020 amending the Unified Tax Procedures Law"
+    },
+    {
+      "title_ar": "قانون تنمية المشروعات المتوسطة والصغيرة ومتناهية الصغر رقم 152 لسنة 2020",
+      "title_en": "Medium, Small and Micro Enterprise Development Law 152/2020",
+      "url": "https://eta.gov.eg/sites/default/files/2025-03/law.no_.152.for_.2020.pdf",
+      "file": "law.no_.152.for_.2020.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "id": "eta-law-no-152-of-2020",
+      "doc_type": "law",
+      "document_type": "law",
+      "published_date": "2020-07-15",
+      "effective_date": "2020-07-16",
+      "expiry_date": null,
+      "title_en_is_translation": true,
+      "related_sources": [
+        {
+          "title_ar": "قرار رئيس مجلس الوزراء رقم 654 لسنة 2021 بإصدار اللائحة التنفيذية لقانون تنمية المشروعات",
+          "title_en": "Prime Minister's Decree 654/2021 issuing the implementing regulations of Law 152/2020",
+          "url": "https://eta.gov.eg/sites/default/files/2025-03/qarar.no_.654.for_.2021.pdf"
+        },
+        {
+          "title_ar": "المادة 15 من القانون رقم 6 لسنة 2025 بشأن إلغاء بعض مواد القانون رقم 152 لسنة 2020",
+          "title_en": "Law 6/2025 Article 15, repealing specified articles of Law 152/2020",
+          "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.6.of_.2025.pdf#page=5"
+        },
+        {
+          "title_ar": "نموذج 25 للإقرار الضريبي السنوي للمشروعات الصغيرة ومتناهية الصغر",
+          "title_en": "Form 25, annual tax return for small and micro enterprises",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D8%A5%D9%82%D8%B1%D8%A7%D8%B1%20%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B5%D8%BA%D9%8A%D8%B1%D8%A9.pdf"
+        },
+        {
+          "title_ar": "طلب الاستفادة من التجاوز عن المحاسبة الضريبية",
+          "title_en": "Application for waiver of tax assessment for prior years",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D8%B7%D9%84%D8%A8%20%D8%A7%D9%84%D8%A3%D8%B3%D8%AA%D9%81%D8%A7%D8%AF%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D9%88%D8%B2.pdf"
+        },
+        {
+          "title_ar": "طلب المحاسبة وفقًا لقانون تنمية المشروعات",
+          "title_en": "Application for tax assessment under the MSME Development Law",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D8%B7%D9%84%D8%A8%20%D8%A7%D9%84%D9%85%D8%AD%D8%A7%D8%B3%D8%A8%D8%A9%20%D9%88%D9%81%D9%82%D9%8B%D8%A7%20%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D8%A7%D8%AA.pdf"
+        },
+        {
+          "title_ar": "طلب المحاسبة وفقًا لقانون الضريبة على الدخل",
+          "title_en": "Application for assessment under Income Tax Law 91/2005",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D8%B7%D9%84%D8%A8%20%D8%A7%D9%84%D9%85%D8%AD%D8%A7%D8%B3%D8%A8%D8%A9%20%D9%88%D9%81%D9%82%D9%8B%D8%A7%20%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B6%D8%B1%D9%8A%D8%A8%D8%A9%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84.pdf"
+        },
+        {
+          "title_ar": "نموذج سداد الضريبة المستحقة على الأرباح الرأسمالية",
+          "title_en": "Capital gains tax payment form",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D9%86%D9%85%D9%88%D8%B0%D8%AC%20%D8%B3%D8%AF%D8%A7%D8%AF%20%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%A7%D8%AD%20%D8%A7%D9%84%D8%B1%D8%A3%D8%B3%D9%85%D8%A7%D9%84%D9%8A%D8%A9.pdf"
+        },
+        {
+          "title_ar": "نموذج سداد الضريبة المستحقة على توزيعات أرباح الأسهم والحصص",
+          "title_en": "Dividend tax payment form",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D9%86%D9%85%D9%88%D8%B0%D8%AC%20%D8%B3%D8%AF%D8%A7%D8%AF%20%D8%A7%D9%84%D8%B6%D8%B1%D9%8A%D8%A8%D8%A9%20%D8%B9%D9%84%D9%8A%20%D8%AA%D9%88%D8%B2%D9%8A%D8%B9%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%A7%D8%AD.pdf"
+        }
+      ],
+      "reviewed_pdf_sha256": "cc2d2ae2f0a5ec784a16f47afcf14ec269ed1d54c7140f84ff96e294102a1892",
+      "coverage_mode": "full-document"
+    },
+    {
+      "title_ar": "قرار رئيس مجلس الوزراء رقم 654 لسنة 2021 بإصدار اللائحة التنفيذية لقانون تنمية المشروعات",
+      "title_en": "Prime Minister's Decree 654/2021 issuing the implementing regulations of Law 152/2020",
+      "url": "https://eta.gov.eg/sites/default/files/2025-03/qarar.no_.654.for_.2021.pdf",
+      "file": "qarar.no_.654.for_.2021.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "id": "eta-decree-no-654-of-2021",
+      "doc_type": "decree",
+      "document_type": "decree",
+      "published_date": "2021-04-05",
+      "effective_date": "2021-04-06",
+      "expiry_date": null,
+      "title_en_is_translation": true,
+      "related_sources": [
+        {
+          "title_ar": "قانون تنمية المشروعات المتوسطة والصغيرة ومتناهية الصغر رقم 152 لسنة 2020",
+          "title_en": "Medium, Small and Micro Enterprise Development Law 152/2020",
+          "url": "https://eta.gov.eg/sites/default/files/2025-03/law.no_.152.for_.2020.pdf"
+        },
+        {
+          "title_ar": "المادة 15 من القانون رقم 6 لسنة 2025 بشأن إلغاء بعض مواد القانون رقم 152 لسنة 2020",
+          "title_en": "Law 6/2025 Article 15, repealing specified articles of Law 152/2020",
+          "url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.6.of_.2025.pdf#page=5"
+        },
+        {
+          "title_ar": "نموذج 25 للإقرار الضريبي السنوي للمشروعات الصغيرة ومتناهية الصغر",
+          "title_en": "Form 25, annual tax return for small and micro enterprises",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D8%A5%D9%82%D8%B1%D8%A7%D8%B1%20%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B5%D8%BA%D9%8A%D8%B1%D8%A9.pdf"
+        },
+        {
+          "title_ar": "طلب الاستفادة من التجاوز عن المحاسبة الضريبية",
+          "title_en": "Application for waiver of tax assessment for prior years",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D8%B7%D9%84%D8%A8%20%D8%A7%D9%84%D8%A3%D8%B3%D8%AA%D9%81%D8%A7%D8%AF%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D9%88%D8%B2.pdf"
+        },
+        {
+          "title_ar": "طلب المحاسبة وفقًا لقانون تنمية المشروعات",
+          "title_en": "Application for tax assessment under the MSME Development Law",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D8%B7%D9%84%D8%A8%20%D8%A7%D9%84%D9%85%D8%AD%D8%A7%D8%B3%D8%A8%D8%A9%20%D9%88%D9%81%D9%82%D9%8B%D8%A7%20%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D8%A7%D8%AA.pdf"
+        },
+        {
+          "title_ar": "طلب المحاسبة وفقًا لقانون الضريبة على الدخل",
+          "title_en": "Application for assessment under Income Tax Law 91/2005",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D8%B7%D9%84%D8%A8%20%D8%A7%D9%84%D9%85%D8%AD%D8%A7%D8%B3%D8%A8%D8%A9%20%D9%88%D9%81%D9%82%D9%8B%D8%A7%20%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B6%D8%B1%D9%8A%D8%A8%D8%A9%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84.pdf"
+        },
+        {
+          "title_ar": "نموذج سداد الضريبة المستحقة على الأرباح الرأسمالية",
+          "title_en": "Capital gains tax payment form",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D9%86%D9%85%D9%88%D8%B0%D8%AC%20%D8%B3%D8%AF%D8%A7%D8%AF%20%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%A7%D8%AD%20%D8%A7%D9%84%D8%B1%D8%A3%D8%B3%D9%85%D8%A7%D9%84%D9%8A%D8%A9.pdf"
+        },
+        {
+          "title_ar": "نموذج سداد الضريبة المستحقة على توزيعات أرباح الأسهم والحصص",
+          "title_en": "Dividend tax payment form",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D9%86%D9%85%D9%88%D8%B0%D8%AC%20%D8%B3%D8%AF%D8%A7%D8%AF%20%D8%A7%D9%84%D8%B6%D8%B1%D9%8A%D8%A8%D8%A9%20%D8%B9%D9%84%D9%8A%20%D8%AA%D9%88%D8%B2%D9%8A%D8%B9%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%A7%D8%AD.pdf"
+        }
+      ],
+      "reviewed_pdf_sha256": "d873205bc20228401966f10487c68b8c238508cb6e31dc41ef37df64876f653f",
+      "coverage_mode": "full-document"
+    },
+    {
+      "id": "real-estate-eta-income-hub-8faaedd97",
+      "file": "law_no.991-2005.pdf",
+      "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "قرار وزير المالية رقم 991 لسنة 2005 بإصدار اللائحة التنفيذية لقانون الضريبة على الدخل",
+      "title_en": "Minister of Finance Decree 991/2005, Executive Regulations of Income Tax Law 91/2005",
+      "title_en_is_translation": true,
+      "doc_type": "decree",
+      "document_type": "decree",
+      "expiry_date": null,
+      "published_date": "2005-12-27",
+      "effective_date": "2005-12-28",
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "c56a58adf4ddb41ca4ebbcb5db99063dd71eaee2c59ba1394d1525c6216bd2d3",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "قرار وزير المالية رقم 172 لسنة 2015 بتعديل اللائحة التنفيذية لقانون الضريبة على الدخل",
+          "title_en": "Minister of Finance Decree 172/2015 amending the Executive Regulations of Income Tax Law 91/2005",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.172-2015.pdf"
+        },
+        {
+          "title_ar": "قرار وزير المالية رقم 778 لسنة 2010 بتعديل اللائحة التنفيذية لقانون الضريبة على الدخل",
+          "title_en": "Minister of Finance Decree 778/2010 amending the Executive Regulations of Income Tax Law 91/2005",
+          "url": "https://www.eta.gov.eg/sites/default/files/2026-03/law.no_.778.of_.2010.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-7-of-2024",
+      "file": "law_no.7-2024.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+      "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": "2024-02-21",
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "2aaec2ecac90165eb13ca738422c5a18775289b7e19fd861bcb7bed1ccd67cfc",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 175 لسنة 2023 بتعديل المادة 8 من قانون الضريبة على الدخل",
+          "title_en": "Law 175/2023 amending Article 8 of Income Tax Law 91/2005: historical personal income tax brackets",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.175-2023.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-175-of-2023",
+      "file": "law_no.175-2023.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.175-2023.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 175 لسنة 2023 بتعديل المادة 8 من قانون الضريبة على الدخل",
+      "title_en": "Law 175/2023 amending Article 8 of Income Tax Law 91/2005: historical personal income tax brackets",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": "2023-10-30",
+      "effective_date": "2023-10-31",
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "3b57384d7bc5cadbc3591fc5430eb2aca9207236b1e7183b85ac372a492b6754",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-30-of-2023",
+      "file": "law_no.30-2023.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.30-2023.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 30 لسنة 2023 بتعديل قانون الضريبة على الدخل وقانون 182 لسنة 2020",
+      "title_en": "Law 30/2023 amending Income Tax Law 91/2005 and Law 182/2020: taxable income, capital gains and Treasury securities",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": "2023-06-15",
+      "effective_date": "2023-06-16",
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "12525f18abdfde56736bb115fd8cfe36185c877d0c0177f818e32ebc147945f9",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-199-of-2020",
+      "file": "law_no.199-2020.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.199-2020.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 199 لسنة 2020 بتعديل قانوني ضريبة الدمغة والضريبة على الدخل",
+      "title_en": "Law 199/2020 amending the Stamp Tax and Income Tax Laws: securities transactions and dividends",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": "2020-09-30",
+      "effective_date": "2020-10-01",
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "bbd1b07503067f3f77dfc6b3c3cae8990eb6ea1ce944b352b603fe5616e469ea",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-decree-no-172-of-2015",
+      "file": "law_no.172-2015.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.172-2015.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "قرار وزير المالية رقم 172 لسنة 2015 بتعديل اللائحة التنفيذية لقانون الضريبة على الدخل",
+      "title_en": "Minister of Finance Decree 172/2015 amending the Executive Regulations of Income Tax Law 91/2005",
+      "title_en_is_translation": true,
+      "doc_type": "decree",
+      "document_type": "decree",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "6b14fdcbbf0dae6e6c7a54aa354e5ae9cba3056f8742734289b1fe963d0bb8e9",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "قرار وزير المالية رقم 991 لسنة 2005 بإصدار اللائحة التنفيذية لقانون الضريبة على الدخل",
+          "title_en": "Minister of Finance Decree 991/2005, Executive Regulations of Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-decree-no-778-of-2010",
+      "file": "law.no_.778.of_.2010.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2026-03/law.no_.778.of_.2010.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "قرار وزير المالية رقم 778 لسنة 2010 بتعديل اللائحة التنفيذية لقانون الضريبة على الدخل",
+      "title_en": "Minister of Finance Decree 778/2010 amending the Executive Regulations of Income Tax Law 91/2005",
+      "title_en_is_translation": true,
+      "doc_type": "decree",
+      "document_type": "decree",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "fcaa0285f9f159996e7e19c71b0cfeb4674347ff1f7c96c5fdf5e8f97450f6d3",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "قرار وزير المالية رقم 991 لسنة 2005 بإصدار اللائحة التنفيذية لقانون الضريبة على الدخل",
+          "title_en": "Minister of Finance Decree 991/2005, Executive Regulations of Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-159-of-2023",
+      "file": "law_no._159_for_2023.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-12/law_no._159_for_2023.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 159 لسنة 2023 — إلغاء الإعفاءات الضريبية للجهات الحكومية في الأنشطة الاستثمارية والاقتصادية",
+      "title_en": "Law 159/2023: repeal of certain government tax exemptions for investment and economic activities",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": "2023-07-25",
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "079eefe39c9a268fc98a68a249201de400bad3b26363e0642ba9caf00cd96864",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-26-of-2020",
+      "file": "law_no.26-2020.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.26-2020.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 26 لسنة 2020 — تعديل بعض أحكام قانون الضريبة على الدخل",
+      "title_en": "Law 26/2020: amendment to the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "9a79b7e8224394c0df71271cbf51990db1919bac539e6eb57e2bc3768647fa40",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-10-of-2019",
+      "file": "law_no.10-2019.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.10-2019.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 10 لسنة 2019 — تعديل بعض أحكام قانون الضريبة على الدخل",
+      "title_en": "Law 10/2019: amendment to the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "b7c7c7178bc2f92d6117c0fde11ee5df79dc7d9e4e807b868f84864e22591704",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-158-of-2018",
+      "file": "law_no.158-2018.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.158-2018.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 158 لسنة 2018 — تعديل المادة 42 بشأن ضريبة التصرفات العقارية",
+      "title_en": "Law 158/2018: historical Article 42 amendment on real estate transfers",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": "2018-07-25",
+      "effective_date": "2018-07-26",
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "f83460f379a6114a401b40b8689a0942d6fa507646c4ec26ab8b513c7b19b8e3",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-97-of-2018",
+      "file": "law_no.97-2018.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.97-2018.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 97 لسنة 2018 — تعديل بعض أحكام قانون الضريبة على الدخل",
+      "title_en": "Law 97/2018: amendment to the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "d6df6c6c9de7fb50534be9bcabb5d9f134b65d794082303356f2fcf85c367195",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-29-of-2018",
+      "file": "law_no.29-2018.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.29-2018.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 29 لسنة 2018 — تعديل بعض أحكام قانون الضريبة على الدخل",
+      "title_en": "Law 29/2018: amendment to the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "e48df07e4cb9a7943c644ea7a05268ab37a21047d384f23f5aaa2e627b89edec",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-82-of-2017",
+      "file": "law_no.82-2017.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.82-2017.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 82 لسنة 2017 — تعديل بعض أحكام قانون الضريبة على الدخل",
+      "title_en": "Law 82/2017: amendment to the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "904ccd71195e06800b3836474e817d517d870f1336dfebdefddb0af529f983f3",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-76-of-2017",
+      "file": "law_no.76-2017.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.76-2017.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 76 لسنة 2017 — تعديل قانون الضريبة على الدخل وقانون ضريبة الدمغة",
+      "title_en": "Law 76/2017: amendment to the Income Tax and Stamp Tax Laws",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "e658a0c1670ff8584717e1590f7ffda5c262269bf4b4d794ddfcabd1f4ffb0c4",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-17-of-2015",
+      "file": "law.no_.17.of_.2015.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2026-03/law.no_.17.of_.2015.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 17 لسنة 2015 — تعديل قوانين الشركات والضريبة العامة على المبيعات والاستثمار والضريبة على الدخل",
+      "title_en": "Law 17/2015: amendment to the Companies, General Sales Tax, Investment and Income Tax Laws",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "4e7f94dbaae98bfc0e515c183e9ac68b9fffe2f2f17c4ce92573568f9e39a4c8",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-201-of-2014",
+      "file": "law_no.201-2014.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.201-2014.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 201 لسنة 2014 — تعديل بعض أحكام قانون الضريبة على الدخل",
+      "title_en": "Law 201/2014: amendment to the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "7ef9462e8ebb7003780dcd52ebf71d2b8bc32ab9aa48312e9542596eaf709ef0",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-53-of-2014",
+      "file": "law_no.53-2014.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.53-2014.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 53 لسنة 2014 — تعديل قانوني الضريبة على الدخل وضريبة الدمغة",
+      "title_en": "Law 53/2014: amendment to the Income Tax and Stamp Tax Laws",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "c1c0603752861e951e5626c30919176fbeb468e5e2be3850d0073352d8f7a8a7",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-164-of-2013",
+      "file": "law_no.164-2013.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.164-2013.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 164 لسنة 2013 — تعديل بعض أحكام قانون الضريبة على الدخل",
+      "title_en": "Law 164/2013: amendment to the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "46421197a07646d7f4488f9db4dfee00d5e43778a8f94d8de5571af7d7ab5d3d",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-11-of-2013",
+      "file": "law_no.11-2013.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.11-2013.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 11 لسنة 2013 — تعديل بعض أحكام قانون الضريبة على الدخل",
+      "title_en": "Law 11/2013: amendment to the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "d264db8a468e3c65dc5210b03209a28d96ebc22cbfea0667b4252ec244614608",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-101-of-2012",
+      "file": "law_no.101-2012.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.101-2012.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 101 لسنة 2012 — تعديل قانون الضريبة على الدخل وتقرير بعض التيسيرات الضريبية",
+      "title_en": "Law 101/2012: amendment to the Income Tax Law and tax facilitations",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "8cd78baae35c217804a5cb42a178f832c1e739737fb01028d3e6e7efd53d9d8d",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-1-of-2007",
+      "file": "law_no.1-2007.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.1-2007.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 1 لسنة 2007 — تعديل بعض أحكام قانون الضريبة على الدخل",
+      "title_en": "Law 1/2007: amendment to the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "54f0027e2404f6a0ab4e397df3bdeb8655f9d22aaf2ec3c51755362cf58978d3",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-181-of-2005",
+      "file": "law_no.181-2005.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.181-2005.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "القانون رقم 181 لسنة 2005 — تعديل المادة 50 (البند 9) من قانون الضريبة على الدخل",
+      "title_en": "Law 181/2005: amendment to Article 50(9) of the Income Tax Law",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": null,
+      "effective_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "3762158f3e5478bde57653992cf10c70c27d021435ff51294575e3668242b94b",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "real-estate-eta-income-hub-331b14c49",
+      "file": "law_no.91-2005.pdf",
+      "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+      "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+      "title_en": "Income Tax Law 91/2005",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "expiry_date": null,
+      "published_date": "2005-06-09",
+      "effective_date": "2005-06-10",
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "711e72c424e036c922d1a9eec9c03ee961cf469f6160a8c219637a93cb3b8119",
+      "related_sources": [
+        {
+          "title_ar": "قرار وزير المالية رقم 991 لسنة 2005 بإصدار اللائحة التنفيذية لقانون الضريبة على الدخل",
+          "title_en": "Minister of Finance Decree 991/2005, Executive Regulations of Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 7 لسنة 2024 بتعديل المادتين 8 و13 (البند 1) من قانون الضريبة على الدخل",
+          "title_en": "Law 7/2024 amending Income Tax Law 91/2005 Articles 8 and 13(1): personal income tax brackets and allowance",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.7-2024.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 175 لسنة 2023 بتعديل المادة 8 من قانون الضريبة على الدخل",
+          "title_en": "Law 175/2023 amending Article 8 of Income Tax Law 91/2005: historical personal income tax brackets",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.175-2023.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 30 لسنة 2023 بتعديل قانون الضريبة على الدخل وقانون 182 لسنة 2020",
+          "title_en": "Law 30/2023 amending Income Tax Law 91/2005 and Law 182/2020: taxable income, capital gains and Treasury securities",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.30-2023.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 199 لسنة 2020 بتعديل قانوني ضريبة الدمغة والضريبة على الدخل",
+          "title_en": "Law 199/2020 amending the Stamp Tax and Income Tax Laws: securities transactions and dividends",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.199-2020.pdf"
+        },
+        {
+          "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+          "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "title_ar": "استدراك الجريدة الرسمية للقوانين أرقام ١٤٩ و١٥٠ و١٥١ لسنة ٢٠٢٦",
+          "title_en": "Official Gazette correction of Laws 149, 150 and 151 of 2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf"
+        },
+        {
+          "title_ar": "طلب المحاسبة وفقًا لقانون الضريبة على الدخل",
+          "title_en": "Application for assessment under Income Tax Law 91/2005",
+          "url": "https://eta.gov.eg/sites/default/files/2022-02/%D8%B7%D9%84%D8%A8%20%D8%A7%D9%84%D9%85%D8%AD%D8%A7%D8%B3%D8%A8%D8%A9%20%D9%88%D9%81%D9%82%D9%8B%D8%A7%20%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B6%D8%B1%D9%8A%D8%A8%D8%A9%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 159 لسنة 2023 — إلغاء الإعفاءات الضريبية للجهات الحكومية في الأنشطة الاستثمارية والاقتصادية",
+          "title_en": "Law 159/2023: repeal of certain government tax exemptions for investment and economic activities",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-12/law_no._159_for_2023.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 26 لسنة 2020 — تعديل بعض أحكام قانون الضريبة على الدخل",
+          "title_en": "Law 26/2020: amendment to the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.26-2020.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 10 لسنة 2019 — تعديل بعض أحكام قانون الضريبة على الدخل",
+          "title_en": "Law 10/2019: amendment to the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.10-2019.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 158 لسنة 2018 — تعديل المادة 42 بشأن ضريبة التصرفات العقارية",
+          "title_en": "Law 158/2018: historical Article 42 amendment on real estate transfers",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.158-2018.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 97 لسنة 2018 — تعديل بعض أحكام قانون الضريبة على الدخل",
+          "title_en": "Law 97/2018: amendment to the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.97-2018.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 29 لسنة 2018 — تعديل بعض أحكام قانون الضريبة على الدخل",
+          "title_en": "Law 29/2018: amendment to the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.29-2018.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 82 لسنة 2017 — تعديل بعض أحكام قانون الضريبة على الدخل",
+          "title_en": "Law 82/2017: amendment to the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.82-2017.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 76 لسنة 2017 — تعديل قانون الضريبة على الدخل وقانون ضريبة الدمغة",
+          "title_en": "Law 76/2017: amendment to the Income Tax and Stamp Tax Laws",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.76-2017.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 17 لسنة 2015 — تعديل قوانين الشركات والضريبة العامة على المبيعات والاستثمار والضريبة على الدخل",
+          "title_en": "Law 17/2015: amendment to the Companies, General Sales Tax, Investment and Income Tax Laws",
+          "url": "https://www.eta.gov.eg/sites/default/files/2026-03/law.no_.17.of_.2015.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 201 لسنة 2014 — تعديل بعض أحكام قانون الضريبة على الدخل",
+          "title_en": "Law 201/2014: amendment to the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.201-2014.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 53 لسنة 2014 — تعديل قانوني الضريبة على الدخل وضريبة الدمغة",
+          "title_en": "Law 53/2014: amendment to the Income Tax and Stamp Tax Laws",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.53-2014.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 164 لسنة 2013 — تعديل بعض أحكام قانون الضريبة على الدخل",
+          "title_en": "Law 164/2013: amendment to the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.164-2013.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 11 لسنة 2013 — تعديل بعض أحكام قانون الضريبة على الدخل",
+          "title_en": "Law 11/2013: amendment to the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.11-2013.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 101 لسنة 2012 — تعديل قانون الضريبة على الدخل وتقرير بعض التيسيرات الضريبية",
+          "title_en": "Law 101/2012: amendment to the Income Tax Law and tax facilitations",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.101-2012.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 1 لسنة 2007 — تعديل بعض أحكام قانون الضريبة على الدخل",
+          "title_en": "Law 1/2007: amendment to the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.1-2007.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 181 لسنة 2005 — تعديل المادة 50 (البند 9) من قانون الضريبة على الدخل",
+          "title_en": "Law 181/2005: amendment to Article 50(9) of the Income Tax Law",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.181-2005.pdf"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-111-of-1980",
+      "file": "law.no_.111.of_.1981.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2026-05/law.no_.111.of_.1981.pdf",
+      "catalog_url": "https://www.eta.gov.eg/ar/content/qwanyn-w-lwayh-akhry-dhat-slt",
+      "title_ar": "قانون ضريبة الدمغة رقم 111 لسنة 1980",
+      "title_en": "Stamp Tax Law 111/1980",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "published_date": "1980-05-31",
+      "effective_date": "1980-06-01",
+      "expiry_date": null,
+      "related_sources": [
+        {
+          "title_ar": "المادة 83 مكررًا: ضريبة الدمغة على عمليات بيع الأوراق المالية المقيدة — تعديل القانون 153 لسنة 2026",
+          "title_en": "Article 83 bis: stamp tax on listed securities sales — Law 153/2026 amendment",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.153.of_.2026.pdf",
+          "id": "eta-law-no-153-of-2026"
+        },
+        {
+          "title_ar": "القانون رقم 199 لسنة 2020 بتعديل قانوني ضريبة الدمغة والضريبة على الدخل",
+          "title_en": "Law 199/2020 amending the Stamp Tax and Income Tax Laws: securities transactions and dividends",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.199-2020.pdf",
+          "id": "eta-law-no-199-of-2020"
+        },
+        {
+          "title_ar": "المادة الخامسة من القانون 3 لسنة 2022 — الخدمات الإعلانية وإلغاء المادتين 60 و64",
+          "title_en": "Law 3/2022 Article Five — advertising services and repeal of Articles 60 and 64",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.3-2022.pdf#page=11",
+          "id": "eta-law-no-3-of-2022"
+        }
+      ],
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "3e31e0c49e511f697756af6b5e976be154197fef7451795b203f16fbdb25637b"
+    },
+    {
+      "id": "eta-law-no-147-of-1984",
+      "file": "law.no_.147.of_.1984.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2026-05/law.no_.147.of_.1984.pdf",
+      "catalog_url": "https://www.eta.gov.eg/ar/content/qwanyn-w-lwayh-akhry-dhat-slt",
+      "title_ar": "قانون فرض رسم تنمية الموارد المالية للدولة رقم 147 لسنة 1984",
+      "title_en": "State Financial Resources Development Levy Law 147/1984",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "published_date": "1984-10-04",
+      "effective_date": "1984-10-05",
+      "expiry_date": null,
+      "related_sources": [
+        {
+          "title_ar": "المادة الأولى، البندان 5 و19: رسم مغادرة البلاد ورسم إنتاج الأسمنت — تعديل القانون 148 لسنة 2026",
+          "title_en": "Article 1 items 5 and 19: departure levy and cement production levy — Law 148/2026 amendment",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.148.of_.2026.pdf"
+        }
+      ],
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "ef2bb309bda9673a7a1fbef16c06df94f3db291432a9e0a698e65e86c4b0a0ce"
+    },
+    {
+      "id": "eta-law-no-177-of-2023",
+      "file": "vat-law_no.177-2023.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.177-2023.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "title_ar": "القانون رقم 177 لسنة 2023 — تعديل ضريبة الجدول على التبغ والسجائر والسائل الإلكتروني",
+      "title_en": "Law 177/2023: amending schedule tax on tobacco, cigarettes and e-liquids",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "published_date": "2023-11-04",
+      "effective_date": "2023-11-05",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "044568b20b041980b87f256b407cfbef9f3e5f97f285b854775f42e250430b8a",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+          "title_en": "VAT Law 67 of 2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+          "id": "eta-law-no-67-of-2016"
+        },
+        {
+          "title_ar": "قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+          "title_en": "Decree 66 of 2017, VAT implementing regulations",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.66-2017.pdf",
+          "id": "eta-decree-no-66-of-2017"
+        },
+        {
+          "title_ar": "قانون ١٥٧ لسنة ٢٠٢٥ بتعديل قانون الضريبة على القيمة المضافة",
+          "title_en": "VAT Amendment Law 157 of 2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-07/vat-law_no.157.of_.2025.pdf",
+          "id": "eta-law-no-157-of-2025"
+        }
+      ]
+    },
+    {
+      "id": "eta-decree-no-24-of-2023",
+      "file": "vat-law_no.24-2023.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.24-2023.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "title_ar": "قرار وزير المالية رقم 24 لسنة 2023 — تعديل اللائحة التنفيذية بشأن السلع والخدمات المستوردة وتسجيل الموردين المبسط",
+      "title_en": "Minister of Finance Decree 24/2023: amending the VAT regulations, including imported goods and services and simplified supplier registration",
+      "title_en_is_translation": true,
+      "doc_type": "decree",
+      "document_type": "decree",
+      "published_date": "2023-01-11",
+      "effective_date": "2023-01-12",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "d983870e6564f8ec0779bc2bef70a0d913323f2bc6b385674fe10ea7557d6438",
+      "related_sources": [
+        {
+          "title_ar": "قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+          "title_en": "Decree 66 of 2017, VAT implementing regulations",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.66-2017.pdf",
+          "id": "eta-decree-no-66-of-2017"
+        },
+        {
+          "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+          "title_en": "VAT Law 67 of 2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+          "id": "eta-law-no-67-of-2016"
+        },
+        {
+          "title_ar": "قرار ٤١٧ لسنة ٢٠٢٥ بتعديل اللائحة التنفيذية للقيمة المضافة",
+          "title_en": "Decree 417 of 2025 amending the VAT implementing regulations",
+          "url": "https://eta.gov.eg/sites/default/files/2025-12/mof.decision.no_.417.of_.2025.pdf",
+          "id": "eta-decree-no-417-of-2025"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-3-of-2022",
+      "file": "vat-law_no.3-2022.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.3-2022.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "title_ar": "القانون رقم 3 لسنة 2022 — تعديل قانوني القيمة المضافة والدمغة: الخدمات الإعلانية وتسجيل الموردين المبسط",
+      "title_en": "Law 3/2022: amending the VAT and Stamp Tax Laws: advertising services and simplified supplier registration",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "published_date": "2022-01-26",
+      "effective_date": "2022-01-27",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "4e433beb266c4db2b21936825cb6bbbfce1152cdb76f6c0c07b0ee5a39f4411a",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+          "title_en": "VAT Law 67 of 2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+          "id": "eta-law-no-67-of-2016"
+        },
+        {
+          "title_ar": "قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+          "title_en": "Decree 66 of 2017, VAT implementing regulations",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.66-2017.pdf",
+          "id": "eta-decree-no-66-of-2017"
+        },
+        {
+          "title_ar": "قانون ضريبة الدمغة 111 لسنة 1980 — إلغاء المادتين 60 و64",
+          "title_en": "Stamp Tax Law 111/1980 — repeal of Articles 60 and 64",
+          "url": "https://www.eta.gov.eg/sites/default/files/2026-05/law.no_.111.of_.1981.pdf",
+          "id": "eta-law-no-111-of-1980"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-13-of-2020",
+      "file": "vat-law_no.13-2020.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.13-2020.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "title_ar": "القانون رقم 13 لسنة 2020 — تعديل ضريبة الجدول على التبغ وإضافة التبغ المسخن والسائل الإلكتروني",
+      "title_en": "Law 13/2020: historical schedule amendment covering tobacco, heated tobacco and e-liquids",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "published_date": "2020-02-24",
+      "effective_date": "2020-02-25",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "5932d7c55bffc914cbd1a8c575d2dc9e89881a39864c4e26471c6badf840afa5",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+          "title_en": "VAT Law 67 of 2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+          "id": "eta-law-no-67-of-2016"
+        },
+        {
+          "title_ar": "قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+          "title_en": "Decree 66 of 2017, VAT implementing regulations",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.66-2017.pdf",
+          "id": "eta-decree-no-66-of-2017"
+        },
+        {
+          "title_ar": "قانون ١٥٧ لسنة ٢٠٢٥ بتعديل قانون الضريبة على القيمة المضافة",
+          "title_en": "VAT Amendment Law 157 of 2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-07/vat-law_no.157.of_.2025.pdf",
+          "id": "eta-law-no-157-of-2025"
+        }
+      ]
+    },
+    {
+      "id": "eta-decree-no-329-of-2017",
+      "file": "vat-law_no.329-2017.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.329-2017.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "title_ar": "قرار وزير المالية رقم 329 لسنة 2017 — تعديل الفقرتين الثانية والأخيرة من المادة 16 من اللائحة التنفيذية بشأن الإقرارات",
+      "title_en": "Minister of Finance Decree 329/2017: historical amendment to VAT regulations Article 16 on returns",
+      "title_en_is_translation": true,
+      "doc_type": "decree",
+      "document_type": "decree",
+      "published_date": "2017-11-12",
+      "effective_date": "2017-11-13",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "aba6edf7f6e6259d6ffaa9f981b6c8036951579dde3ef6cf3e2a9cb949100f46",
+      "related_sources": [
+        {
+          "title_ar": "قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+          "title_en": "Decree 66 of 2017, VAT implementing regulations",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.66-2017.pdf",
+          "id": "eta-decree-no-66-of-2017"
+        },
+        {
+          "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+          "title_en": "VAT Law 67 of 2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+          "id": "eta-law-no-67-of-2016"
+        },
+        {
+          "title_ar": "قانون الإجراءات الضريبية الموحد رقم ٢٠٦ لسنة ٢٠٢٠",
+          "title_en": "Unified Tax Procedures Law 206 of 2020",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/law_no.206-2020.pdf",
+          "id": "eta-law-no-206-of-2020"
+        }
+      ]
+    },
+    {
+      "id": "eta-law-no-208-of-2017",
+      "file": "vat-law_no.208-2017.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.208-2017.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft",
+      "title_ar": "القانون رقم 208 لسنة 2017 — تعديل ضريبة الجدول على التبغ والسجائر والمعسل",
+      "title_en": "Law 208/2017: historical schedule amendment covering tobacco, cigarettes and molasses tobacco",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "published_date": "2017-11-23",
+      "effective_date": "2017-11-24",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "c9dccff3a76d3279ad5a83e08e512f8af23ea55ab2527f99ceb634d080d1934a",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦",
+          "title_en": "VAT Law 67 of 2016",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+          "id": "eta-law-no-67-of-2016"
+        },
+        {
+          "title_ar": "قرار ٦٦ لسنة ٢٠١٧ بإصدار اللائحة التنفيذية لقانون القيمة المضافة",
+          "title_en": "Decree 66 of 2017, VAT implementing regulations",
+          "url": "https://eta.gov.eg/sites/default/files/2024-03/vat-law_no.66-2017.pdf",
+          "id": "eta-decree-no-66-of-2017"
+        },
+        {
+          "title_ar": "قانون ١٥٧ لسنة ٢٠٢٥ بتعديل قانون الضريبة على القيمة المضافة",
+          "title_en": "VAT Amendment Law 157 of 2025",
+          "url": "https://eta.gov.eg/sites/default/files/2025-07/vat-law_no.157.of_.2025.pdf",
+          "id": "eta-law-no-157-of-2025"
+        }
+      ]
     }
   ],
   "discovered_at": "2026-12-13T15:19:37+00:00",
