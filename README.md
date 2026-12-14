@@ -1,47 +1,50 @@
-# يوسر · Yousr — الضرائب أصبحت أسهل · Taxes have become easier
+# يُسْر · Yousr — الضرائب أصبحت أسهل · Taxes have become easier
 
-> **Yousr (يوسر)** is the product name of the TAX-02 Smart Tax Facilitation Assistant (repository, package and module names are unchanged).
+> **Yousr (يُسْر)** is the product name of the TAX-02 Smart Tax Facilitation Assistant (repository, package and module names are unchanged).
+
+> اسم «يُسْر» يعكس بشكل مباشر توجه وزارة المالية نحو التيسيرات الضريبية وتسهيل التعامل مع الممولين.
 
 > **ITIDA Impact Hackathon 2026 — Track `TAX-02`** · AI for Public Finance
 > **Yousr** is a bilingual (Arabic / English) grounded AI assistant that helps **taxpayers and investors** benefit from Egyptian **tax facilitation packages**, and gives **ETA Investor Services staff** a research copilot.
 
 **English** · [العربية](#العربية)
 
-## One Assistant tab (v1.3): every message goes RAG → Groq LLM, and answers name the model
+## Public assistant and staff workspace
 
-The separate "Chat with AI" tab was merged into **المساعد / Assistant**. Every typed or spoken message is PII-masked,
-retrieved over the whole corpus (BM25 + dense), and the Groq LLM writes the reply from the numbered passages with `[n]`
-citations, using the session history for follow-ups. Each response carries `model`, `llm_provider`, `answered_by`
-(e.g. `openai/gpt-oss-120b via Groq`) and `llm_fallback_reason`; the UI shows "✨ Answered by … via Groq" under the answer,
-or "⚠ Fallback: template answer from the sources" when the LLM failed. Greetings / small talk ("hi", "مرحبا", "ازيك") get a
-short LLM reply instead of the old "I did not receive a clear question" message; only a message made of nothing but personal
-identifiers still gets the privacy reminder. When the main model is rate-limited (HTTP 429) the request is retried once and
-then answered by `GROQ_FALLBACK_MODEL` (default `openai/gpt-oss-20b`); the answer names the model that actually wrote it.
-`POST /api/ai-chat` is kept as a deprecated alias of `/api/chat` (counted as the `ai_chat` channel).
+The homepage opens into the Arabic-first assistant with an English switch, suggested questions, and voice and attachment options. Common Arabic and English greetings get short replies in chat and calls. Tax answers surface eligibility, next steps, deadlines, and source links when available. For tax questions beyond the available sources or when someone asks for a specialist, the assistant offers the Egyptian Tax Authority's published contact channels.
 
-## Real-time voice calls (📞 Start voice call)
+Use **Staff sign-in** at `/staff`. Data Editors open the Source Library at `/data-editor`, Customer Support Agents open their inbox at `/support`, and Super Admins open the dashboard at `/superadmin`. Data Editors receive aggregate knowledge-gap reports and can review and publish draft sources. Support agents claim unassigned tickets, add internal notes, and resolve their cases. Super Admins assign and reopen tickets, monitor the queue, and manage staff accounts.
 
-1. Open the app on `http://localhost:8000` (or https; browsers only allow the microphone on secure origins), choose
-   **Customer**, stay on **المساعد / Assistant** and click **📞 Start voice call / بدء مكالمة صوتية**; allow the microphone.
+### Customer Support pilot
+
+- On localhost with both bootstrap tokens unset, select **Customer Support Agent** and continue with an empty token to try the local demo. Ask to speak to a person from chat or a call, then check the ticket from the link in the assistant's reply.
+- For shared use, configure `ADMIN_TOKEN` and `SUPERADMIN_TOKEN` and serve the app over HTTPS. Sign in as Super Admin and open **Escalations → Manage staff accounts** to create named accounts. The app stores a hash of each generated token and shows the token once. Disabling an agent returns their active cases to the queue.
+- The inbox accepts new requests when an active support account exists or during the localhost demo. Name the receiving team and agree how often it reviews the inbox. Set `SUPPORT_APPROVED_FOLLOWUP=1` after the team has an approved way to contact taxpayers outside the app. This enables the **Waiting for taxpayer** status. The assistant provides official contact options when no support account is active.
+- The taxpayer's private receipt link exposes the status of one ticket. Case details, notes, and downloads require staff authorization. Historic cases with a free-text owner stay under Super Admin review until reassigned.
+
+The chat API still returns its retrieval and provider metadata. `POST /api/ai-chat` is a compatibility alias of `/api/chat`.
+
+## Live calls with Yousr
+
+1. Open `http://localhost:8000` or the HTTPS preview. Select the **Call / مكالمة** control in the header and grant microphone access.
 2. Speak. Voice-activity detection ends your turn after ~1 s of silence (or tick **Push-to-talk** and hold the button).
-   Pick the speech language in the call bar (interface language by default, or Auto-detect / العربية / English).
-3. The answer is streamed into the chat (with citations and the model name) and spoken back sentence by sentence; when it
-   finishes speaking the assistant listens again. Click **End call / إنهاء المكالمة** to hang up.
+   Speech language defaults to Auto-detect. Choose العربية or English in call settings to keep the call in one language.
+3. The written answer appears as Yousr speaks. Use **Mute** or **Stop speaking** to take control. **Interrupt by speaking** is available in call settings.
+4. Select **End call / إنهاء المكالمة** to stop the microphone. The chat shows a recap with next steps, sources, and open questions when available.
 
 Pipeline: browser `getUserMedia` + `MediaRecorder` (250 ms chunks streamed over the WebSocket `/api/voice/ws` while you
-speak) → **Groq Whisper** (`whisper-large-v3-turbo`, `ASR_GROQ_MODEL`) → PII masking → RAG → **Groq LLM, streamed tokens**
-→ sentences are synthesised as soon as they are complete → WAV chunks played in order in the browser. TTS engines
+speak) → **Groq Whisper** (`whisper-large-v3-turbo`, `ASR_GROQ_MODEL`) → PII masking → the same reviewed-answer policy as chat
+→ sentence TTS from the completed answer → WAV chunks played in order in the browser. TTS engines
 (`TTS_PROVIDER=auto`): Groq Orpheus (`canopylabs/orpheus-v1-english` voice `troy`, `canopylabs/orpheus-arabic-saudi` voice
 `fahad`; the Groq org admin must accept the model terms once in the Groq console, otherwise Groq returns
 `model_terms_required`) → local `espeak-ng` if installed → the browser's `speechSynthesis` (ar-EG / en-US voice). The call is
-half-duplex (the mic is not recorded while the answer plays, to avoid echo). Audio is never stored. Measured on the dev box
-against Groq: ~0.8–2.1 s from the end of speech to the first audio (Whisper ~0.2–0.6 s, first LLM token ~0.6–1.8 s).
+turn-based. When enabled, interruption monitors microphone levels during playback and starts a new recording after stopping the reply. Audio is never stored.
 
 | WebSocket message | Direction | Meaning |
 |---|---|---|
 | `{"type":"start","lang","mode","session_id","mime"}` + binary chunks + `{"type":"end"}` | client → server | one spoken turn (`{"type":"text","text"}` sends a typed turn through the same voice pipeline) |
 | `transcribing`, `transcript` | server → client | Whisper result (PII-masked, language, model) |
-| `delta` | server → client | streamed LLM tokens |
+| `delta` | server → client | completed response text after the answer policy has run |
 | `audio` (`seq`, `text`, base64 WAV, `engine`, `model`) / `speak` (browser TTS fallback) | server → client | spoken sentences, in order |
 | `answer` | server → client | the full `/api/chat`-shaped response (citations, `answered_by`) |
 | `turn_end` (`timings`: `asr_ms`, `first_token_ms`, `first_audio_ms`, `total_ms`), `no_speech`, `error` | server → client | end of turn |
@@ -52,9 +55,9 @@ against Groq: ~0.8–2.1 s from the end of speech to the first audio (Whisper ~0
 
 | Feature | What it does | Where |
 |---|---|---|
-| Role selection on open | Bilingual screen: **Customer** (default), **Admin**, **Super Admin**; remembered in `localStorage`, "Switch role" in the top bar. Admin / super-admin routes are enforced server-side with `ADMIN_TOKEN` / `SUPERADMIN_TOKEN` (`X-Role-Token` header); **dev mode** (both unset) opens them and shows a banner | `app/auth.py`, `static/` |
-| Groq LLM answers | With `LLM_PROVIDER=groq` + `GROQ_API_KEY`, the LLM (`openai/gpt-oss-120b` by default) writes the customer answer from the retrieved passages, citing `[n]`, in the user's language; expiry warnings, disclaimer, follow-ups and escalation are kept; any failure falls back to the deterministic answer | `app/llm_adapter.py`, `app/rag.py` |
-| Chat with AI | Multi-turn conversation: the LLM sees the history and fresh retrieval results every turn, and says when the corpus does not cover something (merged into the Assistant tab in v1.3; `/api/ai-chat` is now an alias of `/api/chat`) | `app/main.py`, `static/app.js` |
+| Staff sign-in | The public assistant opens directly. Staff select Data Editor, Customer Support Agent, or Super Admin at `/staff`. The server checks the role token. | `app/auth.py`, `static/` |
+| Tax answers | The assistant matches supported questions to fixed bilingual guidance checked against official provisions. Requests outside that coverage prompt clarification or a referral. `/api/ai-chat` uses the same policy. | `app/tax_answers.py`, `app/rag.py` |
+| Source editing | The optional configured LLM suggests metadata for draft sources. The suggestion workflow checks the document excerpts before presenting a suggestion. | `app/llm_adapter.py`, `app/source_metadata.py` |
 | Admin ingestion | Upload PDF / scanned PDF / images / .txt / .docx, or add a link (SSRF-safe fetch); text layer → OCR fallback → passages → embedded into `data/tax02.db`; sources list with delete and ingestion status | `app/ingest.py`, `/api/admin/*` |
 | Super-admin dashboard | Day / week / month / year: questions, top topics & questions, escalation rate, language split, Q&A vs AI chat, navigation trends (`POST /api/track`), inline-SVG charts | `app/analytics.py`, `/api/stats` |
 
@@ -88,11 +91,11 @@ Details: [`docs/ROLES_AND_LLM.md`](docs/ROLES_AND_LLM.md).
 | Internal tool for ETA Investor Services staff | **Internal mode**: decree summary, eligibility bullets, suggested script + copy button (`rag.py`) |
 | Understands Egyptian colloquial Arabic & English, replies in simple MSA / English | Colloquial + verb-form normalization, AR/EN stemming (`rag.py`), `lang=auto` detection |
 | Text, voice, and document (text/scan/PDF) input | Text; **mic button** records audio → server **Whisper** (`POST /api/asr`, Web Speech fallback) + audio-file upload; `POST /api/chat/upload` (.txt, PDF, **scanned PDF / images via OCR ara+eng**) |
-| Answers only from sources, cites reference + effective date | Strict grounding: answer built only from matched entries; `citations[]` with reference, URL, effective/expiry dates |
+| Answers only from sources, cites reference + effective date | Fixed guidance checked against an official provision, with the provision link and effective date in `citations[]` |
 | Warn on expired deadlines | `is_expired` + bilingual `expiry_warning`, banner in UI, deadlines widget (`/api/deadlines`) |
 | Advisory only, not a ruling | `disclaimer` (AR+EN) in **every** response + UI footer |
 | Apologise on uncovered questions, ask for clarification | Out-of-scope reply + `clarifying_question` |
-| Hand over to a human with a conversation summary | `escalate=true`, persisted **EscalationTicket**, copy/download summary, CRM handoff stub (`crm_handoff_stub.py`) |
+| Hand over to a human with a conversation summary | Ticket saved in the Customer Support inbox, taxpayer status receipt, and staff-only summary download |
 | 3 contextual follow-up questions | `follow_ups[3]` in every response, clickable chips |
 | Update knowledge without rebuilding | `POST /api/knowledge` + Admin Console hot-add form |
 | Dashboard of most frequent questions | `GET /api/analytics` + Admin Console dashboard |
@@ -105,12 +108,11 @@ flowchart LR
   U[Taxpayer / Investor / ETA staff] -->|text · voice · .txt/.pdf| UI[Web UI RTL/LTR + embed.js]
   UI --> API[FastAPI app/main.py]
   API --> PII[PII Guard privacy.py]
-  PII --> RAG[Hybrid retrieval rag.py<br/>dense embeddings + BM25 + phrase bonus]
-  RAG --> KB[(SQLite store.py<br/>packages · citations · chunks)]
-  RAG --> LLM[LLM adapter stub<br/>optional, offline by default]
-  RAG --> ANS[Grounded answer + citations + expiry check + disclaimer + 3 follow-ups]
-  RAG -->|no confident match| ESC[Apology + clarification + EscalationTicket]
-  ESC --> CRM[CRM handoff stub]
+  PII --> POLICY[Reviewed guidance tax_answers.py]
+  POLICY --> ANS[Cited guidance, clarification, or referral]
+  POLICY -->|explicit support request| SUPPORT[Customer Support inbox]
+  API --> SEARCH[Hybrid source search]
+  SEARCH --> KB[(SQLite store.py<br/>packages · chunks)]
   API --> DB[(chat_sessions · chat_turns zero-PII · analytics events)]
   ADMIN[Admin Console] -->|POST /api/knowledge| KB
   ADMIN -->|GET /api/analytics| DB
@@ -131,7 +133,7 @@ Python 3.10+ · FastAPI · Pydantic · SQLite · NumPy · `pypdf` · Tesseract O
 | Speech | **Server Whisper** (faster-whisper `tiny` by default, or Whisper API) + Web Speech fallback | Larger sovereign Whisper models, telephony/IVR |
 | Documents | .txt, text-layer PDF, **scanned PDF + image OCR** (ara+eng) | Table extraction, handwriting |
 | Knowledge | 16 **official ETA PDFs** + starter sample entries + admin hot-add | Legal-team workflow: versioning, approval, verified effective dates, gazette feed |
-| Handoff | Ticket + copy/download + CRM stub | Real CRM / call-centre integration, SLA, agent console |
+| Handoff | Agent inbox, ticket ownership and history, and taxpayer status receipt | Real CRM / call-centre integration and approved response targets |
 | Auth | None (demo) | SSO, RBAC for admin & staff mode, audit log |
 | Ops | Docker compose | Kubernetes, monitoring, rate limiting, WAF |
 
@@ -163,7 +165,7 @@ pip install -r requirements-dev.txt && python -m playwright install chromium
 | `OCR_LANG` | `ara+eng` | Tesseract languages |
 | `TAX_AI_LOAD_OFFICIAL` | `1` | index `data/official_corpus.json` at start-up |
 | `LLM_PROVIDER` | `auto` | `groq` · `openai` · `none` · `auto` (groq if `GROQ_API_KEY`, else openai if `OPENAI_API_KEY`, else deterministic) |
-| `GROQ_API_KEY` (+ `GROQ_MODEL`, `GROQ_BASE_URL`, `GROQ_REASONING_EFFORT`) | (unset) / `openai/gpt-oss-120b` / `https://api.groq.com/openai/v1` / `low` | Groq LLM for grounded answers and Chat with AI (never used for embeddings) |
+| `GROQ_API_KEY` (+ `GROQ_MODEL`, `GROQ_BASE_URL`, `GROQ_REASONING_EFFORT`) | (unset) / `openai/gpt-oss-120b` / `https://api.groq.com/openai/v1` / `low` | Groq for optional source metadata suggestions and compatible voice services |
 | `ADMIN_TOKEN` / `SUPERADMIN_TOKEN` | (unset = dev mode) | tokens for the Admin and Super Admin roles (`X-Role-Token` header); when both are unset every role is open and the UI shows a dev-mode banner |
 | `OPENAI_API_KEY` (+ `OPENAI_BASE_URL`, `OPENAI_MODEL`) | (unset) | optional OpenAI-compatible LLM / embeddings / Whisper API |
 | `TAX_AI_DB` | `data/tax02.db` | SQLite path |
@@ -195,7 +197,7 @@ Dockerfile · docker-compose.yml · requirements.txt · LICENSE (MIT)
 | `POST /api/chat/upload` | multipart: `file` (.txt, .pdf, scanned .pdf, .png/.jpg/.jpeg/.webp/.tiff), `question`, `mode`, `lang`, `session_id` → `attachment.extraction` = plain-text / text-layer / ocr |
 | `POST /api/asr` | multipart `file` (.webm/.wav/.mp3/.m4a/.ogg), `lang` → `{text (PII-masked), provider, model, duration}`; 503 + setup hint if no ASR backend |
 | `POST /api/ai-chat` | Deprecated alias of `/api/chat` (same pipeline; `channel: "ai_chat"`) |
-| `WS /api/voice/ws` | Real-time voice call: streamed mic audio → Groq Whisper → RAG + streamed LLM → sentence TTS (see "Real-time voice calls") |
+| `WS /api/voice/ws` | Streamed mic audio → Groq Whisper → shared chat answer policy → sentence TTS |
 | `POST /api/tts` | `{text, lang}` → WAV (Groq Orpheus / espeak-ng); 503 + browser fallback hint |
 | `GET /api/roles` · `GET /api/auth/check?role=` | Role / dev-mode status · validate an `X-Role-Token` |
 | `POST /api/admin/upload` · `POST /api/admin/url` · `GET /api/admin/sources` · `DELETE /api/admin/sources/{id}` | **Admin**: ingest a file / link into the vector index, list sources with status, delete |
@@ -204,7 +206,9 @@ Dockerfile · docker-compose.yml · requirements.txt · LICENSE (MIT)
 | `GET /api/knowledge` · `POST /api/knowledge` · `DELETE /api/knowledge/{id}` | **Admin**: list / hot-add / remove (custom entries only) |
 | `GET /api/deadlines` | Active / expiring / expired facilitations |
 | `GET /api/analytics` | **Admin**: totals, top topics & questions, AR/EN & mode split, escalation rate, expired-deadline hits |
-| `GET /api/escalations` · `GET /api/escalations/{id}` · `/download` · `POST /{id}/handoff` | Tickets, text download, CRM stub |
+| `GET /api/escalations` · `GET/PATCH /api/escalations/{id}/workspace` · `GET /api/escalations/{id}/download` | Staff inbox, ticket workflow, and authorized summary download |
+| `GET /api/escalations/{id}/receipt` | Taxpayer status using the private `X-Ticket-Receipt` value |
+| `GET/POST /api/support/accounts` · `POST /api/support/accounts/{id}/disable` | Super Admin staff provisioning and revocation |
 Interactive docs: `/docs`.
 
 ### 10. Privacy & safety
@@ -219,7 +223,7 @@ Interactive docs: `/docs`.
 4. **1:30 — Expired deadline (30 s).** Click the preset *"Is the early settlement window still open?"* → orange **expired-deadline banner**; show the right-hand deadlines widget (expired vs active).
 5. **2:00 — Privacy (25 s).** Type "my ID is 29001011234567, how do I amend my return?" → red **PII banner**, answer still works; explain nothing is stored.
 6. **2:25 — Staff Copilot (35 s).** Toggle **ETA Staff Copilot**, ask about the simplified regime → structured decree summary, eligibility bullets, **suggested script → Copy**.
-7. **3:00 — Escalation (30 s).** Ask "How do I renew my passport?" → apology + clarifying question + **escalation card**; open **Escalation Tickets** tab, **Download**, click **CRM handoff**.
+7. **3:00 — Escalation (30 s).** Ask “I want to talk to a human agent”. Open the ticket receipt. Sign in as Customer Support, find the case under **Unassigned**, and claim it.
 8. **3:30 — Admin (30 s).** Admin Console: **add a new decree live**, ask about it immediately in chat; show the **analytics dashboard**.
 9. **4:00 — Close.** Roadmap: pgvector + sovereign LLM + Whisper + CRM; embeddable via `embed.js`.
 
@@ -247,10 +251,10 @@ Interactive docs: `/docs`.
 | أداة داخلية لموظفي خدمات المستثمرين | الوضع **الداخلي**: ملخص القرار، بنود الأهلية، نص مقترح مع زر نسخ |
 | فهم العامية المصرية والإنجليزية والرد بفصحى مبسطة | توحيد/تجذيع عربي وإنجليزي وقاموس عامية في `rag.py` |
 | نص وصوت ومستندات | الكتابة، تسجيل صوتي يُحوَّل إلى نص عبر **Whisper على الخادم** (مع بديل Web Speech) ورفع ملف صوتي، ورفع `.txt/.pdf` و**ملفات PDF الممسوحة والصور مع OCR عربي/إنجليزي** |
-| الالتزام بالمصادر وذكر المرجع وتاريخ السريان | إجابة مبنية فقط على الإدخالات المطابقة + `citations` |
+| الالتزام بالمصادر وذكر المرجع وتاريخ السريان | إجابات مراجعة مقابل نصوص رسمية محددة، مع رابط النص وتاريخ السريان في `citations` |
 | تنبيه انتهاء المهلة | `is_expired` وتنبيه ثنائي اللغة + لوحة المواعيد |
 | إجابة استرشادية فقط | إخلاء مسؤولية عربي/إنجليزي في كل رد |
-| الاعتذار وطلب التوضيح ثم التحويل لموظف مع ملخص | `escalate` + تذكرة محفوظة + نسخ/تنزيل + محاكاة CRM |
+| التحويل لموظف مع ملخص | تذكرة محفوظة في صندوق دعم الممولين، ورابط لمتابعة حالتها، وملخص متاح للموظف المخوّل |
 | ٣ أسئلة متابعة سياقية | `follow_ups` أزرار قابلة للنقر |
 | تحديث المعرفة دون إعادة بناء | `POST /api/knowledge` ونموذج الإضافة في لوحة الإدارة |
 | لوحة بأكثر الأسئلة تكرارًا | `GET /api/analytics` ولوحة التحليلات |
@@ -271,13 +275,13 @@ docker compose up --build          # أو التشغيل بأمر واحد عب�
 ```
 لا حاجة لأي مفتاح API للتشغيل الأساسي. لتفعيل النموذج اللغوي Groq انسخ `.env.example` إلى `.env` واضبط `GROQ_API_KEY` و`LLM_PROVIDER=groq`.
 
-**الأدوار:** عند فتح التطبيق تظهر شاشة لاختيار الدور: **عميل** (افتراضي: الأسئلة والمحادثة مع الذكاء الاصطناعي)، **مسؤول** (رفع الملفات وإضافة الروابط إلى قاعدة المعرفة مع OCR والفهرسة المتجهية)، **مسؤول أعلى** (لوحة إحصاءات يومية/أسبوعية/شهرية/سنوية). تُفرض الصلاحيات على الخادم عبر `ADMIN_TOKEN` و`SUPERADMIN_TOKEN`؛ وإذا لم يُضبطا يعمل التطبيق في **وضع التطوير** مع شريط تنبيه واضح. التفاصيل في `docs/ROLES_AND_LLM.md`.
+**الأدوار** يفتح التطبيق على المساعد مباشرة. من «دخول الموظفين» يمكن اختيار «محرّر البيانات» أو «مسؤول أعلى» لمراجعة المسودات ونشرها ومتابعة التذاكر والتحليلات. تُفرض صلاحيات الموظفين على الخادم عبر `ADMIN_TOKEN` و`SUPERADMIN_TOKEN`.
 
 ### ٥. خارطة الطريق: النسخة التجريبية مقابل الكاملة
 نقل الاسترجاع الهجين إلى pgvector · نموذج لغوي سيادي · نماذج Whisper أكبر · إدخال دليل الدعم الفني للمرحلة الثانية · التحقق من تواريخ السريان من الجريدة الرسمية · سير عمل قانوني لاعتماد الإدخالات · ربط حقيقي بنظام CRM ومركز الاتصال · صلاحيات وتدقيق · نشر على Kubernetes.
 
 ### ٦. 🎬 سيناريو العرض أمام لجنة التحكيم (٤ دقائق)
-١) تقديم المشكلة (٢٠ث) ← ٢) سؤال بالعامية: «عايز اسجل مشروعي الصغير ازاي في النظام المبسط» مع المرجع وتاريخ السريان وأزرار المتابعة ← ٣) التبديل للإنجليزية واستخدام الميكروفون ← ٤) سؤال عن التسوية المبكرة لإظهار **تنبيه انتهاء المهلة** ← ٥) إدخال رقم قومي لإظهار **تنبيه الخصوصية** ← ٦) وضع **مساعد الموظفين**: ملخص القرار ونص مقترح مع زر النسخ ← ٧) سؤال خارج النطاق لإظهار **الاعتذار والتحويل لموظف** وتنزيل الملخص وCRM ← ٨) **لوحة الإدارة**: إضافة قرار جديد فورًا والسؤال عنه + لوحة التحليلات ← ٩) خارطة الطريق.
+١) تقديم المشكلة (٢٠ث) ← ٢) سؤال بالعامية: «عايز اسجل مشروعي الصغير ازاي في النظام المبسط» مع المرجع وتاريخ السريان وأزرار المتابعة ← ٣) التبديل للإنجليزية واستخدام الميكروفون ← ٤) سؤال عن التسوية المبكرة لإظهار **تنبيه انتهاء المهلة** ← ٥) إدخال رقم قومي لإظهار **تنبيه الخصوصية** ← ٦) وضع **مساعد الموظفين**: ملخص القرار ونص مقترح مع زر النسخ ← ٧) طلب التحدث إلى موظف، ثم فتح رابط متابعة التذكرة واستلامها من **صندوق دعم الممولين** ← ٨) **لوحة الإدارة**: إضافة قرار جديد فورًا والسؤال عنه + لوحة التحليلات ← ٩) خارطة الطريق.
 
 ---
 MIT License · Built for the ITIDA Impact Hackathon 2026 (TAX-02) · Starter sample data, advisory only.

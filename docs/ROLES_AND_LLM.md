@@ -40,28 +40,24 @@ split, customer Q&A vs AI-chat usage, internal vs external mode, top topics, top
 navigation trends from `POST /api/track` (page/tab views, role switches, language switches). Tracking stores only
 whitelisted event names and short slugs — no free text, no PII. Charts are inline SVG (no dependencies).
 
-## Groq LLM (`app/llm_adapter.py`)
+## Tax answer policy
 
-* `LLM_PROVIDER=groq` with `GROQ_API_KEY` (environment / `.env` only), `GROQ_MODEL` (default `openai/gpt-oss-120b`: good
-  Arabic, about 1 s per answer, reasoning hidden with `reasoning_effort=low`) and `GROQ_BASE_URL`.
-* Groq has no embeddings endpoint, so the Groq key is separate from `OPENAI_API_KEY` and never changes the embedding provider.
-* **One path for everything** (since v1.3): the Assistant tab, voice calls and the `/api/ai-chat` alias all use `run_chat()`
-  → `Assistant.answer(conversational=True)`. Each response names the model (`model`, `answered_by`), or says
-  `answered_by: "template-fallback"` with `llm_fallback_reason`. Greetings go to the LLM (no retrieval, no escalation).
-  On HTTP 429/5xx the call is retried once, then `GROQ_FALLBACK_MODEL` (default `openai/gpt-oss-20b`) answers.
-* **Customer Q&A**: retrieval (BM25 + dense) runs over the whole corpus; the top passages are sent as numbered sources and the
-  LLM writes the answer in the user's language citing `[n]` (numbers match the source pills). Expiry warnings, the disclaimer,
-  follow-ups and escalation are added by the deterministic layer, not the LLM.
-* **Multi-turn** (Assistant tab; formerly the separate Chat with AI tab): multi-turn; the LLM sees the PII-masked history and, on every turn, fresh retrieval
-  results (short follow-ups are retrieved together with the previous user turn). When nothing is retrieved the LLM is told so,
-  must say the official knowledge base does not cover it, and the conversation is escalated to a human with a ticket.
-* **Fallback**: no key, provider `none`, HTTP error, timeout or empty output → the existing deterministic grounded answer
-  (`llm_used: false`). `/api/health` shows `llm_status` (provider, model, base URL, last error) — never the key.
+Chat, the `/api/ai-chat` alias, uploads, and both voice transports share `run_chat()` and `Assistant.answer()`.
+Tax answers use fixed Arabic and English text checked against the individual official provisions in `app/tax_answers.py`.
+Each entry specifies the questions it covers, the official citation, supporting excerpts, and the applicable dates.
+Recognized ambiguous questions ask for clarification. Questions outside the reviewed coverage receive a safe response or a support referral.
+
+The source library and `/api/search` still index documents and starter examples for research. Adding a source to the index
+does not add an approved answer. To extend coverage, verify the provision and its effective dates against the official publication,
+check both language versions, and add the question and its expected response to the regression tests.
+
+`LLM_PROVIDER`, `GROQ_API_KEY`, and the model settings configure optional staff metadata suggestions.
+`/api/health` reports the configured provider and model without exposing the key.
 
 ## Voice calls (`WS /api/voice/ws`, `app/tts.py`, Groq Whisper in `app/asr.py`)
 
 Customer-level feature (no token needed, like `/api/chat`). The browser streams the microphone (MediaRecorder chunks) over a
-WebSocket; Groq Whisper (`whisper-large-v3-turbo`) transcribes it, the transcript is PII-masked and goes through the same RAG +
-Groq LLM path with streamed tokens, and each finished sentence is synthesised (Groq Orpheus → espeak-ng → browser
+WebSocket. Groq Whisper (`whisper-large-v3-turbo`) transcribes it. The transcript is PII-masked and goes through the same
+answer policy as chat. The completed response is then sent and synthesised sentence by sentence (Groq Orpheus → espeak-ng → browser
 `speechSynthesis`) and played in order. See the README section "Real-time voice calls" for the message protocol and the
 steps in the UI. The Groq Orpheus TTS models need a one-time terms acceptance by the Groq org admin in the Groq console.

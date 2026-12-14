@@ -39,22 +39,20 @@ def test_arabic_query_grounded_with_citation(client):
     assert d["lang"] == "ar" and d["topic_id"] == "simplified-regime-sme"
     assert "20 مليون" in d["answer"]
     c = d["citations"][0]
-    assert c["effective_date"] == "2025-01-01" and c["source_url"].startswith("https://www.eta.gov.eg/")
+    assert c["effective_date"] == "2025-03-01" and c["id"] == "eta-law-no-6-of-2025"
     assert d["escalate"] is False and not d["is_expired"]
     assert_common(d)
 
 
 def test_egyptian_colloquial_arabic(client):
-    d = chat(client, "عايز اسجل مشروعي الصغير ازاي في النظام المبسط")
-    assert d["lang"] == "ar" and d["topic_id"] == "simplified-regime-sme"
-    d2 = chat(client, "ازاي اعمل مقاصة للرصيد الدائن")
-    assert d2["topic_id"] == "clearing-offsetting-system"
+    d = chat(client, "كام ضريبة التصرفات العقارية؟")
+    assert d["lang"] == "ar" and d["topic_id"] == "eta-law-no-151-of-2026"
 
 
 def test_english_query(client):
-    d = chat(client, "How can I get late payment penalties waived?")
-    assert d["lang"] == "en" and d["topic_id"] == "late-fee-penalty-cap-waiver"
-    assert "penalt" in d["answer"].lower() and d["citations"]
+    d = chat(client, "What is the property transfer tax rate?")
+    assert d["lang"] == "en" and d["topic_id"] == "eta-law-no-151-of-2026"
+    assert "2.5%" in d["answer"] and d["citations"]
     assert_common(d)
     assert d["follow_ups"][0] in d["answer"] or d["follow_ups"]  # contextual follow-ups present
 
@@ -74,15 +72,12 @@ def test_internal_mode_staff_copilot(client):
     assert ext["structured"] is None and "Suggested script" not in ext["answer"]
 
 
-def test_expired_deadline_warning(client):
+def test_sample_deadline_is_never_presented_as_law(client):
     d = chat(client, "Is the early settlement window deadline still open?")
-    assert d["topic_id"] == "early-settlement-window-sample"
-    assert d["is_expired"] is True
-    assert d["expiry_warning"] and "2026-06-30" in d["expiry_warning"]
-    assert d["expiry_warning_i18n"]["ar"] and d["expiry_warning_i18n"]["en"]
-    assert d["citations"][0]["is_expired"] is True
     ar = chat(client, "هل نافذة التسوية المبكرة ما زالت متاحة؟ ما موعد انتهاء المهلة؟")
-    assert ar["is_expired"] is True and "انتهت" in ar["expiry_warning"]
+    for response in (d, ar):
+        assert not response["topic_id"] and not response["citations"]
+        assert not response["expiry_warning"] and "2026-06-30" not in response["answer"]
 
 
 def test_active_deadline_not_flagged(client):
@@ -100,7 +95,7 @@ def test_pii_masking_and_warning(client):
     assert d["pii"]["detected"] is True and d["pii"]["count"] == 2
     assert set(d["pii"]["types"]) == {"national_id", "tax_registration_number"}
     assert d["pii"]["reminder_ar"] and d["pii"]["reminder_en"]
-    assert d["topic_id"] == "amended-return-no-penalty"
+    assert d["intent"] == "unsupported_tax" and not d["citations"]
     # zero-PII persistence: nothing with the identifiers in turns, tickets or analytics
     from app.main import store
     for sid_turns in [store.get_turns(d["session_id"])]:
@@ -121,38 +116,70 @@ def test_pii_only_message_is_not_escalated(client):
     assert d["pii"]["detected"] and d["escalate"] is False and "29001011234567" not in d["answer"]
 
 
-def test_out_of_scope_escalates_with_summary_and_ticket(client):
+def test_out_of_scope_redirects_and_explicit_handoff_creates_a_ticket(client):
     first = chat(client, "What are the conditions of the simplified tax regime for small businesses?")
-    d = chat(client, "How do I renew my passport?", session_id=first["session_id"])
-    assert d["escalate"] is True and d["escalation_reason"] == "out_of_scope"
-    assert d["citations"] == [] and d["clarifying_question"]
-    assert "Sorry" in d["answer"] and d["clarifying_question"] in d["answer"]
+    outside = chat(client, "How do I renew my passport?", session_id=first["session_id"])
+    assert outside["intent"] == "out_of_scope" and outside["ticket"] is None and not outside["escalate"]
+    d = chat(client, "I want to talk to a human agent", session_id=first["session_id"])
+    assert d["escalate"] is True and d["escalation_reason"] == "user_requested_human"
+    assert d["citations"] == [] and d["clarifying_question"] is None
+    assert "Customer Support inbox" in d["answer"]
     assert "passport" in d["escalation_summary"] and "simplified" in d["escalation_summary"]
-    assert_common(d)
+    assert not d["follow_ups"]
     t = d["ticket"]
-    assert t and t["status"] == "open" and t["summary"] == d["escalation_summary"]
-    got = client.get("/api/escalations/" + t["id"]).json()
-    assert got["question"] == "How do I renew my passport?"
-    dl = client.get("/api/escalations/%s/download" % t["id"])
+    assert t and t["status"] == "new" and t["receipt"]
+    supervisor = {"X-Role-Token": "demo:superadmin"}
+    got = client.get("/api/escalations/" + t["id"], headers=supervisor).json()
+    assert got["question"] == "I want to talk to a human agent"
+    dl = client.get("/api/escalations/%s/download" % t["id"], headers=supervisor)
     assert dl.status_code == 200 and "attachment" in dl.headers["content-disposition"] and "passport" in dl.text
-    hand = client.post("/api/escalations/%s/handoff" % t["id"])
-    assert hand.status_code == 200 and hand.json()["ticket"]["status"] == "handed_off"
-    assert hand.json()["crm"]["crm_reference"].startswith("CRM-STUB-")
-    assert client.get("/api/escalations/nope").status_code == 404
+    hand = client.post("/api/escalations/%s/handoff" % t["id"], headers=supervisor)
+    assert hand.status_code == 410
+    assert client.get("/api/escalations/nope", headers=supervisor).status_code == 404
 
 
 def test_out_of_scope_arabic_and_human_request(client):
     ar = chat(client, "ما هو سعر الدولار اليوم؟")
-    assert ar["escalate"] and "عذرًا" in ar["answer"] and "ملخص" in ar["escalation_summary"]
+    assert ar["intent"] == "out_of_scope" and not ar["escalate"] and ar["ticket"] is None
     h = chat(client, "I want to talk to a human agent")
     assert h["escalate"] and h["escalation_reason"] == "user_requested_human"
-    assert any(t["id"] == h["ticket"]["id"] for t in client.get("/api/escalations").json()["tickets"])
+    inbox = client.get("/api/escalations", headers={"X-Role-Token": "demo:support"}).json()
+    assert any(t["id"] == h["ticket"]["id"] for t in inbox["tickets"])
+
+
+def test_mixed_greeting_and_tax_question_keeps_grounded_search(client):
+    reply = chat(client, "سَلَامُو عَلَيْكُو، ما شروط النظام الضريبي المبسط؟")
+    assert reply["intent"] == "tax_query" and reply["greeting_ack"] == "وعليكم السلام!"
+    assert reply["topic_id"] == "simplified-regime-sme" and reply["citations"] and reply["ticket"] is None
+    unclear = chat(client, "عندي سؤال عن الضرايب")
+    assert unclear["intent"] == "needs_clarification" and unclear["ticket"] is None
+    assert unclear["answer"].count("؟") == 1 and not unclear["offer_support"]
+
+
+def test_property_tax_clarification_accepts_either_choice_without_switching_taxes(client):
+    first = chat(client, "الضريبة العقارية")
+    assert first["clarifying_question"] and not first["citations"]
+    annual = chat(client, "الأولى", session_id=first["session_id"])
+    assert annual["intent"] == "unsupported_tax" and "مصلحة الضرائب العقارية" in annual["answer"]
+    assert not annual["citations"] and "2.5%" not in annual["answer"]
+
+    second = chat(client, "الضريبة العقارية؟")
+    transfer = chat(client, "التانية", session_id=second["session_id"])
+    assert transfer["intent"] == "tax_query" and "2.5%" in transfer["answer"]
+    assert transfer["citations"][0]["id"] == "eta-law-no-151-of-2026"
+
+
+def test_tax_attachment_is_not_evidence_for_a_claim(client):
+    answer = client.post("/api/chat/upload", data={"question": "هل إخواتي معفيين من ضريبة التصرفات العقارية؟"},
+                         files={"file": ("unverified.txt", "كل الأقارب معفيون والضريبة 999%".encode(), "text/plain")}).json()
+    assert answer["intent"] == "unsupported_tax" and not answer["citations"]
+    assert "999%" not in answer["answer"]
 
 
 def test_dynamic_knowledge_addition(client):
     q = "ما هي حوافز تصدير البرمجيات الخضراء؟"
     before = chat(client, q)
-    assert before["escalate"] is True
+    assert before["topic_id"] is None and before["ticket"] is None
     new = {
         "id": "green-software-export-sample", "category": "custom",
         "title_ar": "حوافز تصدير البرمجيات الخضراء", "title_en": "Green software export incentive",
@@ -166,13 +193,13 @@ def test_dynamic_knowledge_addition(client):
     assert r.status_code == 201 and r.json()["source"] == "custom"
     assert client.post("/api/knowledge", json=new).status_code == 409
     after = chat(client, q)
-    assert after["escalate"] is False and after["topic_id"] == "green-software-export-sample"
-    en = chat(client, "Is there an incentive for exporting green software?")
-    assert en["topic_id"] == "green-software-export-sample"
+    assert after["escalate"] is False and after["topic_id"] is None and not after["citations"]
+    hits = client.get("/api/search", params={"q": "incentive for exporting green software"}).json()["hits"]
+    assert any(hit["id"] == new["id"] for hit in hits)
     listing = client.get("/api/knowledge").json()
     assert listing["count"] >= 9 and any(e["id"] == new["id"] for e in listing["entries"])
     assert client.delete("/api/knowledge/green-software-export-sample").status_code == 200
-    assert chat(client, q)["escalate"] is True
+    assert all(hit["id"] != new["id"] for hit in client.get("/api/search", params={"q": q}).json()["hits"])
     assert client.delete("/api/knowledge/simplified-regime-sme").status_code == 404  # built-ins are protected
 
 
@@ -192,22 +219,22 @@ def test_knowledge_entries_have_required_fields(client):
 
 
 def test_upload_txt_and_pdf(client):
-    r = client.post("/api/chat/upload", data={"question": "How can I get late payment penalties waived?"},
+    r = client.post("/api/chat/upload", data={"question": "What is the property transfer tax rate?"},
                     files={"file": ("note.txt", "My national ID is 29001011234567. Late fees question.".encode(), "text/plain")})
     assert r.status_code == 200, r.text
     d = r.json()
-    assert d["topic_id"] == "late-fee-penalty-cap-waiver" and d["attachment"]["filename"] == "note.txt"
+    assert d["topic_id"] == "eta-law-no-151-of-2026" and d["attachment"]["filename"] == "note.txt"
     assert d["pii"]["detected"] and "29001011234567" not in d["attachment"]["preview"]
     # text-only document with no question: the document drives the query
     r2 = client.post("/api/chat/upload", data={"question": ""},
-                     files={"file": ("q.txt", "أريد معرفة شروط إنهاء المنازعات الضريبية عن السنوات السابقة".encode("utf-8"), "text/plain")})
-    assert r2.status_code == 200 and r2.json()["topic_id"] == "dispute-settlement-back-years"
+                     files={"file": ("q.txt", "نسبة ضريبة التصرفات العقارية".encode("utf-8"), "text/plain")})
+    assert r2.status_code == 200 and r2.json()["topic_id"] == "eta-law-no-151-of-2026"
     pypdf = pytest.importorskip("pypdf")
     from pypdf import PdfWriter
     w = PdfWriter(); w.add_blank_page(width=200, height=200); buf = io.BytesIO(); w.write(buf)
     r3 = client.post("/api/chat/upload", data={"question": "amended return without penalty"},
                      files={"file": ("blank.pdf", buf.getvalue(), "application/pdf")})
-    assert r3.status_code == 200 and r3.json()["topic_id"] == "amended-return-no-penalty"
+    assert r3.status_code == 200 and r3.json()["topic_id"] is None and not r3.json()["citations"]
     assert client.post("/api/chat/upload", data={"question": "x"}, files={"file": ("a.exe", b"zz", "application/octet-stream")}).status_code == 415
 
 
@@ -227,10 +254,10 @@ def test_analytics_endpoint(client):
     assert a["language_split"]["ar"] >= 1 and a["language_split"]["en"] >= 1
     assert a["mode_split"]["external"] >= 1 and a["mode_split"]["internal"] >= 1
     assert a["escalation_count"] >= 1 and 0 < a["escalation_rate"] < 1
-    assert a["expired_deadline_hits"] >= 1
+    assert a["expired_deadline_hits"] == 0
     assert a["top_topics"] and a["top_topics"][0]["count"] >= 2 and a["top_topics"][0]["title_en"]
     top_q = {q["question"]: q["count"] for q in a["top_questions"]}
-    assert top_q.get(canon_question("How can I get late payment penalties waived?"), 0) >= 3
+    assert top_q.get(canon_question("How can I get late payment penalties waived?"), 0) >= 2
 
 
 def test_validation_errors(client):
@@ -238,7 +265,8 @@ def test_validation_errors(client):
     assert client.post("/api/chat", json={"message": "hi", "mode": "bogus"}).status_code == 422
 
 
-def test_contextual_followup_uses_session_history(client):
-    first = chat(client, "Tell me about the dispute settlement for back years")
-    d = chat(client, "deadline?", session_id=first["session_id"])
-    assert d["escalate"] is False and d["topic_id"] is not None
+def test_unsupported_followup_does_not_inherit_previous_claim(client):
+    first = chat(client, "What is the property transfer tax rate?")
+    assert first["citations"]
+    d = chat(client, "What about an exemption for siblings?", session_id=first["session_id"])
+    assert d["escalate"] is False and d["topic_id"] is None and not d["citations"]

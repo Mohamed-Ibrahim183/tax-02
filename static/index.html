@@ -2,210 +2,425 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>يوسر · Yousr — الضرائب أصبحت أسهل · Taxes have become easier</title>
-  <meta name="description" content="Yousr (يوسر) — Taxes have become easier. Bilingual AI assistant for Egyptian tax facilitation packages — ITIDA Impact Hackathon 2026, Track TAX-02 (starter sample data).">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>يُسْر · Yousr — مساعد التيسيرات الضريبية</title>
+  <meta name="description" content="يُسْر، مساعد التيسيرات الضريبية. اسأل بالعربية أو الإنجليزية واطّلع على مصادر الإجابة. Yousr, a bilingual tax facilitation assistant.">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <!-- ROLE SELECTION (shown on first open and on "switch role") -->
-  <div id="roleScreen" class="rolescreen" hidden role="dialog" aria-modal="true" aria-labelledby="roleTitle">
-    <div class="rolebox card">
-      <div class="rolehead">
-        <span class="logo" aria-hidden="true" data-i18n="logo_text">يوسر</span>
-        <div>
-          <h2 id="roleTitle" data-i18n="role_title">Choose how you want to use the assistant</h2>
-          <p class="hint" data-i18n="role_sub">You can switch role at any time from the top bar.</p>
-        </div>
-        <div class="seg seg-light" role="group" aria-label="Language" id="roleLangSeg">
-          <button data-ui="ar" type="button">عربي</button><button data-ui="en" type="button">EN</button>
-        </div>
-      </div>
-      <div class="rolecards" id="roleCards">
-        <button type="button" class="rolecard" data-role="customer"><span class="ric">💬</span><b data-i18n="role_customer">Customer</b><small data-i18n="role_customer_d">Ask questions and chat with the AI assistant</small><em class="rdef" data-i18n="role_default">Default</em></button>
-        <button type="button" class="rolecard" data-role="admin"><span class="ric">🗂️</span><b data-i18n="role_admin">Admin</b><small data-i18n="role_admin_d">Upload files and links into the knowledge base</small></button>
-        <button type="button" class="rolecard" data-role="superadmin"><span class="ric">📊</span><b data-i18n="role_superadmin">Super Admin</b><small data-i18n="role_superadmin_d">Usage statistics and navigation trends</small></button>
-      </div>
-      <form id="tokenForm" class="tokenform" hidden autocomplete="off">
-        <label><span data-i18n="token_label">Access token</span><input type="password" id="tokenInput" autocomplete="off"></label>
-        <button type="submit" class="send" data-i18n="continue">Continue</button>
-        <p class="hint" id="tokenMsg"></p>
-      </form>
-      <p class="hint devnote" id="roleDevNote" hidden data-i18n="dev_note">Dev mode: ADMIN_TOKEN / SUPERADMIN_TOKEN are not set, so every role is open.</p>
-    </div>
-  </div>
-
+  <a class="skip-link" href="#main" data-i18n="skip_main">انتقل إلى المحتوى</a>
   <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true" data-i18n="logo_text">يوسر</span>
-      <div>
-        <h1 data-i18n="app_title">Yousr</h1>
-        <p class="sub" data-i18n="app_sub">ITIDA Impact Hackathon 2026 · Track TAX-02 · Starter sample data</p>
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="يُسْر" data-i18n-label="app_title">
+        <span class="logo" data-i18n="logo_text">يُسْر</span>
+        <span class="sub" data-i18n="service_name">مساعد التيسيرات الضريبية</span>
+      </a>
+      <div class="controls">
+        <div id="langSeg" class="seg" role="group" aria-label="اللغة" data-i18n-label="language">
+          <button type="button" data-ui="ar" lang="ar" aria-pressed="true">العربية</button>
+          <button type="button" data-ui="en" lang="en" aria-pressed="false">English</button>
+        </div>
+        <a class="staff-link" href="/staff" data-i18n="staff_sign_in">دخول الموظفين</a>
+        <a class="public-link" href="/" data-i18n="public_assistant" hidden>المساعد العام</a>
+        <button type="button" class="text-action" id="signOut" data-i18n="sign_out" hidden>تسجيل الخروج</button>
+        <button type="button" class="call-trigger" id="callBtn" aria-controls="callPanel" aria-expanded="false"
+          aria-label="تحدّث مع يُسْر" data-i18n-label="call_start">
+          <span class="phone-symbol" aria-hidden="true">&#128222;&#65038;</span>
+          <span data-i18n="call_toolbar">مكالمة</span>
+        </button>
       </div>
     </div>
-    <div class="controls">
-      <div class="rolechip" id="roleChip"><span id="roleName"></span><button type="button" id="switchRole" data-i18n="switch_role">Switch role</button></div>
-      <div class="seg" role="group" aria-label="Mode" id="modeSeg">
-        <button data-mode="external" class="active" data-i18n="mode_external">Taxpayer / Investor</button>
-        <button data-mode="internal" data-i18n="mode_internal">ETA Staff Copilot</button>
+    <section id="callPanel" class="callpanel" aria-labelledby="callTitle" hidden>
+      <div class="call-identity">
+        <span class="call-orb" aria-hidden="true" data-i18n="logo_text">يُسْر</span>
+        <div class="call-identity-copy">
+          <h2 id="callTitle" data-i18n="live_call">مكالمة مع يُسْر</h2>
+          <div class="call-state"><span class="call-signal" aria-hidden="true"></span><b id="callStatus" role="status"></b></div>
+        </div>
+        <time id="callTimer" class="call-timer" dir="ltr">00:00</time>
       </div>
-      <div class="seg" role="group" aria-label="Language" id="langSeg">
-        <button data-ui="ar" class="active">عربي</button>
-        <button data-ui="en">EN</button>
+      <span class="hint sr-only" id="callStats" aria-hidden="true"></span>
+      <div class="call-controls">
+        <button type="button" class="call-control" id="callMute" aria-pressed="false" data-i18n="mute_mic">كتم الميكروفون</button>
+        <button type="button" class="callend" id="endCallBtn">
+          <span class="phone-symbol hangup-symbol" aria-hidden="true">&#128222;&#65038;</span>
+          <span data-i18n="call_end">إنهاء المكالمة</span>
+        </button>
       </div>
-    </div>
+      <button type="button" class="call-interrupt" id="callInterrupt" data-i18n="stop_speaking" disabled>إيقاف الرد الصوتي</button>
+      <p id="callNotice" class="hint" role="status" hidden></p>
+      <details class="call-preferences">
+        <summary data-i18n="call_settings">إعدادات المكالمة</summary>
+        <label class="hint"><span data-i18n="call_lang">Speech language</span>
+          <select id="callLang"><option value="auto" data-i18n="call_lang_auto">Auto-detect</option><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option></select></label>
+        <label class="hint"><input type="checkbox" id="pttToggle"> <span data-i18n="call_ptt">Push-to-talk</span></label>
+        <label class="hint"><input type="checkbox" id="callAutoInterrupt"> <span data-i18n="auto_interrupt">Interrupt by speaking</span></label>
+        <button type="button" class="ghost" id="pttBtn" hidden data-i18n="call_hold">Hold to talk</button>
+      </details>
+    </section>
   </header>
 
-  <div id="devBanner" class="devbanner" hidden data-i18n="dev_banner">⚠ Dev mode — admin and super-admin areas are open because ADMIN_TOKEN / SUPERADMIN_TOKEN are not set.</div>
-  <nav class="tabs" id="tabs">
-    <button data-tab="chat" class="active" data-roles="customer admin superadmin" data-i18n="tab_chat">Assistant</button>
-    <button data-tab="admin" data-roles="admin superadmin" data-i18n="tab_admin">Admin Console</button>
-    <button data-tab="tickets" data-roles="admin superadmin" data-i18n="tab_tickets">Escalation Tickets <span class="badge" id="ticketBadge">0</span></button>
-    <button data-tab="stats" data-roles="superadmin" data-i18n="tab_stats">Statistics</button>
-  </nav>
+  <main id="main" tabindex="-1">
+    <section class="card ticket-receipt" id="ticketReceipt" aria-labelledby="receiptTitle" hidden>
+      <h1 id="receiptTitle" data-i18n="receipt_title">متابعة طلب الدعم</h1>
+      <div id="receiptDetails" role="status"></div>
+      <div class="actions">
+        <button type="button" class="ghost" id="refreshReceipt" data-i18n="refresh">تحديث</button>
+        <a href="/" class="ghost" data-i18n="public_assistant">المساعد العام</a>
+      </div>
+    </section>
+    <section id="roleScreen" class="staff-sign-in" aria-labelledby="roleTitle" hidden>
+      <h1 id="roleTitle" data-i18n="staff_sign_in">دخول الموظفين</h1>
+      <form id="tokenForm" class="kbform">
+        <label><span data-i18n="staff_role">الدور</span>
+          <select id="staffRole">
+            <option value="admin" data-i18n="role_admin">محرّر البيانات</option>
+            <option value="support" data-i18n="role_support">موظف دعم الممولين</option>
+            <option value="superadmin" data-i18n="role_superadmin">مسؤول أعلى</option>
+          </select>
+        </label>
+        <label id="staffTokenLabel"><span data-i18n="token_label">رمز الدخول</span><input type="password" id="tokenInput" autocomplete="current-password" required></label>
+        <button type="submit" class="send" data-i18n="continue">متابعة</button>
+        <p class="hint" id="tokenMsg" role="status"></p>
+      </form>
+      <p class="hint" id="roleDevNote" hidden data-i18n="dev_note"></p>
+    </section>
 
-  <main>
-    <!-- CHAT -->
-    <section id="tab-chat" class="tab active">
-      <div class="layout">
-        <aside class="side left card">
-          <h2 data-i18n="starter_title">Quick-start questions</h2>
-          <div id="presets" class="presets"></div>
-          <p class="mode-hint" id="modeHint"></p>
-        </aside>
+    <div id="workspaceHeading" class="workspace-heading" hidden>
+      <h1 id="workspaceTitle" tabindex="-1" data-i18n="staff_workspace">مساحة عمل الموظفين</h1>
+      <p id="roleName" class="hint"></p>
+      <p id="dashboardIntro" data-i18n="dashboard_intro" hidden>تابع استخدام يُسْر وراجع المصادر وأدر طلبات التصعيد من مكان واحد.</p>
+    </div>
+    <p id="devBanner" class="devbanner" hidden data-i18n="dev_banner"></p>
+    <nav class="tabs" id="tabs" aria-label="مساحة عمل الموظفين" data-i18n-label="staff_workspace" hidden>
+      <button type="button" data-tab="stats" data-roles="superadmin" data-i18n="tab_stats">نظرة عامة</button>
+      <button type="button" data-tab="admin" data-roles="admin superadmin" data-i18n="tab_admin">مكتبة المصادر</button>
+      <details id="staffTools" class="staff-tools">
+        <summary data-i18n="staff_tools">أدوات الموظفين</summary>
+        <div class="staff-tools-menu">
+          <button type="button" data-tab="tickets" data-roles="support superadmin" data-i18n="tab_tickets">التصعيد</button>
+          <button type="button" data-tab="analytics" data-roles="admin superadmin" data-i18n="analytics_title">تحليلات الخدمة</button>
+          <button type="button" data-tab="chat" data-roles="admin superadmin" data-i18n="tab_chat">مساعد الموظفين</button>
+        </div>
+      </details>
+    </nav>
 
-        <section class="chatcol">
-          <div class="chathead">
-            <span class="llmtag" id="llmTag"></span>
-            <button type="button" class="callbtn" id="callBtn" data-i18n="call_start">📞 Start voice call</button>
-            <button type="button" class="ghost" id="newChat" data-i18n="ai_new">New conversation</button>
-          </div>
-          <div id="callPanel" class="callpanel" hidden>
-            <span class="calldot" id="callDot"></span>
-            <b id="callStatus"></b>
-            <span class="hint" id="callStats"></span>
-            <label class="hint"><span data-i18n="call_lang">Speech language</span>
-              <select id="callLang"><option value="ui" data-i18n="call_lang_ui">Interface language</option><option value="auto" data-i18n="call_lang_auto">Auto-detect</option><option value="ar">العربية</option><option value="en">English</option></select></label>
-            <label class="hint"><input type="checkbox" id="pttToggle"> <span data-i18n="call_ptt">Push-to-talk</span></label>
-            <button type="button" class="ghost" id="pttBtn" hidden data-i18n="call_hold">Hold to talk</button>
-            <button type="button" class="callend" id="endCallBtn" data-i18n="call_end">End call</button>
-          </div>
-          <div id="piiBanner" class="banner pii" hidden></div>
-          <div id="messages" class="messages" aria-live="polite"></div>
-          <form id="composer" class="composer" autocomplete="off">
-            <label class="icon-btn" title="Upload .txt / .pdf / scanned PDF / image (OCR)" for="fileInput" id="attachBtn">📎</label>
-            <input type="file" id="fileInput" accept=".txt,.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,text/plain,application/pdf,image/png,image/jpeg,image/webp,image/tiff" hidden>
-            <button type="button" class="icon-btn" id="micBtn" title="Voice input (record → server Whisper; Web Speech fallback)">🎤</button>
-            <label class="icon-btn" title="Upload an audio clip (.webm .wav .mp3 .m4a .ogg)" for="audioInput" id="audioBtn">🎵</label>
-            <input type="file" id="audioInput" accept=".webm,.wav,.mp3,.m4a,.ogg,audio/*" hidden>
-            <input type="text" id="input" maxlength="4000" data-i18n-ph="ph_input" placeholder="Ask about a tax facilitation…">
-            <button type="submit" class="send" id="sendBtn" data-i18n="send">Send</button>
-          </form>
-          <div id="fileChip" class="filechip" hidden></div>
-          <p class="disclaimer" id="disclaimer"></p>
+    <section id="tab-chat" class="tab active" aria-labelledby="assistantTitle">
+      <div class="assistant">
+        <section class="assistant-intro">
+          <h1 id="assistantTitle" data-i18n="app_title">يُسْر</h1>
+          <p data-i18n="service_name">مساعد التيسيرات الضريبية</p>
         </section>
-
-        <aside class="side right card">
-          <h2 data-i18n="deadlines_title">Facilitation deadlines</h2>
+        <div class="chatcol">
+          <div class="chathead" id="conversationTools" hidden>
+            <button type="button" class="text-action" id="newChat" data-i18n="ai_new">محادثة جديدة</button>
+          </div>
+          <div id="piiBanner" class="banner pii" role="status" hidden></div>
+          <div id="messages" class="messages" role="log" aria-relevant="additions" aria-label="المحادثة" data-i18n-label="conversation"></div>
+          <div class="composer-dock">
+            <form id="composer" class="composer" autocomplete="off">
+              <label for="input" class="sr-only" data-i18n="question_label">سؤالك الضريبي</label>
+              <div class="compose-row">
+                <input type="text" id="input" dir="auto" maxlength="4000" aria-describedby="privacyHint" data-i18n-ph="ph_input" placeholder="اسأل عن تيسير ضريبي…">
+                <button type="submit" class="send" id="sendBtn" data-i18n="send">إرسال</button>
+              </div>
+              <div class="composer-meta">
+                <details class="input-options" id="inputOptions">
+                  <summary data-i18n="input_options">الصوت والمرفقات</summary>
+                  <div class="option-actions">
+                    <button type="button" id="attachBtn" data-i18n="attach_document">أرفق مستندًا</button>
+                    <button type="button" id="micBtn" data-i18n="dictate">أملِ سؤالك</button>
+                    <button type="button" id="audioBtn" data-i18n="attach_audio">أرفق تسجيلًا صوتيًا</button>
+                  </div>
+                </details>
+                <p id="privacyHint" data-i18n="privacy_hint">تجنّب مشاركة بياناتك الشخصية أو أرقام التسجيل الضريبي.</p>
+              </div>
+              <input type="file" id="fileInput" accept=".txt,.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,text/plain,application/pdf,image/png,image/jpeg,image/webp,image/tiff" hidden>
+              <input type="file" id="audioInput" accept=".webm,.wav,.mp3,.m4a,.ogg,audio/*" hidden>
+            </form>
+            <div id="fileChip" class="filechip" role="status" hidden></div>
+          </div>
+        </div>
+        <div id="presets" class="presets" role="group" aria-label="أسئلة مقترحة" data-i18n-label="starter_title"></div>
+        <p class="disclaimer" id="disclaimer"></p>
+        <details class="deadline-panel">
+          <summary data-i18n="deadlines_title">مواعيد التيسيرات</summary>
           <div id="deadlines" class="deadlines"></div>
-          <h2 class="mt" data-i18n="embed_title">Embed this assistant</h2>
-          <pre class="code" id="embedSnippet"></pre>
-        </aside>
+        </details>
       </div>
     </section>
 
-    <!-- ADMIN -->
-    <section id="tab-admin" class="tab">
-      <div class="card mb">
-        <h2 data-i18n="ingest_title">Upload files &amp; links to the knowledge base</h2>
-        <p class="hint" data-i18n="ingest_hint">PDF (text or scanned), images, .txt, .docx or a web page / PDF link. Text is extracted (OCR when needed), split into passages and embedded into the vector index immediately.</p>
-        <div class="grid2">
-          <form id="upForm" class="kbform">
-            <label><span data-i18n="up_file">File</span><input type="file" name="file" id="upFile" required accept=".pdf,.txt,.md,.docx,.html,.htm,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp"></label>
-            <label><span data-i18n="up_title">Title (optional)</span><input name="title"></label>
-            <div class="row2"><label><span data-i18n="th_eff">Effective</span><input type="date" name="effective_date"></label><label><span data-i18n="th_exp">Expiry</span><input type="date" name="expiry_date"></label></div>
-            <button type="submit" class="send" id="upBtn" data-i18n="up_btn">Upload &amp; ingest</button>
-            <p id="upMsg" class="hint"></p>
-          </form>
-          <form id="urlForm" class="kbform">
-            <label><span data-i18n="url_label">Link (http/https)</span><input name="url" id="urlInput" type="url" required placeholder="https://portal.eta.gov.eg/ar/news/..."></label>
-            <label><span data-i18n="up_title">Title (optional)</span><input name="title"></label>
-            <div class="row2"><label><span data-i18n="th_eff">Effective</span><input type="date" name="effective_date"></label><label><span data-i18n="th_exp">Expiry</span><input type="date" name="expiry_date"></label></div>
-            <button type="submit" class="send" id="urlBtn" data-i18n="url_btn">Fetch &amp; ingest</button>
-            <p id="urlMsg" class="hint"></p>
-          </form>
+    <section id="tab-admin" class="tab" aria-labelledby="sourceLibraryTitle">
+      <header class="source-library-head">
+        <h2 id="sourceLibraryTitle" data-i18n="tab_admin">مكتبة المصادر</h2>
+        <button type="button" class="send source-add" id="addSource" data-i18n="add_source">إضافة مصدر</button>
+      </header>
+      <div class="card source-library">
+        <details class="source-advanced" id="knowledgeGaps" hidden>
+          <summary data-i18n="knowledge_gaps">فجوات المحتوى التي أبلغ عنها الدعم</summary>
+          <ul id="knowledgeGapCounts" class="list"></ul>
+        </details>
+        <div class="source-toolbar">
+          <label class="source-search"><span data-i18n="source_search">البحث في المصادر</span><input id="kbSearch" type="search" dir="auto" data-i18n-ph="source_search_hint"></label>
+          <label><span data-i18n="th_status">الحالة</span><select id="kbFilter"><option value="all" data-i18n="status_all">كل الحالات</option><option value="draft" data-i18n="status_draft">مسودة</option><option value="review" data-i18n="status_review">قيد المراجعة</option><option value="published" data-i18n="status_published">منشور</option><option value="superseded" data-i18n="status_superseded">تم استبداله</option></select></label>
+          <label><span data-i18n="source_type">نوع المصدر</span><select id="kbType"><option value="all" data-i18n="source_all_types">كل الأنواع</option><option value="upload" data-i18n="source_file">ملف</option><option value="url" data-i18n="source_link">رابط</option><option value="manual" data-i18n="source_manual">مدخل يدوي</option><option value="official" data-i18n="official">رسمي</option><option value="builtin" data-i18n="builtin">أساسي</option></select></label>
         </div>
-        <h3 data-i18n="src_title">Admin-added sources</h3>
-        <div class="tablewrap"><table id="srcTable"><thead><tr><th data-i18n="th_title">Title</th><th data-i18n="th_kind">Type</th><th data-i18n="th_method">Extraction</th><th data-i18n="th_chars">Chars</th><th data-i18n="th_chunks">Passages</th><th data-i18n="th_status">Status</th><th></th></tr></thead><tbody></tbody></table></div>
+        <div class="source-list-toolbar">
+          <button type="button" class="ghost source-queue" id="kbReviewQueue" aria-pressed="false"><span data-i18n="review_queue">قائمة المراجعة</span> <b id="kbReviewCount" hidden></b></button>
+          <p class="hint" id="kbMeta" role="status"></p>
+          <button type="button" class="text-action" id="kbClear" hidden data-i18n="source_clear">مسح الفلاتر</button>
+          <button type="button" class="text-action" id="kbRetry" hidden data-i18n="source_retry">إعادة المحاولة</button>
+        </div>
+        <div id="kbColumns" class="source-row source-columns" aria-hidden="true" hidden>
+          <span data-i18n="th_title">العنوان</span><span data-i18n="th_status">الحالة</span><span data-i18n="search_readiness">جاهزية البحث</span><span data-i18n="source_dates">التواريخ</span><span></span>
+        </div>
+        <ul id="kbList" class="source-list" role="list" aria-labelledby="sourceLibraryTitle"></ul>
       </div>
-      <div class="grid2">
+
+      <dialog id="addSourceDialog" class="source-dialog" aria-labelledby="addSourceTitle">
+        <div class="source-dialog-head"><h2 id="addSourceTitle" data-i18n="add_source">إضافة مصدر</h2><button type="button" class="ghost source-close" data-i18n="source_close">إغلاق</button></div>
+        <div class="source-dialog-body">
+          <div id="replacementContext" class="replacement-context" hidden><strong id="replacementTarget" dir="auto"></strong><p class="hint" data-i18n="source_replacement_hint"></p></div>
+          <div class="source-modes" role="group" data-i18n-label="source_type">
+            <button type="button" class="ghost" data-source-mode="upForm" aria-controls="upForm" aria-pressed="true" data-i18n="source_upload_file">رفع ملف</button>
+            <button type="button" class="ghost" data-source-mode="urlForm" aria-controls="urlForm" aria-pressed="false" data-i18n="source_import_link">استيراد رابط</button>
+            <button type="button" class="ghost" data-source-mode="kbForm" aria-controls="kbForm" aria-pressed="false" data-i18n="source_enter_manually">إدخال يدوي</button>
+          </div>
+          <form id="upForm" class="kbform">
+            <p class="hint" data-i18n="source_file_hint">ملف PDF أو مستند أو صورة بحجم يصل إلى 20 ميغابايت.</p>
+            <label><span data-i18n="up_file">الملف</span><span class="source-file-control"><input type="file" name="file" id="upFile" required accept=".pdf,.txt,.md,.docx,.html,.htm,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp"><span class="source-file-button" data-i18n="source_choose_file" aria-hidden="true">اختر ملفًا</span><bdi id="sourceFileName" aria-hidden="true"></bdi></span></label>
+            <label><span data-i18n="up_title">العنوان (اختياري)</span><input name="title" maxlength="200" dir="auto"></label>
+            <div class="row2"><label><span data-i18n="th_eff">السريان</span><input type="date" name="effective_date"></label><label><span data-i18n="th_exp">الانتهاء</span><input type="date" name="expiry_date"></label></div>
+            <button type="submit" class="send" id="upBtn" data-i18n="hotadd_btn">حفظ المسودة</button>
+            <p id="upMsg" class="source-feedback" role="status"></p>
+          </form>
+          <form id="urlForm" class="kbform" hidden>
+            <p class="hint" data-i18n="source_link_hint">استخدم رابطًا مباشرًا لصفحة أو ملف PDF.</p>
+            <label><span data-i18n="url_label">الرابط (http/https)</span><input name="url" id="urlInput" type="url" maxlength="2000" dir="ltr" required></label>
+            <label><span data-i18n="up_title">العنوان (اختياري)</span><input name="title" maxlength="200" dir="auto"></label>
+            <div class="row2"><label><span data-i18n="th_eff">السريان</span><input type="date" name="effective_date"></label><label><span data-i18n="th_exp">الانتهاء</span><input type="date" name="expiry_date"></label></div>
+            <button type="submit" class="send" id="urlBtn" data-i18n="hotadd_btn">حفظ المسودة</button>
+            <p id="urlMsg" class="source-feedback" role="status"></p>
+          </form>
+          <form id="kbForm" class="kbform" hidden>
+            <p class="hint" data-i18n="hotadd_hint">أضف عنوانًا وملخصًا أو تفاصيل بلغة واحدة على الأقل.</p>
+            <div class="source-fields"></div>
+            <button type="submit" class="send" data-i18n="hotadd_btn">حفظ المسودة</button>
+            <p id="kbMsg" class="source-feedback" role="status"></p>
+          </form>
+          <section id="sourceDuplicates" class="source-quality" aria-labelledby="duplicateTitle" hidden>
+            <h3 id="duplicateTitle" data-i18n="duplicate_title">مصادر مطابقة</h3>
+            <p class="hint" data-i18n="duplicate_hint"></p>
+            <ul id="sourceDuplicateList" class="quality-results"></ul>
+            <button type="button" class="ghost" id="sourceDuplicateContinue" data-i18n="duplicate_continue">حفظ نسخة إضافية</button>
+          </section>
+        </div>
+      </dialog>
+
+      <dialog id="sourceDialog" class="source-dialog source-detail" aria-labelledby="sourceTitle">
+        <div class="source-dialog-head"><h2 id="sourceTitle" tabindex="-1" dir="auto"></h2><button type="button" class="ghost source-close" data-i18n="source_close">إغلاق</button></div>
+        <div class="source-dialog-body">
+          <div id="sourceOverview">
+            <div id="sourceFacts"></div>
+            <section id="sourceExcerpt" class="source-excerpt" aria-labelledby="sourceExcerptTitle" hidden>
+              <h3 id="sourceExcerptTitle"></h3><p id="sourceText" dir="auto" tabindex="0"></p>
+            </section>
+            <section id="sourceHistory" class="source-history" aria-labelledby="sourceHistoryTitle" hidden>
+              <h3 id="sourceHistoryTitle" data-i18n="replacement_history">سجل الاستبدال</h3>
+              <p id="replacementPendingHint" class="hint" data-i18n="source_replacement_hint" hidden></p>
+              <ol id="sourceHistoryList"></ol>
+            </section>
+            <div id="sourceActions" class="source-actions"></div>
+            <details id="draftRetrieval" class="source-quality" hidden>
+              <summary data-i18n="retrieval_test">اختبار الاسترجاع</summary>
+              <p class="hint" data-i18n="retrieval_hint"></p>
+              <form id="draftRetrievalForm" class="kbform">
+                <div class="row2">
+                  <label><span data-i18n="draft_ar_question">سؤال بالعربية</span><input name="ar" dir="rtl" maxlength="500"></label>
+                  <label><span data-i18n="draft_en_question">سؤال بالإنجليزية</span><input name="en" dir="ltr" maxlength="500"></label>
+                </div>
+                <button type="submit" class="ghost" data-i18n="retrieval_run">اختبار الأسئلة</button>
+              </form>
+              <p id="draftRetrievalStatus" class="source-feedback" role="status"></p>
+              <div id="draftRetrievalResults" class="retrieval-results"></div>
+            </details>
+          </div>
+          <form id="sourceEditForm" class="kbform" hidden>
+            <section class="source-quality" aria-labelledby="metadataTitle">
+              <h3 id="metadataTitle" data-i18n="metadata_title">اقتراحات البيانات</h3>
+              <p class="hint" data-i18n="metadata_hint"></p>
+              <button type="button" id="suggestSourceMetadata" class="ghost" data-i18n="metadata_generate">اقتراح من نص المصدر</button>
+              <p id="sourceMetadataStatus" class="source-feedback" role="status"></p>
+              <ul id="sourceMetadataList" class="quality-results"></ul>
+            </section>
+            <div class="source-fields"></div>
+            <div class="source-actions">
+              <button type="submit" class="send" data-i18n="source_save">حفظ التعديلات</button>
+              <button type="button" class="ghost" id="sourceEditCancel" data-i18n="source_cancel">إلغاء</button>
+            </div>
+          </form>
+          <p id="sourceMsg" class="source-feedback" role="status"></p>
+        </div>
+      </dialog>
+
+      <template id="sourceFields">
+        <div class="row2"><label><span data-i18n="field_title_ar">العنوان بالعربية</span><input name="title_ar" dir="rtl" maxlength="500"></label><label><span data-i18n="field_title_en">العنوان بالإنجليزية</span><input name="title_en" dir="ltr" maxlength="500"></label></div>
+        <div class="row2"><label><span data-i18n="field_ref_ar">المرجع بالعربية</span><input name="source_reference_ar" dir="rtl" maxlength="1000"></label><label><span data-i18n="field_ref_en">المرجع بالإنجليزية</span><input name="source_reference_en" dir="ltr" maxlength="1000"></label></div>
+        <label><span data-i18n="field_source">رابط المصدر</span><input type="url" name="source_url" dir="ltr" maxlength="2000"></label>
+        <label><span data-i18n="document_type">نوع المستند</span><select name="document_type"><option value="" data-i18n="document_type_unset">غير محدد</option><option value="law" data-i18n="document_law">قانون</option><option value="decree" data-i18n="document_decree">قرار</option><option value="guide" data-i18n="document_guide">دليل</option><option value="form" data-i18n="document_form">نموذج</option><option value="notice" data-i18n="document_notice">منشور</option><option value="faq" data-i18n="document_faq">أسئلة شائعة</option><option value="other" data-i18n="document_other">أخرى</option></select></label>
+        <div class="row2"><label><span data-i18n="th_eff">السريان</span><input type="date" name="effective_date"></label><label><span data-i18n="th_exp">الانتهاء</span><input type="date" name="expiry_date"></label></div>
+        <div class="source-manual-fields">
+          <div class="row2"><label><span data-i18n="field_summary_ar">الملخص بالعربية</span><textarea name="summary_ar" dir="rtl" rows="2"></textarea></label><label><span data-i18n="field_summary_en">الملخص بالإنجليزية</span><textarea name="summary_en" dir="ltr" rows="2"></textarea></label></div>
+          <div class="row2"><label><span data-i18n="field_details_ar">التفاصيل بالعربية</span><textarea name="details_ar" dir="rtl" rows="3"></textarea></label><label><span data-i18n="field_details_en">التفاصيل بالإنجليزية</span><textarea name="details_en" dir="ltr" rows="3"></textarea></label></div>
+          <details class="source-advanced">
+            <summary data-i18n="source_advanced">الكلمات المفتاحية وأسئلة المتابعة</summary>
+            <div class="row2"><label><span data-i18n="field_keywords_ar">الكلمات المفتاحية بالعربية</span><input name="keywords_ar" dir="rtl"></label><label><span data-i18n="field_keywords_en">الكلمات المفتاحية بالإنجليزية</span><input name="keywords_en" dir="ltr"></label></div>
+            <div class="row2"><label><span data-i18n="field_follow_ar">أسئلة المتابعة بالعربية</span><textarea name="follow_ups_ar" dir="rtl" rows="2"></textarea></label><label><span data-i18n="field_follow_en">أسئلة المتابعة بالإنجليزية</span><textarea name="follow_ups_en" dir="ltr" rows="2"></textarea></label></div>
+          </details>
+        </div>
+      </template>
+    </section>
+
+    <section id="tab-analytics" class="tab">
         <div class="card">
           <h2 data-i18n="analytics_title">FAQ Analytics Dashboard</h2>
           <div class="kpis" id="kpis"></div>
           <div class="charts" id="charts"></div>
           <h3 data-i18n="top_topics">Top topics</h3><ol id="topTopics" class="list"></ol>
           <h3 data-i18n="top_questions">Top questions</h3><ol id="topQuestions" class="list"></ol>
-          <button class="ghost" id="refreshAnalytics" data-i18n="refresh">Refresh</button>
+          <button type="button" class="ghost" id="refreshAnalytics" data-i18n="refresh">Refresh</button>
           <h3 data-i18n="sys_title">AI pipeline status</h3>
           <ul id="sysInfo" class="list sysinfo"></ul>
+          <details class="mt"><summary data-i18n="embed_title">Embed this assistant</summary><pre class="code" id="embedSnippet"></pre></details>
         </div>
-        <div class="card">
-          <h2 data-i18n="hotadd_title">Add a decree / guide (live, no rebuild)</h2>
-          <p class="hint" data-i18n="hotadd_hint">New entries are searchable immediately. At least a title and a summary or details in one language.</p>
-          <form id="kbForm" class="kbform">
-            <div class="row2"><label>Title (AR)<input name="title_ar"></label><label>Title (EN)<input name="title_en"></label></div>
-            <div class="row2"><label>Reference (AR)<input name="source_reference_ar"></label><label>Reference (EN)<input name="source_reference_en"></label></div>
-            <div class="row2"><label>Effective date *<input type="date" name="effective_date" required></label><label>Expiry date<input type="date" name="expiry_date"></label></div>
-            <label>Source URL<input name="source_url" placeholder="https://www.eta.gov.eg/..."></label>
-            <div class="row2"><label>Summary (AR)<textarea name="summary_ar" rows="2"></textarea></label><label>Summary (EN)<textarea name="summary_en" rows="2"></textarea></label></div>
-            <div class="row2"><label>Details (AR) — one bullet per line<textarea name="details_ar" rows="3"></textarea></label><label>Details (EN) — one bullet per line<textarea name="details_en" rows="3"></textarea></label></div>
-            <div class="row2"><label>Keywords (AR) — comma separated<input name="keywords_ar"></label><label>Keywords (EN) — comma separated<input name="keywords_en"></label></div>
-            <div class="row2"><label>Follow-ups (AR) — one per line<textarea name="follow_ups_ar" rows="2"></textarea></label><label>Follow-ups (EN) — one per line<textarea name="follow_ups_en" rows="2"></textarea></label></div>
-            <button type="submit" class="send" data-i18n="hotadd_btn">Add to knowledge base</button>
-            <p id="kbMsg" class="hint"></p>
-          </form>
-        </div>
-      </div>
-      <div class="card mt">
-        <h2 data-i18n="kb_title">Knowledge base</h2>
-        <p class="hint" id="kbMeta"></p>
-        <div class="tablewrap"><table id="kbTable"><thead><tr><th>ID</th><th data-i18n="th_title">Title</th><th data-i18n="th_cat">Category</th><th data-i18n="th_eff">Effective</th><th data-i18n="th_exp">Expiry</th><th></th></tr></thead><tbody></tbody></table></div>
-      </div>
     </section>
 
-    <!-- SUPER ADMIN STATISTICS -->
-    <section id="tab-stats" class="tab">
-      <div class="card">
-        <div class="stathead"><h2 data-i18n="stats_title">Usage statistics</h2>
-          <div class="seg seg-light" role="group" aria-label="Period" id="periodSeg">
-            <button type="button" data-period="day" data-i18n="p_day">Day</button><button type="button" data-period="week" class="active" data-i18n="p_week">Week</button>
-            <button type="button" data-period="month" data-i18n="p_month">Month</button><button type="button" data-period="year" data-i18n="p_year">Year</button>
-          </div></div>
-        <div class="kpis" id="stKpis"></div>
-        <h3 data-i18n="st_series">Questions over time</h3>
-        <div id="stSeries" class="svgchart"></div>
-        <div class="grid2">
-          <div><h3 data-i18n="split_lang">Arabic vs English</h3><div id="stLang"></div>
-               <h3 data-i18n="st_channel">Customer Q&amp;A vs Chat with AI</h3><div id="stChannel"></div>
-               <h3 data-i18n="top_topics">Top topics</h3><div id="stTopics" class="hbars"></div></div>
-          <div><h3 data-i18n="st_nav">Navigation trends (page / tab views)</h3><div id="stNav" class="hbars"></div>
-               <h3 data-i18n="st_roles">Role switches</h3><div id="stRoles" class="hbars"></div>
-               <h3 data-i18n="top_questions">Top questions</h3><ol id="stQuestions" class="list"></ol></div>
+    <section id="tab-stats" class="tab" aria-labelledby="statsTitle">
+      <div class="dashboard-toolbar">
+        <div>
+          <h2 id="statsTitle" data-i18n="stats_title">إحصاءات الاستخدام</h2>
+          <p id="statsRange" class="hint" hidden><bdi id="statsDates"></bdi> <span data-i18n="st_utc">بتوقيت UTC</span></p>
         </div>
+        <div class="dashboard-controls">
+          <div class="seg dashboard-period" role="group" aria-label="الفترة الزمنية" data-i18n-label="st_period" id="periodSeg">
+            <button type="button" data-period="day" aria-pressed="false" data-i18n="p_day">يوم</button>
+            <button type="button" data-period="week" aria-pressed="true" data-i18n="p_week">أسبوع</button>
+            <button type="button" data-period="month" aria-pressed="false" data-i18n="p_month">شهر</button>
+            <button type="button" data-period="year" aria-pressed="false" data-i18n="p_year">سنة</button>
+          </div>
+          <button type="button" class="ghost dashboard-refresh" id="refreshStats" data-i18n="refresh">تحديث</button>
+        </div>
+      </div>
+      <p id="statsStatus" class="dashboard-status" role="status" hidden></p>
+      <div class="dashboard-kpis" id="stKpis" hidden></div>
+
+      <div class="dashboard-primary">
+        <aside class="card dashboard-card dashboard-actions" aria-labelledby="dashboardActionsTitle">
+          <h3 id="dashboardActionsTitle" data-i18n="st_actions">إجراءات سريعة</h3>
+          <button type="button" class="dashboard-action" data-workspace-tab="admin">
+            <span data-i18n="st_sources_action">راجع المصادر</span><small data-i18n="st_sources_detail">أضف المصادر وراجع المسودات وانشر المحتوى المعتمد.</small>
+          </button>
+          <button type="button" class="dashboard-action" data-workspace-tab="tickets">
+            <span data-i18n="st_tickets_action">تابع التصعيدات</span><small data-i18n="st_tickets_detail">عيّن مسؤولًا للتذكرة وحدّث حالتها واطّلع على سجلها.</small>
+          </button>
+          <button type="button" class="dashboard-action" data-workspace-tab="analytics">
+            <span data-i18n="st_analytics_action">افتح تحليلات الخدمة</span><small data-i18n="st_analytics_detail">راجع أداء الخدمة وحالة أنظمة المساعد.</small>
+          </button>
+        </aside>
+        <section class="card dashboard-card" id="statsTrend" aria-labelledby="statsTrendTitle" hidden>
+          <h3 id="statsTrendTitle" data-i18n="st_series">النشاط عبر الزمن</h3>
+          <div class="dashboard-legend" aria-hidden="true">
+            <span class="legend-questions" data-i18n="kpi_questions">الأسئلة</span>
+            <span class="legend-escalations" data-i18n="st_escalations">التصعيدات</span>
+            <span class="legend-views" data-i18n="kpi_views">المشاهدات</span>
+          </div>
+          <div id="stSeries" class="dashboard-chart"></div>
+          <details class="dashboard-data">
+            <summary data-i18n="st_view_data">عرض جدول البيانات</summary>
+            <table>
+              <caption class="sr-only" data-i18n="st_series">النشاط عبر الزمن</caption>
+              <thead><tr><th scope="col" data-i18n="st_period">الفترة الزمنية</th><th scope="col" data-i18n="kpi_questions">الأسئلة</th><th scope="col" data-i18n="st_escalations">التصعيدات</th><th scope="col" data-i18n="kpi_views">المشاهدات</th></tr></thead>
+              <tbody id="stSeriesRows"></tbody>
+            </table>
+          </details>
+        </section>
+
+      </div>
+
+      <div class="dashboard-details" id="statsBreakdowns" hidden>
+        <section class="card dashboard-card" aria-labelledby="statsAudienceTitle">
+          <h3 id="statsAudienceTitle" data-i18n="st_audience">تفاصيل الأسئلة</h3>
+          <h4 data-i18n="language">اللغة</h4><div id="stLang"></div>
+          <h4 data-i18n="st_channel">طريقة الاستفسار</h4><div id="stChannel"></div>
+        </section>
+        <section class="card dashboard-card" aria-labelledby="statsTopicsTitle">
+          <h3 id="statsTopicsTitle" data-i18n="top_topics">أبرز الموضوعات</h3><div id="stTopics" class="hbars"></div>
+        </section>
+        <section class="card dashboard-card" aria-labelledby="statsQuestionsTitle">
+          <h3 id="statsQuestionsTitle" data-i18n="top_questions">الأسئلة الأكثر تكرارًا</h3><ol id="stQuestions" class="dashboard-questions"></ol>
+        </section>
+        <section class="card dashboard-card" aria-labelledby="statsNavigationTitle">
+          <h3 id="statsNavigationTitle" data-i18n="st_activity">نشاط التصفح</h3>
+          <h4 data-i18n="st_nav">الصفحات والأقسام</h4><div id="stNav" class="hbars"></div>
+          <h4 data-i18n="st_roles">فتح مساحة العمل حسب الدور</h4><div id="stRoles" class="hbars"></div>
+        </section>
       </div>
     </section>
 
     <!-- TICKETS -->
-    <section id="tab-tickets" class="tab">
-      <div class="grid2">
-        <div class="card"><h2 data-i18n="tickets_title">Escalation tickets</h2><div id="ticketList" class="ticketlist"></div></div>
-        <div class="card"><h2 data-i18n="handoff_title">Handoff summary</h2><div id="ticketDetail" class="hint" data-i18n="pick_ticket">Select a ticket.</div></div>
+    <section id="tab-tickets" class="tab" aria-labelledby="ticketQueueTitle">
+      <div class="ticket-toolbar">
+        <div>
+          <h2 id="ticketQueueTitle" data-i18n="tickets_title">تذاكر التصعيد</h2>
+          <p class="hint" id="ticketAgent"></p>
+        </div>
+        <button type="button" class="ghost" id="refreshTickets" data-i18n="refresh">تحديث</button>
       </div>
+      <div class="dashboard-kpis" id="queueMetrics" hidden></div>
+      <div class="ticket-workspace">
+        <section class="card ticket-queue" aria-label="قائمة التذاكر" data-i18n-label="ticket_queue">
+          <div class="seg" role="group" aria-label="عرض التذاكر" data-i18n-label="ticket_views" id="ticketFilters">
+            <button type="button" data-queue="all" aria-pressed="false" data-i18n="queue_all" hidden>كل التذاكر</button>
+            <button type="button" data-queue="unassigned" aria-pressed="true" data-i18n="unassigned">غير مُعيّن</button>
+            <button type="button" data-queue="mine" aria-pressed="false" data-i18n="queue_mine">تذاكري</button>
+            <button type="button" data-queue="resolved" aria-pressed="false" data-i18n="queue_resolved">أُغلقت مؤخرًا</button>
+          </div>
+          <p class="hint" id="ticketQueueStatus" role="status"></p>
+          <div id="ticketList" class="ticketlist"></div>
+        </section>
+        <section class="card ticket-case" aria-labelledby="ticketCaseTitle">
+          <h3 id="ticketCaseTitle" data-i18n="handoff_title">تفاصيل الطلب</h3>
+          <div id="ticketDetail"><p class="hint" data-i18n="pick_ticket">اختر تذكرة.</p></div>
+        </section>
+      </div>
+      <details class="card ticket-accounts" id="ticketAccounts" hidden>
+        <summary data-i18n="staff_accounts">إدارة حسابات الموظفين</summary>
+        <form id="staffAccountForm" class="kbform">
+          <label><span data-i18n="staff_name">اسم الموظف</span><input name="name" required maxlength="100" dir="auto"></label>
+          <label><span data-i18n="staff_role">الدور</span><select name="role">
+            <option value="support" data-i18n="role_support">موظف دعم الممولين</option>
+            <option value="admin" data-i18n="role_admin">محرّر البيانات</option>
+            <option value="superadmin" data-i18n="role_superadmin">مسؤول أعلى</option>
+          </select></label>
+          <button type="submit" class="send" data-i18n="staff_create">إنشاء حساب</button>
+        </form>
+        <p class="hint" id="accountStatus" role="status"></p>
+        <ul id="accountList" class="ticket-account-list"></ul>
+      </details>
+      <dialog class="source-dialog staff-credential" id="staffCredential" aria-labelledby="staffCredentialTitle">
+        <h3 id="staffCredentialTitle" data-i18n="staff_credential">رمز دخول الموظف</h3>
+        <p class="hint" data-i18n="staff_credential_hint">انسخ الرمز وشاركه مع الموظف عبر قناة آمنة. يُعرض مرة واحدة.</p>
+        <code id="staffCredentialValue" dir="ltr"></code>
+        <div class="actions">
+          <button type="button" class="ghost" id="copyStaffCredential" data-i18n="copy">نسخ</button>
+          <form method="dialog"><button type="submit" class="send" data-i18n="source_close">إغلاق</button></form>
+        </div>
+      </dialog>
     </section>
   </main>
 
-  <div id="toast" class="toast" hidden></div>
+  <div id="toast" class="toast" role="status" hidden></div>
   <script src="/static/app.js"></script>
 </body>
 </html>

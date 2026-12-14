@@ -14,6 +14,8 @@ _AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567
 _NID = re.compile(r"(?<!\d)[23]\d{13}(?!\d)")
 # 9-digit Tax Registration Number, optionally grouped as 123-456-789 / 123 456 789.
 _TRN = re.compile(r"(?<!\d)\d{3}[-\s]?\d{3}[-\s]?\d{3}(?!\d)")
+_MOBILE = re.compile(r"(?<!\d)(?:\+20[ -]?|0020[ -]?|0)1[0125](?:[ -]?\d){8}(?!\d)")
+_EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}")
 
 NID_MASK = "[NATIONAL_ID_REDACTED]"
 TRN_MASK = "[TAX_REG_NO_REDACTED]"
@@ -78,3 +80,10 @@ def mask_pii(text: str) -> PIIResult:
         reminder_ar=REMINDER_AR if detected else "",
         reminder_en=REMINDER_EN if detected else "",
     )
+
+
+def redact_ticket_text(text: str) -> str:
+    """Keep contact details and taxpayer identifiers out of queue records."""
+    # Strip complete numbers before the shorter taxpayer-number pattern can split them.
+    without_contact = _MOBILE.sub("[PHONE_REDACTED]", _EMAIL.sub("[EMAIL_REDACTED]", text.translate(_AR_DIGITS)))
+    return mask_pii(without_contact).text

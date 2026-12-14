@@ -5,15 +5,19 @@ Production swap: replace this module with a PostgreSQL + pgvector implementation
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import secrets
 import sqlite3
 import threading
 import uuid
 from pathlib import Path
+from typing import Callable, TypeVar
 
 from .models import (ChatSession, ChatTurn, DocumentChunk, EscalationTicket, FacilitationPackage,
-                     FaqAnalyticsEvent, LegalCitation, now_iso)
+                     FaqAnalyticsEvent, LegalCitation, now_iso, parse_date)
+from .source_identity import SourceIdentity, text_identity, url_identity
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS facilitation_packages (
@@ -21,7 +25,7 @@ CREATE TABLE IF NOT EXISTS facilitation_packages (
     source_reference_ar TEXT, source_reference_en TEXT, source_url TEXT,
     effective_date TEXT, expiry_date TEXT, summary_ar TEXT, summary_en TEXT,
     details_ar TEXT, details_en TEXT, keywords_ar TEXT, keywords_en TEXT,
-    follow_ups_ar TEXT, follow_ups_en TEXT, source TEXT, position INTEGER
+    follow_ups_ar TEXT, follow_ups_en TEXT, source TEXT, position INTEGER, document_type TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS legal_citations (
     id TEXT PRIMARY KEY, package_id TEXT, reference_ar TEXT, reference_en TEXT,
@@ -51,9 +55,55 @@ CREATE TABLE IF NOT EXISTS admin_sources (
     package_id TEXT PRIMARY KEY, created_at TEXT, kind TEXT, title TEXT, source_url TEXT, filename TEXT,
     method TEXT, ocr_used INTEGER, chars INTEGER, chunks INTEGER, status TEXT
 );
+CREATE TABLE IF NOT EXISTS knowledge_workflow (
+    package_id TEXT PRIMARY KEY, status TEXT NOT NULL, snapshot TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS knowledge_replacements (
+    previous_id TEXT PRIMARY KEY NOT NULL, replacement_id TEXT UNIQUE NOT NULL,
+    created_at TEXT NOT NULL, published_at TEXT
+);
+CREATE TABLE IF NOT EXISTS knowledge_source_keys (
+    package_id TEXT NOT NULL, kind TEXT NOT NULL, fingerprint TEXT NOT NULL,
+    PRIMARY KEY (package_id, kind, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS knowledge_source_key_match ON knowledge_source_keys(kind, fingerprint);
+CREATE TABLE IF NOT EXISTS ticket_activity (
+    seq INTEGER PRIMARY KEY, ticket_id TEXT NOT NULL, changed_at TEXT NOT NULL,
+    status TEXT NOT NULL, owner TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS staff_accounts (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+    active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, created_by TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ticket_knowledge_gaps (
+    ticket_id TEXT NOT NULL, category TEXT NOT NULL, PRIMARY KEY (ticket_id, category)
+);
 """
 
 _LIST_FIELDS = ("keywords_ar", "keywords_en", "follow_ups_ar", "follow_ups_en")
+_Index = TypeVar("_Index")
+
+
+class ReplacementConflict(ValueError):
+    pass
+
+
+class DuplicateSource(ValueError):
+    def __init__(self, matches: list[dict]) -> None:
+        super().__init__("This file or link matches a source already in the library")
+        self.matches = matches
+
+
+class TicketConflict(ValueError):
+    pass
+
+
+def _digest(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def _stored_vector(vector: list[float]) -> str:
+    return json.dumps([round(x, 6) for x in vector])
 
 
 def _uid(prefix: str) -> str:
@@ -80,6 +130,9 @@ class Store:
         self._db.row_factory = sqlite3.Row
         with self._lock:
             self._db.executescript(_SCHEMA)
+            package_cols = {r[1] for r in self._db.execute("PRAGMA table_info(facilitation_packages)")}
+            if "document_type" not in package_cols:
+                self._db.execute("ALTER TABLE facilitation_packages ADD COLUMN document_type TEXT NOT NULL DEFAULT ''")
             cols = {r[1] for r in self._db.execute("PRAGMA table_info(document_chunks)").fetchall()}
             for col in ("embedding", "embedding_model"):  # migrate databases created by v1.0
                 if col not in cols:
@@ -87,10 +140,74 @@ class Store:
             ev_cols = {r[1] for r in self._db.execute("PRAGMA table_info(faq_analytics_events)").fetchall()}
             if "channel" not in ev_cols:  # migrate databases created before the AI chat mode
                 self._db.execute("ALTER TABLE faq_analytics_events ADD COLUMN channel TEXT DEFAULT 'qa'")
+            ticket_cols = {r[1] for r in self._db.execute("PRAGMA table_info(escalation_tickets)")}
+            if "owner" not in ticket_cols:
+                self._db.execute("ALTER TABLE escalation_tickets ADD COLUMN owner TEXT NOT NULL DEFAULT ''")
+            for col, sql_type in {
+                "owner_id": "TEXT", "channel": "TEXT NOT NULL DEFAULT 'unknown'", "request_hash": "TEXT",
+                "receipt_hash": "TEXT", "first_action_at": "TEXT", "updated_at": "TEXT", "version": "INTEGER NOT NULL DEFAULT 0",
+            }.items():
+                if col not in ticket_cols:
+                    self._db.execute(f"ALTER TABLE escalation_tickets ADD COLUMN {col} {sql_type}")
+            activity_cols = {r[1] for r in self._db.execute("PRAGMA table_info(ticket_activity)")}
+            for col in ("actor_id", "actor", "action", "note"):
+                if col not in activity_cols:
+                    self._db.execute(f"ALTER TABLE ticket_activity ADD COLUMN {col} TEXT")
+            self._db.execute("CREATE UNIQUE INDEX IF NOT EXISTS ticket_request ON escalation_tickets(request_hash)")
+            self._db.execute("CREATE INDEX IF NOT EXISTS ticket_queue ON escalation_tickets(owner_id, status, created_at)")
+            self._db.execute("""INSERT INTO ticket_activity (ticket_id, changed_at, status, owner, action)
+                SELECT id, ?, status, owner, 'migrated' FROM escalation_tickets WHERE status IN ('open','handed_off')""", (now_iso(),))
+            self._db.execute("UPDATE escalation_tickets SET status='new' WHERE status IN ('open','handed_off')")
+            self._backfill_source_keys()
             self._db.commit()
         self.version = 0  # bumped on every knowledge change so the RAG index can reload
 
     # ---- knowledge -----------------------------------------------------
+    def _write_source_keys(self, package_id: str, identities: list[SourceIdentity]) -> None:
+        self._db.executemany("INSERT OR IGNORE INTO knowledge_source_keys VALUES (?, ?, ?)",
+                             [(package_id, kind, fingerprint) for kind, fingerprint in identities])
+
+    def _backfill_source_keys(self) -> None:
+        rows = self._db.execute("""
+            SELECT s.package_id, s.source_url, w.snapshot, p.details_en, p.details_ar
+            FROM admin_sources s LEFT JOIN knowledge_workflow w ON w.package_id=s.package_id
+            LEFT JOIN facilitation_packages p ON p.id=s.package_id
+            WHERE NOT EXISTS (SELECT 1 FROM knowledge_source_keys k WHERE k.package_id=s.package_id)
+        """).fetchall()
+        for row in rows:
+            snapshot = json.loads(row["snapshot"]) if row["snapshot"] else row
+            body = snapshot["details_en"] or snapshot["details_ar"] or ""
+            identities = [key for key in (url_identity(row["source_url"] or ""), text_identity(body)) if key]
+            self._write_source_keys(row["package_id"], identities)
+        for row in self._db.execute("""
+            SELECT p.id, p.source_url FROM facilitation_packages p WHERE p.source='official'
+            AND NOT EXISTS (SELECT 1 FROM knowledge_source_keys k WHERE k.package_id=p.id AND k.kind='url')
+        """).fetchall():
+            key = url_identity(row["source_url"] or "")
+            if key:
+                self._write_source_keys(row["id"], [key])
+
+    def check_source_duplicates(self, identities: list[SourceIdentity], acknowledged: list[str]) -> None:
+        with self._lock:
+            matches = {}
+            for kind, fingerprint in dict.fromkeys(identities):
+                rows = self._db.execute("SELECT package_id FROM knowledge_source_keys WHERE kind=? AND fingerprint=? ORDER BY package_id",
+                                        (kind, fingerprint)).fetchall()
+                for row in rows:
+                    matches.setdefault(row["package_id"], kind)
+            if set(matches).issubset(acknowledged):
+                return
+
+            sources = []
+            for package_id, kind in matches.items():
+                row = self._db.execute("SELECT status, snapshot FROM knowledge_workflow WHERE package_id=?", (package_id,)).fetchone()
+                pkg = FacilitationPackage.from_dict(json.loads(row["snapshot"])) if row else self.get_package(package_id)
+                if pkg:
+                    sources.append({"id": package_id, "title_ar": pkg.title_ar, "title_en": pkg.title_en,
+                                    "status": row["status"] if row else "published", "kind": kind})
+            if any(source["id"] not in acknowledged for source in sources):
+                raise DuplicateSource(sources)
+
     def seed_from_json(self, path: str | Path) -> int:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
         entries = raw["entries"] if isinstance(raw, dict) else raw
@@ -98,7 +215,19 @@ class Store:
             self.upsert_package(FacilitationPackage.from_dict({**e, "source": "builtin"}))
         return len(entries)
 
-    def upsert_package(self, pkg: FacilitationPackage) -> None:
+    @staticmethod
+    def package_chunks(pkg: FacilitationPackage) -> list[DocumentChunk]:
+        chunks = []
+        for lang in ("ar", "en"):
+            keywords = pkg.keywords_ar if lang == "ar" else pkg.keywords_en
+            header = " ".join(x for x in (pkg.title(lang), pkg.summary(lang), " ".join(keywords)) if x)
+            passages = [(-1, header)] + list(enumerate(bullets(pkg.details(lang))))
+            chunks.extend(DocumentChunk(_uid("chk"), pkg.id, lang, position, text)
+                          for position, text in passages if text.strip())
+        return chunks
+
+    def upsert_package(self, pkg: FacilitationPackage, *, commit: bool = True,
+                       chunks: list[DocumentChunk] | None = None) -> None:
         with self._lock:
             d = pkg.to_dict()
             for f in _LIST_FIELDS:
@@ -112,6 +241,10 @@ class Store:
             cols = ",".join(d.keys())
             marks = ",".join("?" for _ in d)
             self._db.execute("INSERT OR REPLACE INTO facilitation_packages (%s) VALUES (%s)" % (cols, marks), list(d.values()))
+            if pkg.source == "official":
+                self._db.execute("DELETE FROM knowledge_source_keys WHERE package_id=? AND kind='url'", (pkg.id,))
+                if key := url_identity(pkg.source_url):
+                    self._write_source_keys(pkg.id, [key])
             self._db.execute("DELETE FROM legal_citations WHERE package_id=?", (pkg.id,))
             # keep already-computed vectors for unchanged passages (no re-embedding on every restart)
             prev = {(r["lang"], r["text"]): (r["embedding"], r["embedding_model"]) for r in self._db.execute(
@@ -123,30 +256,182 @@ class Store:
             self._db.execute("INSERT INTO legal_citations VALUES (?,?,?,?,?,?,?)",
                              (cit.id, cit.package_id, cit.reference_ar, cit.reference_en,
                               cit.source_url, cit.effective_date, cit.expiry_date))
-            for lang in ("ar", "en"):
-                header = " ".join(x for x in (pkg.title(lang), pkg.summary(lang),
-                                              " ".join(pkg.keywords_ar if lang == "ar" else pkg.keywords_en)) if x)
-                passages = [(-1, header)] + list(enumerate(bullets(pkg.details(lang))))
-                for i, text in passages:
-                    if not text.strip():
-                        continue
-                    ch = DocumentChunk(_uid("chk"), pkg.id, lang, i, text)
-                    vec, model = prev.get((lang, text), (None, None))
-                    self._db.execute("INSERT INTO document_chunks VALUES (?,?,?,?,?,?,?)",
-                                     (ch.id, ch.package_id, ch.lang, ch.position, ch.text, vec, model))
-            self._db.commit()
-            self.version += 1
+            for chunk in chunks if chunks is not None else self.package_chunks(pkg):
+                vec, model = prev.get((chunk.lang, chunk.text), (None, None))
+                if chunk.embedding is not None:
+                    vec, model = _stored_vector(chunk.embedding), chunk.embedding_model
+                self._db.execute("INSERT INTO document_chunks VALUES (?,?,?,?,?,?,?)",
+                                 (chunk.id, chunk.package_id, chunk.lang, chunk.position, chunk.text, vec, model))
+            if commit:
+                self._db.commit()
+                self.version += 1
 
-    def delete_package(self, package_id: str) -> bool:
+    def delete_package(self, package_id: str, *, archive: bool = False) -> bool:
         with self._lock:
+            if not archive and self._db.execute("SELECT 1 FROM knowledge_replacements WHERE previous_id=? OR replacement_id=?",
+                                                (package_id, package_id)).fetchone():
+                raise ReplacementConflict("Sources in replacement history cannot be deleted")
             cur = self._db.execute("DELETE FROM facilitation_packages WHERE id=? AND source='custom'", (package_id,))
             if cur.rowcount:
                 self._db.execute("DELETE FROM legal_citations WHERE package_id=?", (package_id,))
-                self._db.execute("DELETE FROM admin_sources WHERE package_id=?", (package_id,))
                 self._db.execute("DELETE FROM document_chunks WHERE package_id=?", (package_id,))
-            self._db.commit()
-            self.version += 1
+                if not archive:
+                    self._db.execute("DELETE FROM admin_sources WHERE package_id=?", (package_id,))
+                    self._db.execute("DELETE FROM knowledge_workflow WHERE package_id=?", (package_id,))
+                    self._db.execute("DELETE FROM knowledge_source_keys WHERE package_id=?", (package_id,))
+            if not archive:
+                self._db.commit()
+                self.version += 1
             return bool(cur.rowcount)
+
+    def create_knowledge(self, pkg: FacilitationPackage, *, draft: bool, source: dict | None = None,
+                         replaces: str | None = None, identities: list[SourceIdentity] | None = None,
+                         acknowledged: list[str] | None = None) -> bool:
+        with self._lock:
+            with self._db:
+                if replaces or identities:
+                    self._db.execute("BEGIN IMMEDIATE")
+                if identities:
+                    self.check_source_duplicates(identities, acknowledged or [])
+                if replaces:
+                    previous = self.get_package(replaces)
+                    if not draft or not previous or previous.source != "custom":
+                        raise ReplacementConflict("Choose a published, editor-added source to replace")
+                    if self._db.execute("SELECT 1 FROM knowledge_replacements WHERE previous_id=?", (replaces,)).fetchone():
+                        raise ReplacementConflict("This source already has a replacement")
+                existing = self._db.execute("SELECT 1 FROM knowledge_workflow WHERE package_id=?", (pkg.id,)).fetchone()
+                if existing or self.get_package(pkg.id):
+                    return False
+                if draft:
+                    self._db.execute("INSERT INTO knowledge_workflow VALUES (?, 'draft', ?)",
+                                     (pkg.id, json.dumps(pkg.to_dict(), ensure_ascii=False)))
+                else:
+                    self.upsert_package(pkg, commit=False)
+                if source:
+                    self.add_admin_source(commit=False, **source)
+                if identities:
+                    self._write_source_keys(pkg.id, identities)
+                if replaces:
+                    self._db.execute("INSERT INTO knowledge_replacements (previous_id, replacement_id, created_at) VALUES (?, ?, ?)",
+                                     (replaces, pkg.id, now_iso()))
+            if not draft:
+                self.version += 1
+            return True
+
+    def knowledge_entries(self) -> list[tuple[FacilitationPackage, str]]:
+        with self._lock:
+            rows = self._db.execute("SELECT status, snapshot FROM knowledge_workflow WHERE status <> 'published'").fetchall()
+            return [(FacilitationPackage.from_dict(json.loads(row['snapshot'])), row['status']) for row in rows] + [
+                (pkg, 'published') for pkg in self.list_packages()]
+
+    def edit_knowledge_draft(self, package_id: str, fields: dict) -> tuple[str, FacilitationPackage | None]:
+        with self._lock, self._db:
+            row = self._db.execute("SELECT status, snapshot FROM knowledge_workflow WHERE package_id=?", (package_id,)).fetchone()
+            if not row:
+                return ("invalid" if self.get_package(package_id) else "missing"), None
+            if row["status"] != "draft":
+                return "invalid", None
+            snapshot = json.loads(row["snapshot"])
+            if snapshot["source"] != "custom":
+                return "invalid", None
+            imported = self._db.execute("SELECT 1 FROM admin_sources WHERE package_id=?", (package_id,)).fetchone()
+            if imported and any(field.startswith(("summary_", "details_", "keywords_", "follow_ups_")) for field in fields):
+                raise ValueError("Only source details can be edited for an import")
+
+            updated = {**snapshot, **fields}
+            if not (updated["title_ar"].strip() or updated["title_en"].strip()):
+                raise ValueError("Provide a title in at least one language")
+            if not any(updated[key].strip() for key in ("summary_ar", "summary_en", "details_ar", "details_en")):
+                raise ValueError("Provide a summary or details")
+            effective = parse_date(updated["effective_date"])
+            expiry = parse_date(updated["expiry_date"])
+            if effective and expiry and expiry < effective:
+                raise ValueError("Expiry date must be on or after the effective date")
+
+            cursor = self._db.execute("UPDATE knowledge_workflow SET snapshot=? WHERE package_id=? AND status='draft' AND snapshot=?",
+                                      (json.dumps(updated, ensure_ascii=False), package_id, row["snapshot"]))
+            if not cursor.rowcount:
+                return "invalid", None
+            self._db.execute("UPDATE admin_sources SET title=? WHERE package_id=?",
+                             (updated["title_en"] or updated["title_ar"], package_id))
+            return "draft", FacilitationPackage.from_dict(updated)
+
+    def knowledge_replacements(self) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM knowledge_replacements ORDER BY created_at, previous_id").fetchall()
+        return [dict(row) for row in rows]
+
+    def knowledge_library(self) -> tuple[int, list[tuple[FacilitationPackage, str]], list[dict], list[dict]]:
+        with self._lock:
+            return self.version, self.knowledge_entries(), self.list_admin_sources(), self.knowledge_replacements()
+
+    def unlink_replacement(self, replacement_id: str) -> bool:
+        with self._lock, self._db:
+            return bool(self._db.execute("DELETE FROM knowledge_replacements WHERE replacement_id=? AND published_at IS NULL",
+                                         (replacement_id,)).rowcount)
+
+    def _set_workflow_status(self, pkg: FacilitationPackage, target: str) -> None:
+        self._db.execute("INSERT OR REPLACE INTO knowledge_workflow VALUES (?, ?, ?)",
+                         (pkg.id, target, json.dumps(pkg.to_dict(), ensure_ascii=False)))
+        self._db.execute("UPDATE admin_sources SET status=? WHERE package_id=?", (target, pkg.id))
+
+    def transition_knowledge(self, package_id: str, target: str) -> str:
+        transitions = {"draft": {"review"}, "review": {"draft"}, "published": {"superseded"}}
+        with self._lock:
+            with self._db:
+                self._db.execute("BEGIN IMMEDIATE")
+                row = self._db.execute("SELECT status, snapshot FROM knowledge_workflow WHERE package_id=?", (package_id,)).fetchone()
+                pkg = FacilitationPackage.from_dict(json.loads(row['snapshot'])) if row else self.get_package(package_id)
+                if not pkg:
+                    return "missing"
+                current = row['status'] if row else 'published'
+                if pkg.source != 'custom' or target not in transitions.get(current, set()):
+                    return "invalid"
+                if target == 'superseded':
+                    if self._db.execute("SELECT 1 FROM knowledge_replacements WHERE previous_id=? AND published_at IS NULL",
+                                        (package_id,)).fetchone():
+                        raise ReplacementConflict("Publish or unlink the replacement before superseding this source")
+                    self.delete_package(package_id, archive=True)
+                self._set_workflow_status(pkg, target)
+            if target == 'superseded':
+                self.version += 1
+            return target
+
+    def draft_source(self, package_id: str) -> tuple[str, FacilitationPackage | None, str | None]:
+        with self._lock:
+            row = self._db.execute("SELECT status, snapshot FROM knowledge_workflow WHERE package_id=?", (package_id,)).fetchone()
+            if not row:
+                return ("invalid" if self.get_package(package_id) else "missing"), None, None
+            if row["status"] not in {"draft", "review"}:
+                return row["status"], None, None
+            pkg = FacilitationPackage.from_dict(json.loads(row["snapshot"]))
+            if pkg.source != "custom":
+                return "invalid", None, None
+            link = self._db.execute("SELECT previous_id FROM knowledge_replacements WHERE replacement_id=? AND published_at IS NULL",
+                                    (package_id,)).fetchone()
+            return row["status"], pkg, link["previous_id"] if link else None
+
+    def publish_knowledge(self, pkg: FacilitationPackage, chunks: list[DocumentChunk], replaces: str | None,
+                          verify_index: Callable[[int, list[FacilitationPackage], list[DocumentChunk]], _Index]) -> _Index:
+        with self._lock:
+            with self._db:
+                self._db.execute("BEGIN IMMEDIATE")
+                if self.draft_source(pkg.id) != ("review", pkg, replaces):
+                    raise ReplacementConflict("The source or replacement link changed during verification. Reload and retry.")
+                if replaces:
+                    previous = self.get_package(replaces)
+                    if not previous or previous.source != "custom":
+                        raise ReplacementConflict("The source to replace is no longer published")
+                    self.delete_package(replaces, archive=True)
+                    self._set_workflow_status(previous, "superseded")
+                self.upsert_package(pkg, commit=False, chunks=chunks)
+                self._set_workflow_status(pkg, "published")
+                if replaces:
+                    self._db.execute("UPDATE knowledge_replacements SET published_at=? WHERE replacement_id=?",
+                                     (now_iso(), pkg.id))
+                index = verify_index(self.version + 1, self.list_packages(), self.list_chunks())
+            self.version += 1
+            return index
 
     def _row_to_pkg(self, row: sqlite3.Row) -> FacilitationPackage:
         d = dict(row)
@@ -175,11 +460,15 @@ class Store:
             out.append(DocumentChunk(**d))
         return out
 
+    def search_snapshot(self) -> tuple[int, list[FacilitationPackage], list[DocumentChunk]]:
+        with self._lock:
+            return self.version, self.list_packages(), self.list_chunks()
+
     def set_chunk_embeddings(self, items: list[tuple[str, list[float]]], model: str) -> None:
         """Persist dense vectors for chunks (does not bump the knowledge version)."""
         with self._lock:
             self._db.executemany("UPDATE document_chunks SET embedding=?, embedding_model=? WHERE id=?",
-                                 [(json.dumps([round(x, 6) for x in vec]), model, cid) for cid, vec in items])
+                                 [(_stored_vector(vec), model, cid) for cid, vec in items])
             self._db.commit()
 
     def embedding_stats(self) -> dict:
@@ -236,20 +525,32 @@ class Store:
         return t
 
     # ---- escalation tickets ---------------------------------------------
-    def create_ticket(self, *, session_id: str, reason: str, lang: str, mode: str,
-                      question: str, summary: str) -> EscalationTicket:
-        t = EscalationTicket(_uid("esc"), session_id, now_iso(), "open", reason, lang, mode, question, summary)
-        with self._lock:
-            seq = self._db.execute("SELECT COALESCE(MAX(seq),0)+1 FROM escalation_tickets").fetchone()[0]
-            self._db.execute("INSERT INTO escalation_tickets VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                             (t.id, t.session_id, t.created_at, t.status, t.reason, t.lang, t.mode,
-                              t.question, t.summary, t.crm_reference, seq))
-            self._db.commit()
-        return t
+    def create_ticket(self, *, session_id: str, reason: str, lang: str, mode: str, channel: str,
+                      question: str, summary: str, request_key: str | None) -> tuple[EscalationTicket, str, bool]:
+        request_hash = _digest("request:" + request_key) if request_key else None
+        receipt = _digest("receipt:" + request_key) if request_key else secrets.token_urlsafe(32)
+        ticket = EscalationTicket(_uid("esc"), session_id, now_iso(), "new", reason, lang, mode, question,
+                                  summary, channel=channel)
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            if request_hash:
+                row = self._db.execute("SELECT * FROM escalation_tickets WHERE request_hash=?", (request_hash,)).fetchone()
+                if row:
+                    return self._row_to_ticket(row), receipt, False
+            self._db.execute("""INSERT INTO escalation_tickets
+                (id, session_id, created_at, status, reason, lang, mode, question, summary, channel, request_hash, receipt_hash, seq)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(seq),0)+1 FROM escalation_tickets))""",
+                (ticket.id, session_id, ticket.created_at, ticket.status, reason, lang, mode, question, summary,
+                 channel, request_hash, _digest(receipt)))
+        return ticket, receipt, True
 
-    def list_tickets(self) -> list[EscalationTicket]:
+    def list_tickets(self, agent_id: str | None = None) -> list[EscalationTicket]:
         with self._lock:
-            rows = self._db.execute("SELECT * FROM escalation_tickets ORDER BY seq DESC").fetchall()
+            if agent_id is None:
+                rows = self._db.execute("SELECT * FROM escalation_tickets ORDER BY seq DESC").fetchall()
+            else:
+                rows = self._db.execute("""SELECT * FROM escalation_tickets
+                    WHERE owner_id=? OR (owner_id IS NULL AND owner='' AND status='new') ORDER BY seq DESC""", (agent_id,)).fetchall()
         return [self._row_to_ticket(r) for r in rows]
 
     def get_ticket(self, ticket_id: str) -> EscalationTicket | None:
@@ -257,18 +558,128 @@ class Store:
             row = self._db.execute("SELECT * FROM escalation_tickets WHERE id=?", (ticket_id,)).fetchone()
         return self._row_to_ticket(row) if row else None
 
-    def update_ticket(self, ticket_id: str, *, status: str | None = None, crm_reference: str | None = None) -> None:
+    def ticket_by_receipt(self, ticket_id: str, receipt: str) -> EscalationTicket | None:
         with self._lock:
-            if status:
-                self._db.execute("UPDATE escalation_tickets SET status=? WHERE id=?", (status, ticket_id))
-            if crm_reference:
-                self._db.execute("UPDATE escalation_tickets SET crm_reference=? WHERE id=?", (crm_reference, ticket_id))
-            self._db.commit()
+            row = self._db.execute("SELECT * FROM escalation_tickets WHERE id=? AND receipt_hash=?",
+                                   (ticket_id, _digest(receipt))).fetchone()
+        return self._row_to_ticket(row) if row else None
+
+    @staticmethod
+    def can_read_ticket(ticket: EscalationTicket, agent_id: str) -> bool:
+        return ticket.owner_id == agent_id or (ticket.owner_id is None and not ticket.owner and ticket.status == "new")
+
+    def _record_ticket_change(self, ticket: EscalationTicket, *, status: str, owner_id: str | None, owner: str,
+                              actor_id: str, actor: str, action: str, note: str = "") -> None:
+        now = now_iso()
+        self._db.execute("""UPDATE escalation_tickets SET status=?, owner_id=?, owner=?, updated_at=?,
+            first_action_at=CASE WHEN ? IS NULL THEN first_action_at ELSE COALESCE(first_action_at,?) END,
+            version=version+1 WHERE id=?""", (status, owner_id, owner, now, owner_id, now, ticket.id))
+        self._db.execute("""INSERT INTO ticket_activity (ticket_id, changed_at, status, owner, actor_id, actor, action, note)
+            VALUES (?,?,?,?,?,?,?,?)""", (ticket.id, now, status, owner, actor_id, actor, action, note))
+
+    def act_on_ticket(self, ticket_id: str, *, actor_id: str, actor: str, supervisor: bool,
+                      action: str, version: int, assignee: str | None, note: str, category: str | None,
+                      allow_demo: bool, allow_waiting: bool) -> EscalationTicket | None:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            ticket = self.get_ticket(ticket_id)
+            if actor_id.startswith("staff-"):
+                account = self.staff_account(actor_id)
+                if not account or not account["active"]:
+                    return None
+            if not ticket or (not supervisor and not self.can_read_ticket(ticket, actor_id)):
+                return None
+            if version != ticket.version:
+                raise TicketConflict("stale_ticket")
+            status, owner_id, owner = ticket.status, ticket.owner_id, ticket.owner
+            if action == "claim" and not supervisor and status == "new" and owner_id is None:
+                status, owner_id, owner = "in_progress", actor_id, actor
+            elif action == "assign" and supervisor and status in {"new", "in_progress", "waiting"}:
+                if assignee:
+                    account = self.staff_account(assignee)
+                    if allow_demo and assignee == "demo-support":
+                        account = {"name": "Local support agent", "role": "support", "active": True}
+                    if not account or not account["active"] or account["role"] != "support":
+                        raise TicketConflict("invalid_assignee")
+                    status, owner_id, owner = "in_progress", assignee, account["name"]
+                else:
+                    status, owner_id, owner = "new", None, ""
+            elif action == "reopen" and supervisor and status in {"resolved", "closed"}:
+                status, owner_id, owner = "new", None, ""
+            elif (supervisor or owner_id == actor_id) and status in {"in_progress", "waiting"}:
+                if action == "resolve" and note:
+                    status = "resolved"
+                elif action == "wait" and allow_waiting and status == "in_progress":
+                    status = "waiting"
+                elif action == "resume" and status == "waiting":
+                    status = "in_progress"
+                elif action == "flag" and category:
+                    result = self._db.execute("INSERT OR IGNORE INTO ticket_knowledge_gaps VALUES (?,?)", (ticket.id, category))
+                    if not result.rowcount:
+                        return ticket
+                    note = category
+                elif action != "note" or not note:
+                    raise TicketConflict("invalid_ticket_action")
+            else:
+                raise TicketConflict("invalid_ticket_action")
+            self._record_ticket_change(ticket, status=status, owner_id=owner_id, owner=owner, actor_id=actor_id,
+                                       actor=actor, action=action, note=note)
+            return self.get_ticket(ticket_id)
+
+    def ticket_activity(self, ticket: EscalationTicket) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute("""SELECT changed_at, status, owner, actor_id, actor, action, note
+                FROM ticket_activity WHERE ticket_id=? ORDER BY seq""", (ticket.id,)).fetchall()
+        return [{"changed_at": ticket.created_at, "status": "new", "owner": "", "action": "created"}, *map(dict, rows)]
+
+    def create_staff(self, name: str, role: str, created_by: str) -> tuple[dict, str]:
+        staff_id, token = _uid("staff"), "yosr_" + secrets.token_urlsafe(32)
+        with self._lock, self._db:
+            self._db.execute("INSERT INTO staff_accounts VALUES (?,?,?,?,?,?,?)",
+                             (staff_id, name, role, _digest(token), 1, now_iso(), created_by))
+            return self.staff_account(staff_id), token
+
+    def staff_account(self, staff_id: str) -> dict | None:
+        with self._lock:
+            row = self._db.execute("SELECT id, name, role, active FROM staff_accounts WHERE id=?", (staff_id,)).fetchone()
+        return dict(row) if row else None
+
+    def staff_for_token(self, token: str) -> dict | None:
+        with self._lock:
+            row = self._db.execute("SELECT id, name, role FROM staff_accounts WHERE token_hash=? AND active=1",
+                                   (_digest(token),)).fetchone()
+        return dict(row) if row else None
+
+    def list_staff(self, role: str | None = None, *, active_only: bool = False) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute("""SELECT id, name, role, active FROM staff_accounts
+                WHERE (? IS NULL OR role=?) AND (?=0 OR active=1) ORDER BY name, id""", (role, role, active_only)).fetchall()
+        return list(map(dict, rows))
+
+    def disable_staff(self, staff_id: str, *, actor_id: str, actor: str) -> bool:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            result = self._db.execute("UPDATE staff_accounts SET active=0 WHERE id=?", (staff_id,))
+            if not result.rowcount:
+                return False
+            cases = self._db.execute("SELECT * FROM escalation_tickets WHERE owner_id=? AND status IN ('in_progress','waiting')",
+                                     (staff_id,)).fetchall()
+            for case in cases:
+                self._record_ticket_change(self._row_to_ticket(case), status="new", owner_id=None, owner="",
+                                           actor_id=actor_id, actor=actor, action="account_disabled")
+        return True
+
+    def knowledge_gap_counts(self) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute("SELECT category, COUNT(*) AS count FROM ticket_knowledge_gaps GROUP BY category").fetchall()
+        return list(map(dict, rows))
 
     @staticmethod
     def _row_to_ticket(row: sqlite3.Row) -> EscalationTicket:
         d = dict(row)
         d.pop("seq", None)
+        d.pop("request_hash", None)
+        d.pop("receipt_hash", None)
         return EscalationTicket(**d)
 
     # ---- analytics events -------------------------------------------------
@@ -314,13 +725,14 @@ class Store:
         return [dict(r) for r in rows]
 
     # ---- admin-added sources (uploads / links) ingestion metadata ----------
-    def add_admin_source(self, **kw) -> None:
+    def add_admin_source(self, *, commit: bool = True, **kw) -> None:
         cols = ("package_id", "created_at", "kind", "title", "source_url", "filename", "method", "ocr_used", "chars", "chunks", "status")
         kw.setdefault("created_at", now_iso())
         with self._lock:
             self._db.execute("INSERT OR REPLACE INTO admin_sources (%s) VALUES (%s)" % (",".join(cols), ",".join("?" for _ in cols)),
                              [kw.get(c) for c in cols])
-            self._db.commit()
+            if commit:
+                self._db.commit()
 
     def list_admin_sources(self) -> list[dict]:
         with self._lock:

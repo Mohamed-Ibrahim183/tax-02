@@ -1,22 +1,19 @@
-"""Bilingual (Arabic / Egyptian colloquial / English) grounded retrieval + answer engine.
-
-Pipeline: PII-masked query -> normalize (AR/EN, colloquial map, stemming, stopwords)
--> hybrid scoring (dense vector cosine similarity over embedded passages [app/embeddings.py]
-+ BM25 over weighted fields + keyword-phrase bonus + idf-weighted coverage confidence) -> strict grounded answer built ONLY from matched entries
-(+ optional LLM rephrasing through app/llm_adapter.py) -> citations, expiry check,
-disclaimer, 3 follow-ups, or apology + clarifying question + human escalation.
-"""
+"""Bilingual tax answers from reviewed provisions, plus a separate hybrid search index."""
 from __future__ import annotations
 
 import math
 import re
 from collections import Counter
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from threading import RLock
 
 from .embeddings import EmbeddingProvider, cosine_many, get_provider
 from .llm_adapter import LLMAdapter, NullAdapter, model_of
-from .models import FacilitationPackage
-from .store import Store, bullets
+from .models import DocumentChunk, FacilitationPackage
+from .store import Store
+from .tax_answers import (AMBIGUOUS_PROPERTY, ANNUAL_CHOICE, ANNUAL_PROPERTY, ANNUAL_PROPERTY_REPLY,
+                          PROPERTY_QUESTION, TRANSFER_CHOICE, question_key, reviewed_answer)
 
 # --------------------------------------------------------------------------
 # Normalization
@@ -140,6 +137,20 @@ def detect_lang(text: str) -> str:
     return "ar" if ar >= en * 0.5 and ar > 0 else "en"
 
 
+def resolve_voice_language(text: str, preference: str, detected: str | None, previous: str | None) -> str:
+    """Honor an explicit call language and let clear speech switch an automatic call."""
+    if preference in ("ar", "en"):
+        return preference
+    ar, en = len(_AR_LETTER.findall(text)), len(_LATIN_LETTER.findall(text))
+    if ar > en * 2:
+        return "ar"
+    if en > ar * 2:
+        return "en"
+    if ar or en:
+        return next((lang for lang in (detected, previous) if lang in ("ar", "en")), detect_lang(text))
+    return next((lang for lang in (previous, detected) if lang in ("ar", "en")), "ar")
+
+
 # --------------------------------------------------------------------------
 # Static bilingual texts
 # --------------------------------------------------------------------------
@@ -147,32 +158,67 @@ DISCLAIMER = {
     "ar": "تنبيه: هذه الإجابة استرشادية فقط ولا تُعد فتوى ضريبية أو رأيًا قانونيًا ملزمًا. للحصول على قرار نهائي يرجى الرجوع إلى النص الرسمي أو التواصل مع مصلحة الضرائب المصرية.",
     "en": "Disclaimer: this answer is advisory only and is not a legally binding tax ruling (fatwa) or legal opinion. For a final decision please refer to the official text or contact the Egyptian Tax Authority.",
 }
-OFFICIAL_NOTE = {
-    "ar": "المقتطفات مأخوذة آليًا من وثيقة رسمية منشورة على بوابة مصلحة الضرائب المصرية (قد تحتوي على أخطاء استخراج/OCR)؛ راجع النص الأصلي.",
-    "en": "Excerpts were extracted automatically from an official document published on the ETA portal (may contain extraction/OCR errors); check the original text.",
+# Match conversational phrases independently of the search tokenizer and its stopwords.
+_SOCIAL_PATTERNS = {
+    "salam": r"(?:و?عليكم السلام|(?:السلام|سلامو?) (?:عليكم|عليكو|عليكوا)(?: ورحمه الله(?: وبركاته)?)?|سلامو?عليكو(?:ا|م)?|سلامعليكم|ساماريكو|سلام|(?:as )?sala+m (?:a|3)la[yi](?:k|c)[ou]m)",
+    "greeting": r"hi+|hey+|hello+|hiya|yo|مرحبا?|اهلا|اهلين|هاي|هلا",
+    "wellbeing": r"how are you(?: doing)?|how s it going|ازيك(?:م)?|عامل(?:ه|ين)? ايه|اخبارك ايه|كيف حالك(?:م)?",
+    "audio_check": (r"(?:(?:ازيك|ازايك|اذيك|ازيكم|اهلا|الو) )?(?:انت )?"
+                    r"(?:سامعني|سمعني|سامع صوتي)(?: (?:كويس|كويز|واضح|بوضوح))?"
+                    r"|(?:can you|do you) hear me(?: (?:clearly|okay|ok))?"),
+    "morning": r"good morning|صباح (?:الخير|النور|الفل|الياسمين)",
+    "evening": r"good (?:afternoon|evening)|مساء (?:الخير|النور|الفل|الياسمين)",
+    "thanks": r"thanks|thank you(?: very much)?|شكرا(?: ليك| كتير| جزيلا)?|متشكر(?:ه)?|تسلم(?:ي)?",
+    "goodbye": r"bye|goodbye|good night|مع السلامه|تصبح علي خير|اشوفك بعدين|باي",
+    "acknowledgment": r"ok(?:ay)?|تمام|ماشي|اوك",
+    "identity": r"who are you|مين انت|انت مين",
+    "capabilities": r"what can you do|بتعمل ايه|ممكن تساعدني في ايه",
 }
-ITIDA_NOTE = {
-    "ar": "المصدر: صفحة مسار TAX-02 الرسمية على موقع هاكاثون المالية العامة (ITIDA)، وهي توضيحات للمسابقة وليست نصًا تشريعيًا؛ راجع القوانين والقرارات المشار إليها.",
-    "en": "Source: the official TAX-02 track page on the Public Finance Impact Hackathon site (ITIDA); these are competition clarifications, not legal text. Check the laws and decisions it points to.",
+_SOCIAL_RULES = {kind: re.compile(pattern) for kind, pattern in _SOCIAL_PATTERNS.items()}
+_GREETING_KINDS = {"greeting", "salam", "morning", "evening"}
+
+SMALLTALK_FALLBACK = {"ar": "أهلًا بيك! أقدر أساعدك في إيه؟", "en": "Hey! How can I help?"}
+_SOCIAL_REPLIES = {
+    "greeting": SMALLTALK_FALLBACK,
+    "salam": {"ar": "وعليكم السلام! أهلًا بيك. أقدر أساعدك في إيه؟", "en": "Peace be upon you too! How can I help?"},
+    "wellbeing": {"ar": "تمام، شكرًا إنك سألت! أقدر أساعدك في إيه؟", "en": "I'm doing well, thanks for asking! How can I help?"},
+    "audio_check": {"ar": "أيوه، سامعك كويس. اتفضل!", "en": "Yes, I can hear you. Go ahead!"},
+    "morning": {"ar": "صباح النور! أقدر أساعدك في إيه؟", "en": "Good morning! How can I help?"},
+    "evening": {"ar": "مساء النور! أقدر أساعدك في إيه؟", "en": "Hello! How can I help?"},
+    "thanks": {"ar": "العفو! تحت أمرك.", "en": "You're welcome!"},
+    "goodbye": {"ar": "مع السلامة، ويومك سعيد!", "en": "Take care!"},
+    "acknowledgment": {"ar": "تمام، معاك لو احتجت حاجة تانية.", "en": "Got it. I'm here if you need anything else."},
+    "identity": {"ar": "أنا يُسْر، مساعدك في التيسيرات الضريبية.", "en": "I'm Yousr, your tax facilitation assistant."},
+    "capabilities": {"ar": "أقدر أساعدك تفهم التيسيرات الضريبية وشروطها وخطواتها.", "en": "I can explain tax relief options, eligibility, and next steps."},
 }
-ADMIN_DOC_NOTE = {
-    "ar": "المقتطفات مأخوذة من مستند أو رابط أضافه مسؤول النظام (قد يحتوي على أخطاء استخراج/OCR)؛ راجع المصدر الأصلي.",
-    "en": "Excerpts come from a document or link added by an administrator (may contain extraction/OCR errors); check the original source.",
+_GREETING_ACK = {
+    "ar": {"greeting": "أهلًا بيك!", "salam": "وعليكم السلام!", "morning": "صباح النور!", "evening": "مساء النور!"},
+    "en": {"greeting": "Hey!", "salam": "Peace be upon you too!", "morning": "Good morning!", "evening": "Hello!"},
 }
-_GREETING_RE = re.compile(
-    r"^\s*(hi+|hey+|hello+|hiya|yo|good\s+(morning|afternoon|evening|night)|how\s+are\s+you\S*|thanks?(\s+you)?|thank\s+you"
-    r"|ok(ay)?|bye|goodbye|who\s+are\s+you|what\s+can\s+you\s+do"
-    r"|مرحب[اًا]*|اهلا|أهلا|أهلًا|اهلًا|هاي|هلا|السلام\s+عليكم\S*|سلام|صباح\s+\S+|مساء\s+\S+|ازيك|إزيك|ازيكم|عامل\s+ايه|شكرا\S*|شكرًا|تمام|مين\s+انت|انت\s+مين)"
-    r"[\s!?.؟،,]*$", re.I)
-SMALLTALK_FALLBACK = {
-    "ar": "أهلًا بك! أنا يوسر — الضرائب أصبحت أسهل. اسألني مثلًا عن النظام الضريبي المبسط للمشروعات الصغيرة، أو الإعفاء من غرامات التأخير، أو إنهاء النزاعات الضريبية.",
-    "en": "Hello! I'm Yousr — taxes have become easier. Ask me, for example, about the simplified tax regime for small businesses, late-payment penalty waivers or settling tax disputes.",
-}
+
+
+def _social_phrase(message: str) -> str:
+    return " ".join(_WORD.findall(_ar_chars(message.casefold())))
+
+
+def smalltalk_intent(message: str) -> str | None:
+    phrase = _social_phrase(message)
+    return next((kind for kind, rule in _SOCIAL_RULES.items() if rule.fullmatch(phrase)), None)
 
 
 def is_smalltalk(message: str) -> bool:
-    """Greetings / thanks / "how are you" — answered by the LLM directly (no retrieval, no escalation)."""
-    return bool(_GREETING_RE.match(message or ""))
+    return smalltalk_intent(message) is not None
+
+
+def split_greeting(message: str) -> tuple[str | None, str]:
+    """Strip a recognized greeting prefix for search without rewriting the user's question."""
+    words = list(re.finditer(r"[\w\u064B-\u065F\u0670]+", message))
+    for word in reversed(words[:8]):
+        kind = smalltalk_intent(message[:word.end()])
+        rest = message[word.end():].lstrip(" \t\n\r،,!.؟?؛:—–")
+        if kind in _GREETING_KINDS and rest:
+            return kind, rest
+    return None, message
 
 
 def llm_meta(adapter: LLMAdapter, reply) -> dict:
@@ -189,50 +235,48 @@ def llm_meta(adapter: LLMAdapter, reply) -> dict:
             "llm_fallback_reason": reason, "llm_notice": None}
 
 
-SAMPLE_NOTE = {
-    "ar": "المحتوى مستند إلى بيانات نموذجية منظمة وليس نصًا قانونيًا رسميًا أو شاملًا.",
-    "en": "Content is based on structured starter sample data, not official or exhaustive legal text.",
+_RECOVERY_REPLIES = {
+    "needs_clarification": {
+        "ar": "أقدر أساعدك. ممكن تقولّي سؤالك عن إيه؟",
+        "en": "I can help. What would you like to ask about?",
+    },
+    "out_of_scope": {
+        "ar": "أنا بساعد في التيسيرات الضريبية في مصر. لو عندك سؤال عنها، قولّي.",
+        "en": "I can help with tax relief in Egypt. If you have a question about that, just ask.",
+    },
+    "unsupported_tax": {
+        "ar": "المصادر اللي معايا مش كفاية للإجابة عن النقطة دي. تقدر تتأكد من مصلحة الضرائب.",
+        "en": "The sources I have don't cover that detail. You can check with the Egyptian Tax Authority.",
+    },
 }
-INTRO = {
-    "external": {"ar": "بحسب بيانات التيسيرات الضريبية المتاحة لدي:", "en": "Based on the tax facilitation data available to me:"},
+VOICE_REPEAT = {
+    "ar": "معلش، ما سمعتكش كويس. ممكن تقولها تاني؟",
+    "en": "I didn't catch that. Could you say it again?",
 }
-RELATED = {"ar": "قد يهمك أيضًا:", "en": "You may also be interested in:"}
-LABELS = {
-    "ar": {"ref": "المرجع", "eff": "تاريخ السريان", "exp": "تاريخ الانتهاء", "none": "غير محدد", "key": "النقاط الرئيسية",
-           "elig": "الأهلية والنطاق", "script": "نص مقترح للرد على الممول", "evidence": "أقرب فقرة مطابقة"},
-    "en": {"ref": "Reference", "eff": "Effective", "exp": "Expiry", "none": "not specified", "key": "Key points",
-           "elig": "Eligibility & scope", "script": "Suggested script for the taxpayer", "evidence": "Closest matching passage"},
-}
-OUT_OF_SCOPE = {
-    "ar": ("عذرًا، لم أجد في بيانات التيسيرات الضريبية المتاحة لدي إجابة موثوقة عن سؤالك، ولن أخمّن حتى لا أضللك. "
-           "هل يمكنك توضيح الموضوع المقصود؟ (مثل: النظام المبسط للمشروعات الصغيرة، إنهاء المنازعات، غرامات التأخير، الإقرار المعدّل، المقاصة، خدمات المستثمرين)."),
-    "en": ("Sorry, I could not find a reliable answer to your question in the tax facilitation data available to me, and I will not guess. "
-           "Could you clarify the topic you mean? (e.g. simplified regime for small businesses, dispute settlement, late fees, amended returns, offsetting, investor services)."),
-}
-CLARIFY = {
-    "ar": "أي تيسير ضريبي تقصد تحديدًا، وهل أنت ممول فرد/منشأة أم مستثمر؟",
-    "en": "Which tax facilitation do you mean exactly, and are you an individual/business taxpayer or an investor?",
-}
-ESCALATION_NOTE = {
-    "ar": "تم تحويل محادثتك إلى موظف مختص بمصلحة الضرائب المصرية مع ملخص كامل للمحادثة حتى لا تضطر لإعادة الشرح (دون أي بيانات شخصية).",
-    "en": "Your conversation has been referred to an Egyptian Tax Authority specialist together with a full conversation summary, so you will not need to repeat yourself (no personal data included).",
-}
+_TAX_WORD = re.compile(
+    r"\b(?:tax(?:es|ation|payer|payers)?|vat|withholding|levy|decree|ضريب\w*|الضريب\w*|ضرايب|الضرايب|"
+    r"ضريبه|اقرار\w*|الاقرار\w*|تيسير\w*|التيسير\w*|ممول\w*|الممول\w*|"
+    r"late payment penalt\w*|غرامات التاخير|مقابل التاخير)\b", re.I)
+_VAGUE_QUESTION = re.compile(
+    r"help|help me|can you help(?: me)?|i (?:have|got) a (?:tax )?question|tax (?:help|question)"
+    r"|مساعده|ممكن تساعدني|ممكن اسال|عندي سوال(?: ضريبي| عن الضرايب)?|استفسار(?: ضريبي)?|الضرايب")
+
+
 HUMAN_REQUEST = {
-    "ar": "بالطبع، سأحوّلك إلى موظف مختص. ",
-    "en": "Of course, I am referring you to a human specialist. ",
+    "ar": "أكيد. تقدر تكلم مختص في مصلحة الضرائب المصرية على ١٦٣٩٥.",
+    "en": "Of course. You can reach a specialist at the Egyptian Tax Authority on 16395.",
 }
 DEFAULT_FOLLOW_UPS = {
-    "ar": ["ما شروط الاستفادة من النظام الضريبي المبسط للمشروعات الصغيرة؟", "كيف أنهي نزاعًا ضريبيًا عن سنوات سابقة؟", "كيف أُعفى من غرامات التأخير؟"],
-    "en": ["What are the conditions of the simplified tax regime for small businesses?", "How can I settle a tax dispute for previous years?", "How can I get late-payment penalties waived?"],
+    "ar": ["ما شروط النظام الضريبي المبسط للمشروعات الصغيرة؟", "ما هي ضريبة التصرفات العقارية؟", "ما هي الضريبة العقارية؟"],
+    "en": ["What are the conditions of the simplified tax regime for small businesses?", "What is the property transfer tax?", "What is property tax?"],
 }
 _HUMAN_RE = re.compile(
     r"(talk|speak|chat|connect)\s+(to|with)\s+(a\s+|an\s+|the\s+)?(human|person|agent|representative|someone|officer|specialist)"
     r"|human agent|real person|live agent|customer service|escalate"
+    r"|(?:اريد|عايز|عاوزه|ممكن|حابب|محتاج)\s+(?:التحدث|الكلام|اتحدث)\s+(?:مع|الي)\s+(?:موظف|احد|حد|مختص|شخص)"
     r"|اتكلم\s+(مع|الي|الى)\s+(موظف|حد|شخص|مختص)|اكلم\s+(موظف|حد|شخص|مختص)|كلمني\s+(موظف|حد)"
     r"|موظف\s+بشري|ممثل\s+(خدمه|خدمة)|شخص\s+حقيقي|موظف\s+(خدمه|خدمة)\s+العملاء|حولني\s+(ل|الي|إلى)",
     re.IGNORECASE)
-_ELIG_RE = re.compile(r"^(الأهلية|الاهلية|النطاق|المستفيدون|الشرط|لا يسري|Eligibility|Scope|Beneficiaries|Condition|Not applicable)", re.I)
-
 MIN_SCORE = 1.0
 MIN_COVERAGE = 0.2
 OFFICIAL_MIN_COVERAGE = 0.34  # long official documents match stray words more easily -> stricter lexical gate
@@ -258,13 +302,30 @@ class Hit:
         self.lexical, self.dense = lexical, dense
 
 
+class SearchVerificationError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class _SearchIndex:
+    version: int
+    packages: list[FacilitationPackage]
+    docs: list[Counter]
+    phrases: list[set[str]]
+    frequencies: Counter
+    average_length: float
+    vectors: list[list[float]]
+    owners: list[str]
+    readiness: dict[str, dict]
+
+
 class Assistant:
     def __init__(self, store: Store, adapter: LLMAdapter | None = None,
                  embedder: EmbeddingProvider | None = None) -> None:
         self.store = store
         self.adapter = adapter or NullAdapter()
         self.embedder = embedder or get_provider(tokenizer=tokenize)
-        self._loaded_version = -1
+        self._index_lock = RLock()
         self.reload()
 
     def retrieval_info(self) -> dict:
@@ -272,79 +333,164 @@ class Assistant:
         return {"retrieval_backend": RETRIEVAL_BACKEND, "embedding_provider": self.embedder.name,
                 "embedding_dim": self.embedder.dim, "dense_weight": DENSE_WEIGHT,
                 "dense_threshold": self.embedder.dense_threshold, "dense_floor": self.embedder.dense_floor,
-                "indexed_vectors": len(self._vec_owner),
+                "indexed_vectors": len(self._index.owners),
                 "embedded_chunks": stats["embedded_chunks"], "total_chunks": stats["chunks"]}
 
-    def _index_vectors(self, chunks) -> None:
-        """Embed every passage that has no vector for the current provider, persist, and build the matrix."""
-        todo = [c for c in chunks if c.embedding is None or c.embedding_model != self.embedder.name]
-        if todo:
-            vecs = self.embedder.embed([c.text for c in todo])
-            for c, v in zip(todo, vecs):
-                c.embedding, c.embedding_model = v, self.embedder.name
-            self.store.set_chunk_embeddings([(c.id, c.embedding) for c in todo], self.embedder.name)
-        self._vec_matrix = [c.embedding for c in chunks if c.embedding]
-        self._vec_owner = [c.package_id for c in chunks if c.embedding]
+    def _valid_vector(self, vector: list[float] | None) -> bool:
+        return vector is not None and len(vector) == self.embedder.dim and all(math.isfinite(x) for x in vector)
 
-    # ---- index ---------------------------------------------------------
-    def reload(self) -> None:
-        self.packages = self.store.list_packages()
-        self.by_id = {p.id: p for p in self.packages}
-        self._docs: list[Counter] = []
-        self._phrases: list[set[str]] = []
-        for p in self.packages:
+    def _embed_chunks(self, chunks: list[DocumentChunk]) -> list[DocumentChunk]:
+        todo = [c for c in chunks if c.embedding_model != self.embedder.name or not self._valid_vector(c.embedding)]
+        if not todo:
+            return todo
+        try:
+            vectors = self.embedder.embed([c.text for c in todo])
+            valid = len(vectors) == len(todo) and all(self._valid_vector(vector) for vector in vectors)
+        except Exception as exc:
+            raise SearchVerificationError("The embedding provider could not index this content") from exc
+        if not valid:
+            raise SearchVerificationError("The embedding provider returned incomplete or invalid vectors")
+        for chunk, vector in zip(todo, vectors):
+            chunk.embedding, chunk.embedding_model = vector, self.embedder.name
+        return todo
+
+    def _build_index(self, version: int, packages: list[FacilitationPackage], chunks: list[DocumentChunk]) -> _SearchIndex:
+        docs = []
+        phrases = []
+        frequencies: Counter = Counter()
+        for pkg in packages:
             tf: Counter = Counter()
-            for text, w in ((p.title_ar, 3), (p.title_en, 3), (p.summary_ar, 1.5), (p.summary_en, 1.5),
-                            (p.details_ar, 1), (p.details_en, 1), (" ".join(p.keywords_ar), 3), (" ".join(p.keywords_en), 3)):
-                for tok in tokenize(text):
-                    tf[tok] += w
-            self._docs.append(tf)
-            phrases = set()
-            for kw in list(p.keywords_ar) + list(p.keywords_en):
-                toks = tokenize(kw)
-                if len(toks) >= 2:
-                    phrases.add(" ".join(toks))
-            self._phrases.append(phrases)
-        n = max(len(self._docs), 1)
-        self._avgdl = sum(sum(d.values()) for d in self._docs) / n if self._docs else 1.0
-        self._df: Counter = Counter()
-        for d in self._docs:
-            for t in d:
-                self._df[t] += 1
-        self._n = len(self._docs)
-        self._loaded_version = self.store.version
-        chunks: dict[tuple[str, str], list[str]] = {}
-        all_chunks = self.store.list_chunks()
-        for c in all_chunks:
-            if c.position >= 0:  # position -1 = header passage (vector index only)
-                chunks.setdefault((c.package_id, c.lang), []).append(c.text)
-        self._chunks = chunks
-        self._index_vectors(all_chunks)
+            for text, weight in ((pkg.title_ar, 3), (pkg.title_en, 3), (pkg.summary_ar, 1.5), (pkg.summary_en, 1.5),
+                                 (pkg.details_ar, 1), (pkg.details_en, 1), (" ".join(pkg.keywords_ar), 2), (" ".join(pkg.keywords_en), 2)):
+                for token in tokenize(text):
+                    tf[token] += weight
+            docs.append(tf)
+            phrases.append({" ".join(tokens) for kw in pkg.keywords_ar + pkg.keywords_en
+                            if len(tokens := tokenize(kw)) >= 2})
+            frequencies.update(tf.keys())
 
-    def _ensure_fresh(self) -> None:
-        if self._loaded_version != self.store.version:
-            self.reload()
+        owners = []
+        vectors = []
+        missing: set[str] = set()
+        body_counts: Counter = Counter()
+        searchable_counts: Counter = Counter()
+        for chunk in chunks:
+            if chunk.position >= 0:
+                body_counts[chunk.package_id] += 1
+            if chunk.embedding_model != self.embedder.name or not self._valid_vector(chunk.embedding):
+                missing.add(chunk.package_id)
+            elif any(chunk.embedding):
+                owners.append(chunk.package_id)
+                vectors.append(chunk.embedding)
+                if chunk.position >= 0:
+                    searchable_counts[chunk.package_id] += 1
 
-    def _idf(self, term: str) -> float:
-        df = self._df.get(term, 0)
-        return math.log(1 + (self._n - df + 0.5) / (df + 0.5))
+        readiness = {
+            pkg.id: {"status": "ready" if searchable_counts[pkg.id] and pkg.id not in missing else "unverified",
+                     "passages": body_counts[pkg.id], "indexed_passages": searchable_counts[pkg.id],
+                     "provider": self.embedder.name}
+            for pkg in packages
+        }
+        average_length = sum(sum(doc.values()) for doc in docs) / len(docs) if docs else 1.0
+        return _SearchIndex(version, packages, docs, phrases, frequencies, average_length, vectors, owners, readiness)
+
+    def reload(self) -> None:
+        with self._index_lock:
+            version, packages, chunks = self.store.search_snapshot()
+            embedded = self._embed_chunks(chunks)
+            if embedded:
+                self.store.set_chunk_embeddings([(c.id, c.embedding) for c in embedded], self.embedder.name)
+            self._index = self._build_index(version, packages, chunks)
+
+    def _current_index(self) -> _SearchIndex:
+        with self._index_lock:
+            if self._index.version != self.store.version:
+                self.reload()
+            return self._index
+
+    def search_readiness(self) -> tuple[int, dict[str, dict]]:
+        index = self._current_index()
+        return index.version, index.readiness
+
+    def publish(self, package_id: str) -> tuple[str, dict | None, str | None]:
+        status, pkg, replaces = self.store.draft_source(package_id)
+        if status != "review" or pkg is None:
+            if status == "published":
+                readiness = self._current_index().readiness.get(package_id)
+                if readiness and readiness["status"] == "ready":
+                    return status, readiness, None
+                raise SearchVerificationError("The published source could not be verified in the active index")
+            return status, None, None
+
+        chunks = self.store.package_chunks(pkg)
+        # The current version can keep serving while the candidate's passages are embedded.
+        self._embed_chunks(chunks)
+
+        def verify(version: int, packages: list[FacilitationPackage], active_chunks: list[DocumentChunk]) -> _SearchIndex:
+            index = self._build_index(version, packages, active_chunks)
+            if index.readiness[pkg.id]["status"] != "ready" or replaces in index.readiness:
+                raise SearchVerificationError("The source could not be verified in the search index")
+            return index
+
+        with self._index_lock:
+            self._index = self.store.publish_knowledge(pkg, chunks, replaces, verify)
+            return "published", self._index.readiness[pkg.id], replaces
+
+    @staticmethod
+    def _idf(index: _SearchIndex, term: str) -> float:
+        df = index.frequencies.get(term, 0)
+        return math.log(1 + (len(index.docs) - df + 0.5) / (df + 0.5))
 
     # ---- retrieval -----------------------------------------------------
     def retrieve(self, query: str) -> tuple[list[Hit], float]:
+        return self._retrieve(self._current_index(), query)
+
+    def preview_draft(self, pkg: FacilitationPackage, replaces: str | None, query: str, lang: str) -> dict:
+        query_terms = set(tokenize(query))
+        if not query_terms:
+            return {"language": lang, "draft_rank": None, "matches": []}
+        # Build a private view of the same corpus the live retriever ranks. Its chunks and
+        # embeddings never enter SQLite or the shared index.
+        removed = {pkg.id, replaces}
+        version, packages, chunks = self.store.search_snapshot()
+        packages = [source for source in packages if source.id not in removed] + [pkg]
+        chunks = [chunk for chunk in chunks if chunk.package_id not in removed] + self.store.package_chunks(pkg)
+        self._embed_chunks(chunks)
+        index = self._build_index(version, packages, chunks)
+        try:
+            hits, _ = self._retrieve(index, query)
+        except Exception as exc:
+            raise SearchVerificationError("The draft query could not be searched") from exc
+        draft_rank = next((rank for rank, hit in enumerate(hits, 1) if hit.pkg.id == pkg.id), None)
+        matches = []
+        for rank, hit in enumerate(hits, 1):
+            if rank > 5 and hit.pkg.id != pkg.id:
+                continue
+            candidates = [chunk for chunk in chunks if chunk.package_id == hit.pkg.id and chunk.position >= 0]
+            # Show the closest passages and prefer the chosen language in a tie.
+            evidence = sorted(candidates, key=lambda chunk: (len(query_terms & set(tokenize(chunk.text))), chunk.lang == lang), reverse=True)
+            passages = list(dict.fromkeys(chunk.text for chunk in evidence))[:3]
+            matches.append({"id": hit.pkg.id, "title": hit.pkg.title(lang) or hit.pkg.title_ar or hit.pkg.title_en,
+                            "rank": rank, "draft": hit.pkg.id == pkg.id, "score": round(hit.score, 3),
+                            "passages": [text[:850] for text in passages]})
+        return {"language": lang, "draft_rank": draft_rank, "matches": matches}
+
+    def _retrieve(self, index: _SearchIndex, query: str) -> tuple[list[Hit], float]:
         terms = list(dict.fromkeys(tokenize(query)))
-        if not terms or not self._docs:
+        if not terms or not index.docs:
             return [], 0.0
         qjoined = " " + " ".join(tokenize(query)) + " "
-        total_idf = sum(self._idf(t) if t in self._df else math.log(1 + (self._n + 0.5) / 0.5) for t in terms) or 1.0
+        idf_by_term = {term: self._idf(index, term) for term in terms}
+        total_idf = sum(idf_by_term.values()) or 1.0
         dense_by_pkg: dict[str, float] = {}
-        if self._vec_matrix:
-            sims = cosine_many(self.embedder.embed_one(query), self._vec_matrix)
-            for pid, sim in zip(self._vec_owner, sims):
+        if index.vectors:
+            sims = cosine_many(self.embedder.embed_one(query), index.vectors)
+            for pid, sim in zip(index.owners, sims):
                 if sim > dense_by_pkg.get(pid, -1.0):
                     dense_by_pkg[pid] = sim
         dense_min = self.embedder.dense_threshold
         hits: list[Hit] = []
-        for p, tf, phrases in zip(self.packages, self._docs, self._phrases):
+        for p, tf, phrases in zip(index.packages, index.docs, index.phrases):
             dl = sum(tf.values())
             score = 0.0
             matched_idf = 0.0
@@ -352,9 +498,9 @@ class Assistant:
                 f = tf.get(t, 0)
                 if not f:
                     continue
-                idf = self._idf(t)
+                idf = idf_by_term[t]
                 matched_idf += idf
-                score += idf * f * (K1 + 1) / (f + K1 * (1 - B_ + B_ * dl / self._avgdl))
+                score += idf * f * (K1 + 1) / (f + K1 * (1 - B_ + B_ * dl / index.average_length))
             bonus = sum(1.5 for ph in phrases if (" " + ph + " ") in qjoined)
             if score > 0:
                 score += min(bonus, 3.0)
@@ -364,271 +510,118 @@ class Assistant:
             hits.append(Hit(p, (score + DENSE_WEIGHT * dense) * weight, coverage, lexical=score, dense=dense))
         hits.sort(key=lambda h: h.score, reverse=True)
         # Gate: a lexical match with enough query coverage, OR a strong dense (semantic) match on its own.
-        floor = self.embedder.dense_floor if self._vec_matrix else 0.0
+        floor = self.embedder.dense_floor if index.vectors else 0.0
         confident = [h for h in hits
                      if (h.lexical >= MIN_SCORE and h.dense >= floor
                          and h.coverage >= (OFFICIAL_MIN_COVERAGE if is_document(h.pkg) else MIN_COVERAGE))
                      or h.dense >= dense_min]
         return confident, (hits[0].coverage if hits else 0.0)
 
-    def _evidence(self, pkg: FacilitationPackage, query: str, lang: str, k: int = 2) -> list[str]:
-        qt = set(tokenize(query))
-        scored = []
-        for i, text in enumerate(self._chunks.get((pkg.id, lang), [])):
-            overlap = len(qt & set(tokenize(text)))
-            if overlap:
-                scored.append((overlap, -i, text))
-        scored.sort(reverse=True)
-        return [t for _, _, t in scored[:k]]
-
-    # ---- main entry ----------------------------------------------------
     def answer(self, message: str, *, mode: str = "external", lang: str = "auto",
                history: list[dict] | None = None, today: date | None = None,
-               session_id: str = "-", conversational: bool = False, voice: bool = False, on_delta=None) -> dict:
-        """Grounded answer: retrieval first, then the LLM writes the reply from the retrieved passages (cited).
-        conversational=True (the chat UI) lets the LLM see the conversation history (adapter.chat instead of
-        synthesize). on_delta streams the LLM tokens (voice calls). Greetings / small talk go straight to the
-        LLM without retrieval or escalation. Every response says which model wrote it (model / answered_by)."""
-        self._ensure_fresh()
+               session_id: str = "-", voice: bool = False) -> dict:
+        """Publish reviewed guidance or ask for clarification without making a tax claim."""
         today = today or date.today()
         mode = mode if mode in ("external", "internal") else "external"
         history = history or []
         lang = lang if lang in ("ar", "en") else detect_lang(message)
 
-        wants_human = bool(_HUMAN_RE.search(message))
-        prev_users = [h.get("content", "") for h in history if h.get("role") == "user"]
-        cur = tokenize(message)
-        if not wants_human and (is_smalltalk(message) or (not cur and not prev_users)):
-            return self._smalltalk(message, history, lang, mode, voice, on_delta)
-        if not cur and prev_users:  # "tell me more" / "and then?": only stopwords -> stay on the previous topic
-            message_q = prev_users[-1] + " " + message
-        else:
-            message_q = message
-        hits, best_cov = self.retrieve(message_q)
-        if conversational and prev_users and 0 < len(cur) <= 6 and (hits or all(t in self._df for t in cur)):
-            # AI chat mode: a short follow-up ("and the rates?") is retrieved together with the previous user
-            # turn, so the conversation keeps its topic; a new topic still ranks through its own words.
-            ctx_hits, ctx_cov = self.retrieve(prev_users[-1] + " " + message)
-            if ctx_hits:
-                hits, best_cov = ctx_hits, ctx_cov
-        if not hits:
-            # Contextual follow-up ("and the deadline?"): only when every word is known to the index,
-            # so genuinely off-topic words (e.g. "passport") never inherit the previous topic.
-            if prev_users and 0 < len(cur) <= 4 and all(t in self._df for t in cur):
-                hits, best_cov = self.retrieve(prev_users[-1] + " " + message)
+        social = smalltalk_intent(message)
+        if social:
+            return self._smalltalk(social, lang, mode)
+        greeting, message = split_greeting(message)
+        remainder_social = smalltalk_intent(message) if greeting else None
+        if remainder_social:
+            return self._smalltalk(remainder_social, lang, mode)
+        opening = _GREETING_ACK[lang].get(greeting, "")
 
-        base = {"lang": lang, "mode": mode, "disclaimer": DISCLAIMER[lang], "disclaimer_i18n": DISCLAIMER,
-                "sample_data_note": SAMPLE_NOTE[lang], "llm_used": False,
-                "retrieval": {"backend": RETRIEVAL_BACKEND, "embedding_provider": self.embedder.name,
-                              "embedding_dim": self.embedder.dim}}
+        if _HUMAN_RE.search(_ar_chars(message)):
+            return self._escalation(message, history, lang, mode, opening)
+        key = question_key(message)
+        if key in AMBIGUOUS_PROPERTY:
+            return self._recovery("needs_clarification", lang, mode, opening, reply=PROPERTY_QUESTION[lang])
 
-        if wants_human or not hits:
-            reason = "user_requested_human" if wants_human else ("out_of_scope" if best_cov < MIN_COVERAGE else "low_confidence")
-            resp = self._escalation(base, message, history, lang, mode, reason, session_id, wants_human)
-            said = None
-            if conversational and not wants_human:
-                # Let the LLM say (in context) that the corpus does not cover this; never invent an answer.
-                said = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=[],
-                                         voice=voice, on_delta=on_delta)
-                if said:
-                    resp["answer"] = said + "\n\n" + ESCALATION_NOTE[lang]
-            resp.update(llm_meta(self.adapter, said))
-            return resp
+        last_turn = history[-1] if history else {}
+        asked_which_tax = last_turn.get("role") == "assistant" and any(
+            last_turn.get("content", "").endswith(question) for question in PROPERTY_QUESTION.values()
+        )
+        if ANNUAL_PROPERTY.search(key) or (asked_which_tax and key in ANNUAL_CHOICE):
+            response = self._recovery("unsupported_tax", lang, mode, opening, reply=ANNUAL_PROPERTY_REPLY[lang])
+            response["offer_support"] = False  # The generic support card links to ETA, not the Real Estate Tax Authority.
+            return response
+        if asked_which_tax and key in TRANSFER_CHOICE:
+            key = question_key("property transfer tax")
 
-        top = hits[0]
-        related = [h for h in hits[1:3] if h.score >= 0.6 * top.score]
-        if top.pkg.source == "official":
-            base["sample_data_note"] = (ITIDA_NOTE if top.pkg.category == "itida_track" else OFFICIAL_NOTE)[lang]
-        elif is_document(top.pkg):
-            base["sample_data_note"] = ADMIN_DOC_NOTE[lang]
-        used = [top] + related
-        expired = [h.pkg for h in used if h.pkg.is_expired(today)]
-        soon = [h.pkg for h in used if (not h.pkg.is_expired(today)) and (h.pkg.days_left(today) is not None) and h.pkg.days_left(today) <= 30]
-
-        expiry_i18n = None
-        if expired:
-            expiry_i18n = {
-                "ar": "تنبيه انتهاء المهلة: " + "؛ ".join("انتهت مهلة «%s» بتاريخ %s" % (p.title_ar, p.expiry_date) for p in expired)
-                      + ". قد لا يمكن الاستفادة منها إلا بتمديد رسمي، يرجى التأكد من مصلحة الضرائب.",
-                "en": "Deadline expired: " + "; ".join("the window for \"%s\" ended on %s" % (p.title_en, p.expiry_date) for p in expired)
-                      + ". It may only be usable if an official extension is announced; please confirm with the Tax Authority.",
-            }
-        elif soon:
-            expiry_i18n = {
-                "ar": "تنبيه: تنتهي مهلة " + "؛ ".join("«%s» بتاريخ %s (متبقي %d يومًا)" % (p.title_ar, p.expiry_date, p.days_left(today)) for p in soon) + ".",
-                "en": "Heads-up: " + "; ".join("\"%s\" ends on %s (%d days left)" % (p.title_en, p.expiry_date, p.days_left(today)) for p in soon) + ".",
+        entry = reviewed_answer(key, today)
+        if entry:
+            title = entry.reference_ar if lang == "ar" else entry.reference_en
+            script = entry.text(lang)
+            answer = f"{opening} {script}".strip()
+            structured = None
+            if mode == "internal":
+                effective = "تاريخ السريان" if lang == "ar" else "Effective"
+                script_label = "نص مقترح للرد على الممول" if lang == "ar" else "Suggested script for the taxpayer"
+                summary = f"{title} ({effective} {entry.effective.isoformat()})"
+                answer = f"{opening} **{summary}**\n\n**{script_label}**\n\n{script}".strip()
+                structured = {"decree_summary": summary, "eligibility": [script] if entry.covers_eligibility else [],
+                              "key_points": [script], "suggested_script": script}
+            return {
+                **self._conversation_reply(lang, mode, answer, "tax_query"),
+                "greeting_ack": opening or None,
+                "topic_id": entry.topic_id,
+                "matched": [{"id": entry.topic_id, "source": "official", "title_ar": entry.reference_ar, "title_en": entry.reference_en}],
+                "citations": [entry.citation(lang)],
+                "evidence": list(entry.excerpts),
+                "follow_ups": DEFAULT_FOLLOW_UPS[lang],
+                "structured": structured,
+                "answered_by": "verified-source",
             }
 
-        self._last_query = message
-        evidence = self._evidence(top.pkg, message, lang)
-        if not evidence and is_document(top.pkg) and lang != "ar":
-            evidence = self._evidence(top.pkg, message, "ar")
-        if mode == "internal":
-            answer, structured = self._internal_answer(top.pkg, related, lang, today, evidence)
+        if _VAGUE_QUESTION.fullmatch(_social_phrase(message)):
+            return self._recovery("needs_clarification", lang, mode, opening)
+        word_count = len(key.split())
+        if _TAX_WORD.search(key):
+            intent = "unsupported_tax" if word_count >= 3 else "needs_clarification"
+        elif voice and word_count <= 3:
+            intent = "unclear_audio"
         else:
-            answer, structured = self._external_answer(top.pkg, related, lang, today), None
+            intent = "needs_clarification" if word_count <= 2 else "out_of_scope"
+        return self._recovery(intent, lang, mode, opening)
 
-        llm_used = False
-        contexts = [self._context(h.pkg, message, lang) for h in used]
-        if conversational:
-            rewritten = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=contexts,
-                                          voice=voice, on_delta=on_delta)
-        else:
-            rewritten = self.adapter.synthesize(question=message, lang=lang, mode=mode, contexts=contexts)
-        if rewritten:
-            answer, llm_used = rewritten, True
-        if expiry_i18n:
-            answer = expiry_i18n[lang] + "\n\n" + answer
+    def _smalltalk(self, kind: str, lang: str, mode: str) -> dict:
+        intent = "greeting" if kind in _GREETING_KINDS else "smalltalk"
+        return self._conversation_reply(lang, mode, _SOCIAL_REPLIES[kind][lang], intent)
 
-        resp = {
-            **base,
-            "answer": answer,
-            "llm_used": llm_used,
-            "confidence": round(top.coverage, 2),
-            "topic_id": top.pkg.id,
-            "matched": [{"id": h.pkg.id, "title_ar": h.pkg.title_ar, "title_en": h.pkg.title_en, "score": round(h.score, 2),
-                         "bm25": round(h.lexical, 2), "dense": round(h.dense, 3), "source": h.pkg.source} for h in used],
-            "citations": [self._citation(h.pkg, lang, today) for h in used],
-            "evidence": evidence,
-            "is_expired": bool(expired),
-            "is_expiring_soon": bool(soon) and not expired,
-            "expiry_warning": expiry_i18n[lang] if expiry_i18n else None,
-            "expiry_warning_i18n": expiry_i18n,
-            "follow_ups": self._follow_ups(top.pkg, used, lang, message),
-            "escalate": False,
-            "escalation_reason": None,
-            "escalation_summary": None,
-            "clarifying_question": None,
-            "structured": structured,
-        }
-        resp.update(llm_meta(self.adapter, rewritten))
-        return resp
+    def _recovery(self, intent: str, lang: str, mode: str, opening: str = "", *, reply: str = "") -> dict:
+        reply = reply or (VOICE_REPEAT[lang] if intent == "unclear_audio" else _RECOVERY_REPLIES[intent][lang])
+        response = self._conversation_reply(lang, mode, (opening + " " + reply).strip(), intent)
+        response["offer_support"] = intent == "unsupported_tax"
+        if intent in ("needs_clarification", "unclear_audio"):
+            response["clarifying_question"] = reply
+        return response
 
-    def _smalltalk(self, message: str, history: list[dict], lang: str, mode: str, voice: bool, on_delta) -> dict:
-        said = self.adapter.chat(history=history, message=message, lang=lang, mode=mode, contexts=[],
-                                 smalltalk=True, voice=voice, on_delta=on_delta)
-        resp = {"lang": lang, "mode": mode, "disclaimer": DISCLAIMER[lang], "disclaimer_i18n": DISCLAIMER,
-                "sample_data_note": "", "answer": said or SMALLTALK_FALLBACK[lang], "confidence": 0.0, "topic_id": None,
+    def _conversation_reply(self, lang: str, mode: str, answer: str, intent: str) -> dict:
+        return {"lang": lang, "mode": mode, "disclaimer": DISCLAIMER[lang], "disclaimer_i18n": DISCLAIMER,
+                "sample_data_note": "", "answer": answer, "confidence": 0.0, "topic_id": None,
                 "matched": [], "citations": [], "evidence": [], "is_expired": False, "is_expiring_soon": False,
-                "expiry_warning": None, "expiry_warning_i18n": None, "follow_ups": DEFAULT_FOLLOW_UPS[lang][:3],
+                "expiry_warning": None, "expiry_warning_i18n": None, "follow_ups": [],
                 "escalate": False, "escalation_reason": None, "escalation_summary": None, "clarifying_question": None,
-                "structured": None, "smalltalk": True,
+                "structured": None, "smalltalk": intent in ("greeting", "smalltalk"), "intent": intent,
+                "llm_used": False, "model": None, "llm_provider": None, "answered_by": "conversation",
+                "llm_fallback_reason": None, "llm_notice": None,
                 "retrieval": {"backend": RETRIEVAL_BACKEND, "embedding_provider": self.embedder.name,
                               "embedding_dim": self.embedder.dim}}
-        resp.update(llm_meta(self.adapter, said))
-        return resp
 
-    # ---- builders ------------------------------------------------------
-    def _context(self, p: FacilitationPackage, query: str, lang: str, max_chars: int = 2200) -> str:
-        """One numbered LLM source: title, the most relevant text (closest passages for long documents),
-        reference, URL and dates, so the model can cite it and keep the expiry facts."""
-        if is_document(p):
-            body = self._evidence(p, query, lang, k=4) or self._evidence(p, query, "ar", k=4) or self._evidence(p, query, "en", k=4)
-            body = body or (self._chunks.get((p.id, lang), []) or self._chunks.get((p.id, "ar"), []))[:3]
-            text = "\n".join(body)
-        else:
-            text = p.summary(lang) + "\n" + p.details(lang)
-        text = text if len(text) <= max_chars else text[:max_chars] + "…"
-        return "%s\n%s\n(Reference: %s; URL: %s; effective: %s; expiry: %s)" % (
-            p.title(lang), text, p.reference(lang), p.source_url, p.effective_date or "not stated", p.expiry_date or "none")
+    def _escalation(self, message: str, history: list[dict], lang: str, mode: str, opening: str) -> dict:
+        reason = "user_requested_human"
+        answer = (opening + " " + HUMAN_REQUEST[lang]).strip()
+        summary = self.build_summary(message, history, lang, mode, reason)
+        return {**self._conversation_reply(lang, mode, answer, "human_request"),
+                "escalate": True, "escalation_message": answer,
+                "escalation_reason": reason, "escalation_summary": summary}
 
     @staticmethod
-    def _citation(p: FacilitationPackage, lang: str, today: date) -> dict:
-        return {"id": p.id, "title": p.title(lang), "reference": p.reference(lang), "reference_ar": p.source_reference_ar,
-                "reference_en": p.source_reference_en, "source_url": p.source_url, "effective_date": p.effective_date,
-                "expiry_date": p.expiry_date, "is_expired": p.is_expired(today)}
-
-    def _points(self, p: FacilitationPackage, lang: str) -> list[str]:
-        """Bullets to show. Official documents are long: show only the passages closest to the query."""
-        if is_document(p):
-            q = getattr(self, "_last_query", "")
-            pts = self._evidence(p, q, lang, k=3) or self._evidence(p, q, "ar", k=3)
-            if not pts:
-                pts = self._chunks.get((p.id, lang), [])[:2] or self._chunks.get((p.id, "ar"), [])[:2]
-            return [x if len(x) <= 600 else x[:600] + "…" for x in pts]
-        return bullets(p.details(lang))
-
-    def _external_answer(self, p: FacilitationPackage, related: list[Hit], lang: str, today: date) -> str:
-        L = LABELS[lang]
-        lines = [INTRO["external"][lang], "", "**%s**" % p.title(lang), p.summary(lang), ""]
-        lines += ["- " + b for b in self._points(p, lang)]
-        lines += ["", "%s: %s — %s: %s" % (L["ref"], p.reference(lang), L["eff"], p.effective_date)]
-        if related:
-            lines += ["", RELATED[lang]] + ["- " + h.pkg.title(lang) for h in related]
-        return "\n".join(lines)
-
-    def _internal_answer(self, p: FacilitationPackage, related: list[Hit], lang: str, today: date,
-                         evidence: list[str]) -> tuple[str, dict]:
-        L = LABELS[lang]
-        pts = self._points(p, lang)
-        elig = [b for b in pts if _ELIG_RE.match(b)] or pts[:1]
-        key = [b for b in pts if b not in elig]
-        decree = "%s — %s (%s %s | %s %s)" % (p.title(lang), p.reference(lang), L["eff"], p.effective_date, L["exp"], p.expiry_date or L["none"])
-        if lang == "ar":
-            script = "يمكنني إفادتكم بأن «%s»: %s" % (p.title_ar, p.summary_ar)
-            script += " ننوّه بأن هذه المعلومة استرشادية، ويُرجى مراجعة النص الرسمي والمواعيد الحالية قبل تقديم الطلب."
-            if p.is_expired(today):
-                script += " كما نفيد بأن مهلة هذا التيسير انتهت بتاريخ %s ما لم يصدر تمديد رسمي." % p.expiry_date
-        else:
-            script = "I can confirm that \"%s\": %s" % (p.title_en, p.summary_en)
-            script += " Please note this information is advisory; kindly check the official text and current deadlines before applying."
-            if p.is_expired(today):
-                script += " Please also note the window for this facilitation ended on %s unless an official extension was issued." % p.expiry_date
-        lines = ["**%s**" % decree, "", "**%s**" % L["elig"]] + ["- " + b for b in elig]
-        if key:
-            lines += ["", "**%s**" % L["key"]] + ["- " + b for b in key]
-        if evidence:
-            lines += ["", "**%s**" % L["evidence"]] + ["> " + e for e in evidence[:1]]
-        lines += ["", "**%s**" % L["script"], script]
-        if related:
-            lines += ["", RELATED[lang]] + ["- " + h.pkg.title(lang) for h in related]
-        structured = {"decree_summary": decree, "eligibility": elig, "key_points": key, "suggested_script": script}
-        return "\n".join(lines), structured
-
-    def _follow_ups(self, top: FacilitationPackage, used: list[Hit], lang: str, message: str) -> list[str]:
-        out = list(top.follow_ups(lang))
-        for h in used[1:]:
-            q = ("ما شروط وتفاصيل «%s»؟" % h.pkg.title_ar) if lang == "ar" else ("What are the conditions of \"%s\"?" % h.pkg.title_en)
-            out.append(q)
-        for p in self.packages:
-            if len(dict.fromkeys(out)) >= 3:
-                break
-            if p.id != top.id:
-                out.append(("ما شروط وتفاصيل «%s»؟" % p.title_ar) if lang == "ar" else ("What are the conditions of \"%s\"?" % p.title_en))
-        out += DEFAULT_FOLLOW_UPS[lang]
-        uniq = [q for q in dict.fromkeys(out) if q.strip() != message.strip()]
-        return uniq[:3]
-
-    def _escalation(self, base: dict, message: str, history: list[dict], lang: str, mode: str,
-                    reason: str, session_id: str, wants_human: bool) -> dict:
-        clarifying = CLARIFY[lang]
-        if wants_human:
-            answer = HUMAN_REQUEST[lang] + ESCALATION_NOTE[lang]
-        else:
-            answer = OUT_OF_SCOPE[lang] + "\n\n" + clarifying + "\n\n" + ESCALATION_NOTE[lang]
-        summary = self.build_summary(message, history, lang, mode, reason, session_id)
-        return {
-            **base,
-            "answer": answer,
-            "confidence": 0.0,
-            "topic_id": None,
-            "matched": [],
-            "citations": [],
-            "evidence": [],
-            "is_expired": False,
-            "is_expiring_soon": False,
-            "expiry_warning": None,
-            "expiry_warning_i18n": None,
-            "follow_ups": DEFAULT_FOLLOW_UPS[lang][:3],
-            "escalate": True,
-            "escalation_reason": reason,
-            "escalation_summary": summary,
-            "clarifying_question": clarifying,
-            "structured": None,
-        }
-
-    @staticmethod
-    def build_summary(message: str, history: list[dict], lang: str, mode: str, reason: str, session_id: str) -> str:
+    def build_summary(message: str, history: list[dict], lang: str, mode: str, reason: str) -> str:
         now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         reasons = {
             "out_of_scope": ("لا يوجد تيسير مطابق في قاعدة المعرفة", "No matching facilitation in the knowledge base"),
@@ -638,19 +631,17 @@ class Assistant:
         r_ar, r_en = reasons.get(reason, (reason, reason))
         turns = [h for h in history if h.get("content")][-6:]
         if lang == "ar":
-            out = ["ملخص تحويل إلى موظف مصلحة الضرائب (بدون بيانات شخصية)", "الجلسة: %s" % session_id, "الوقت: %s" % now,
+            out = ["ملخص طلب التحدث إلى موظف", "الوقت: %s" % now,
                    "القناة: %s" % ("داخلي (موظفو خدمات المستثمرين)" if mode == "internal" else "خارجي (ممول/مستثمر)"),
                    "سبب التحويل: %s" % r_ar, "", "آخر سؤال للمستخدم: %s" % message, "", "سياق المحادثة:"]
             who = {"user": "المستخدم", "assistant": "المساعد"}
-            tail = ["", "الإجراء المقترح: مراجعة السؤال وتقديم رد رسمي، وإضافة التيسير لقاعدة المعرفة إن لزم.",
-                    "الخصوصية: لم تُحفظ أي أرقام قومية أو أرقام تسجيل ضريبي (قانون 151 لسنة 2020)."]
+            tail = ["", "الإجراء المقترح: راجع السؤال وسجّل خطوات المعالجة في التذكرة."]
         else:
-            out = ["ETA human handoff summary (zero personal data)", "Session: %s" % session_id, "Time: %s" % now,
+            out = ["Support request summary", "Time: %s" % now,
                    "Channel: %s" % ("internal (Investor Services staff)" if mode == "internal" else "external (taxpayer/investor)"),
                    "Escalation reason: %s" % r_en, "", "User's last question: %s" % message, "", "Conversation context:"]
             who = {"user": "User", "assistant": "Assistant"}
-            tail = ["", "Suggested action: review the question, reply officially, and add the facilitation to the knowledge base if missing.",
-                    "Privacy: no national IDs or tax registration numbers were stored (Law No. 151 of 2020)."]
+            tail = ["", "Suggested action: review the question and record the next steps on the ticket."]
         if turns:
             for i, t in enumerate(turns, 1):
                 content = re.sub(r"\s+", " ", str(t.get("content", "")))[:300]

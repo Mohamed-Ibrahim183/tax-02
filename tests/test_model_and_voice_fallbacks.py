@@ -142,7 +142,7 @@ def test_http_voice_turn_fallback_returns_transcript_answer_and_audio(client, mo
                                                                     "language": "en", "provider": "groq", "model": "whisper-large-v3-turbo", "duration": 1})
     monkeypatch.setattr(tts, "synthesize", lambda t, l: {"engine": "groq", "model": "m", "format": "wav", "audio": wav_bytes(0.05)})
     j = _post_turn(client).json()
-    assert j["transcript"]["text"].startswith("What are") and j["response"]["answered_by"] == "openai/gpt-oss-120b via Groq"
+    assert j["transcript"]["text"].startswith("What are") and j["response"]["answered_by"] == "verified-source"
     assert j["response"]["citations"] and j["items"] and j["items"][0]["type"] == "audio" and j["items"][0]["data"]
     assert [i["seq"] for i in j["items"]] == list(range(len(j["items"])))
 
@@ -150,7 +150,8 @@ def test_http_voice_turn_fallback_returns_transcript_answer_and_audio(client, mo
 def test_http_voice_turn_browser_speech_silence_and_errors(client, monkeypatch):
     from tests.test_llm_voice import StreamLLM
     monkeypatch.setattr(main.assistant, "adapter", StreamLLM())
-    assert _post_turn(client, b"x" * 10).json() == {"no_speech": True}
+    quiet = _post_turn(client, b"x" * 10).json()
+    assert quiet == {"no_speech": True, "prompt": {"lang": "en", "text": "I didn't catch that. Could you say it again?"}}
     monkeypatch.setattr(asr, "transcribe_detailed", lambda d, f, l: {"text": "hello", "language": "en", "provider": "groq", "model": "m", "duration": 1})
     monkeypatch.setenv("TTS_PROVIDER", "browser")
     items = _post_turn(client).json()["items"]

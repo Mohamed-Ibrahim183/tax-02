@@ -1,22 +1,35 @@
-"""Server-side role enforcement (FastAPI dependencies).
+"""Resolve legacy bootstrap tokens and individual staff identities.
 
-Roles: customer (default, no token) < admin < superadmin. The browser only *remembers* the chosen role;
-every protected route re-checks the token sent in the X-Role-Token header against the environment:
-  ADMIN_TOKEN       -> admin routes (a valid SUPERADMIN_TOKEN is accepted there too)
-  SUPERADMIN_TOKEN  -> super-admin routes (statistics dashboard)
-Dev mode: when NEITHER token is set, protected routes are open and /api/roles reports dev_mode=true so
-the UI shows a clear banner. Set both tokens in any shared or production deployment.
-Tokens are read at request time (so tests/deployments can rotate them without a restart) and compared in
-constant time. They are never logged or returned.
+Support is separate from the knowledge-editor role. The ticket API requires an explicit identity,
+including on localhost, where the app can offer demo identities when both bootstrap tokens are unset.
+Use both bootstrap tokens for shared deployments and named accounts for day-to-day work.
 """
 from __future__ import annotations
 
 import hmac
 import os
+from dataclasses import dataclass
+from typing import Callable
 
 from fastapi import Header, HTTPException
 
-ROLES = ("customer", "admin", "superadmin")
+ROLES = ("customer", "admin", "superadmin", "support")
+
+
+@dataclass(frozen=True)
+class StaffIdentity:
+    id: str
+    name: str
+    role: str
+
+
+account_lookup: Callable[[str], dict | None] = lambda token: None
+DEMO_SUPPORT = StaffIdentity("demo-support", "Local support agent", "support")
+_DEMO_STAFF = {
+    "demo:support": DEMO_SUPPORT,
+    "demo:admin": StaffIdentity("demo-admin", "Local data editor", "admin"),
+    "demo:superadmin": StaffIdentity("demo-superadmin", "Local supervisor", "superadmin"),
+}
 
 
 def _tokens() -> tuple[str, str]:
@@ -32,16 +45,28 @@ def _eq(a: str, b: str) -> bool:
     return bool(a) and bool(b) and hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
 
 
-def role_for_token(token: str | None) -> str:
-    """Highest role the token grants (customer when none)."""
-    if dev_mode():
-        return "superadmin"
+def staff_identity(token: str | None, *, local_demo: bool = False) -> StaffIdentity | None:
     admin, superadmin = _tokens()
     token = (token or "").strip()
     if _eq(token, superadmin):
-        return "superadmin"
+        return StaffIdentity("bootstrap-superadmin", "Bootstrap supervisor", "superadmin")
     if _eq(token, admin):
-        return "admin"
+        return StaffIdentity("bootstrap-admin", "Bootstrap data editor", "admin")
+    if local_demo and dev_mode() and token in _DEMO_STAFF:
+        return _DEMO_STAFF[token]
+    if token.startswith("yosr_"):
+        record = account_lookup(token)
+        if record:
+            return StaffIdentity(record["id"], record["name"], record["role"])
+    return None
+
+
+def role_for_token(token: str | None) -> str:
+    identity = staff_identity(token, local_demo=True)
+    if identity:
+        return identity.role
+    if dev_mode() and not token:  # legacy local admin endpoints
+        return "superadmin"
     return "customer"
 
 

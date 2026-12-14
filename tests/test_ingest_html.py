@@ -170,11 +170,9 @@ def test_itida_entries_do_not_outrank_the_laws(assistant):
         assert not ids[0].startswith("itida-"), ids[:3]
 
 
-def test_answer_from_news_entry_cites_the_news_page(assistant):
-    resp = assistant.answer("ما هو قرار وزير المالية رقم 420 لسنة 2025؟", lang="ar")
-    assert resp["topic_id"] == "eta-news-mof-decree-420-of-2025" and not resp["escalate"]
-    c = resp["citations"][0]
-    assert c["source_url"] == "https://portal.eta.gov.eg/ar/news/qrar-wzyr-almalyt-rqm-420-lsnt-2025"
-    resp2 = assistant.answer("هل ستتاح نصوص تشريعية موحدة ومعتمدة تتضمن التعديلات", lang="ar")
-    if resp2["topic_id"].startswith("itida-"):
-        assert "ITIDA" in resp2["sample_data_note"]
+def test_news_is_searchable_without_being_used_as_a_legal_answer(assistant):
+    question = "ما هو قرار وزير المالية رقم 420 لسنة 2025؟"
+    hits, _ = assistant.retrieve(question)
+    news = next(hit.pkg for hit in hits if hit.pkg.id == "eta-news-mof-decree-420-of-2025")
+    assert news.source_url == "https://portal.eta.gov.eg/ar/news/qrar-wzyr-almalyt-rqm-420-lsnt-2025"
+    assert not assistant.answer(question)["citations"]

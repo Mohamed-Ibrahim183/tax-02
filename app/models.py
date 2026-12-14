@@ -5,6 +5,10 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
+from typing import Literal
+
+
+DocumentType = Literal["", "law", "decree", "guide", "form", "notice", "faq", "other"]
 
 
 def now_iso() -> str:
@@ -39,6 +43,7 @@ class FacilitationPackage:
     follow_ups_ar: list[str] = field(default_factory=list)
     follow_ups_en: list[str] = field(default_factory=list)
     source: str = "builtin"  # builtin | custom (hot-added through the admin console)
+    document_type: DocumentType = ""
 
     @classmethod
     def from_dict(cls, d: dict) -> "FacilitationPackage":
@@ -128,16 +133,24 @@ class EscalationTicket:
     id: str
     session_id: str
     created_at: str
-    status: str  # open | handed_off | closed
+    status: str  # new | in_progress | waiting | resolved | closed (legacy)
     reason: str  # out_of_scope | low_confidence | user_requested_human
     lang: str
     mode: str
     question: str
     summary: str
     crm_reference: str | None = None
+    owner: str = ""
+    owner_id: str | None = None
+    channel: str = "unknown"
+    first_action_at: str | None = None
+    updated_at: str | None = None
+    version: int = 0
 
-    def to_dict(self) -> dict:
-        return asdict(self)
+    def to_dict(self, *, staff: bool = False) -> dict:
+        if staff:
+            return asdict(self)
+        return {"id": self.id, "status": self.status, "created_at": self.created_at, "updated_at": self.updated_at}
 
 
 @dataclass

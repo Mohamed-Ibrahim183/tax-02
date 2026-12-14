@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS facilitation_packages (
     follow_ups_ar         TEXT[] NOT NULL DEFAULT '{}',
     follow_ups_en         TEXT[] NOT NULL DEFAULT '{}',
     source                TEXT NOT NULL DEFAULT 'builtin',
+    document_type         TEXT NOT NULL DEFAULT '',
     updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

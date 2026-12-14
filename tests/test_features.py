@@ -3,6 +3,7 @@ official ETA corpus ingestion. Offline by default; real OCR / Whisper run when a
 import io
 import json
 import shutil
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -70,11 +71,12 @@ def test_health_exposes_vector_retrieval(client):
     assert "asr" in j and "ocr" in j and "official_documents" in j
 
 
-def test_chat_response_carries_dense_and_bm25_scores(client):
-    d = client.post("/api/chat", json={"message": "How can I get late payment penalties waived?"}).json()
-    assert d["retrieval"]["embedding_provider"] == "hashing"
-    top = d["matched"][0]
+def test_search_score_cannot_authorize_an_answer(client):
+    question = "How can I get late payment penalties waived?"
+    top = client.get("/api/search", params={"q": question}).json()["hits"][0]
     assert top["dense"] > 0.2 and top["bm25"] > 0 and top["score"] >= top["bm25"]
+    response = client.post("/api/chat", json={"message": question}).json()
+    assert response["intent"] == "unsupported_tax" and not response["citations"]
 
 
 def test_search_endpoint_ranks_by_hybrid_score(client):
@@ -316,12 +318,14 @@ def test_official_corpus_is_grounded_and_retrievable():
     n = load_corpus(store, ROOT / "data" / "official_corpus.json")
     assert n == len(all_docs)
     a = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
-    resp = a.answer("قانون إنهاء المنازعات الضريبية رقم 79 لسنة 2016", lang="ar")
-    ids = [m["id"] for m in resp["matched"]]
-    assert any(i.startswith("eta-") for i in ids), ids
-    off = [c for c in resp["citations"] if c["id"].startswith("eta-")][0]
-    assert off["source_url"].endswith(".pdf")
-    assert len(resp["follow_ups"]) == 3 and resp["disclaimer"]
+    hits, _ = a.retrieve("قانون إنهاء المنازعات الضريبية رقم 79 لسنة 2016")
+    assert any(hit.pkg.id.startswith("eta-") and hit.pkg.source_url.endswith(".pdf") for hit in hits)
+    original_query = "الضريبة العقارية"
+    assert [hit.pkg.id for hit in a.retrieve(original_query)[0][:3]] == [
+        "eta-news-egyptian-lebanese-businessmen-association", "eta-law-no-5-of-2025", "eta-law-no-151-of-2026",
+    ]
+    response = a.answer(original_query, lang="ar")
+    assert response["intent"] == "needs_clarification" and not response["citations"]
     for off_topic in ("best pizza restaurant", "passport renewal appointment", "weather in cairo tomorrow", "تجديد جواز السفر"):
         assert a.retrieve(off_topic)[0] == [], off_topic
     pkg = document_to_package(docs[0])
@@ -502,18 +506,9 @@ def test_official_packages_and_citations_show_verified_dates_not_placeholder():
     assert "inherited" in store.get_package("eta-instructions-no-17-of-2025").summary_en
     assert "month" in store.get_package("eta-decision-no-90-of-2025").summary_en
     a = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
-    cited = []
-    for q, lang in (("قانون إنهاء المنازعات الضريبية رقم 79 لسنة 2016 تجديد العمل", "ar"),
-                    ("تسوية أوضاع الممولين والمكلفين القانون رقم 5 لسنة 2025", "ar"),
-                    ("small businesses incentives law 6 of 2025 annual turnover 20 million", "en"),
-                    ("stamp duty on securities sales law 153 of 2026", "en")):
-        resp = a.answer(q, lang=lang)
-        official = [c for c in resp["citations"] if c["id"] in VERIFIED_DATES]
-        assert official, q
-        for c in official:
-            assert c["effective_date"] == VERIFIED_DATES[c["id"]][0] and c["effective_date"] != "راجع النص الرسمي", (q, c["id"])
-        cited += [c["id"] for c in official]
-    assert "eta-law-no-152-of-2026" in cited
-    c152 = [c for c in a.answer("قانون إنهاء المنازعات الضريبية رقم 79 لسنة 2016 تجديد العمل", lang="ar")["citations"]
-            if c["id"] == "eta-law-no-152-of-2026"][0]
-    assert c152["expiry_date"] == "2026-12-31"
+    for q in ("tax dispute settlement deadline", "property transfer tax rate", "simplified tax regime for small businesses"):
+        resp = a.answer(q, today=date(2026, 12, 31))
+        citation, = resp["citations"]
+        assert (citation["effective_date"], citation["expiry_date"]) == VERIFIED_DATES[citation["id"]]
+    assert not a.answer("tax dispute settlement deadline", today=date(2027, 1, 1))["citations"]
+    assert not a.answer("property transfer tax rate", today=date(2026, 7, 28))["citations"]

@@ -22,11 +22,15 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import tempfile
 import threading
 from pathlib import Path
 
 SUPPORTED_EXTENSIONS = (".webm", ".wav", ".mp3", ".m4a", ".ogg", ".oga", ".mp4", ".mpeg", ".flac")
+_ARABIC_LETTER = re.compile(r"[\u0621-\u063A\u0641-\u064A]")
+_LATIN_LETTER = re.compile(r"[A-Za-z]")
+_EGYPTIAN_CALL_PROMPT = "مكالمة باللهجة المصرية عن التيسيرات الضريبية. اكتب الكلام كما قيل، بما فيه الأرقام والمصطلحات بالإنجليزية."
 SETUP_HINT = ("Server-side Whisper ASR is not configured. Either install local Whisper "
               "(pip install -r requirements-ml.txt, then optionally set ASR_MODEL=small) or set "
               "OPENAI_API_KEY (and ASR_PROVIDER=openai) for an OpenAI-compatible /audio/transcriptions API. "
@@ -144,18 +148,21 @@ def groq_model() -> str:
     return os.environ.get("ASR_GROQ_MODEL") or "whisper-large-v3-turbo"
 
 
-def _transcribe_groq(audio: bytes, filename: str, lang: str) -> dict:
+def _transcribe_groq(audio: bytes, filename: str, lang: str, *, model: str | None = None,
+                     prompt: str | None = None, timeout: float = 60) -> dict:
     import httpx
 
     base = (os.environ.get("GROQ_BASE_URL") or "https://api.groq.com/openai/v1").rstrip("/")
-    model = groq_model()
+    model = model or groq_model()
     data = {"model": model, "response_format": "verbose_json", "temperature": "0"}
     if lang in ("ar", "en"):
         data["language"] = lang
+    if prompt:
+        data["prompt"] = prompt
     try:
         r = httpx.post(base + "/audio/transcriptions", data=data,
                        files={"file": (os.path.basename(filename or "audio.webm"), audio)},
-                       headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]}, timeout=60)
+                       headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]}, timeout=timeout)
         r.raise_for_status()
         j = r.json()
     except httpx.HTTPStatusError as exc:  # never echo the request (it carries the key header)
@@ -164,8 +171,16 @@ def _transcribe_groq(audio: bytes, filename: str, lang: str) -> dict:
         raise ASRError("Groq Whisper transcription failed: %s" % type(exc).__name__) from None
     language = (j.get("language") or lang or "").lower()
     language = {"arabic": "ar", "english": "en"}.get(language, language)
-    return {"text": (j.get("text") or "").strip(), "language": language, "provider": "groq", "model": model,
-            "duration": j.get("duration")}
+    result = {"text": (j.get("text") or "").strip(), "language": language, "provider": "groq", "model": model,
+              "duration": j.get("duration")}
+    segments = [segment for segment in (j.get("segments") or []) if (segment.get("text") or "").strip()]
+    # These are Whisper diagnostics. A reliable segment keeps the utterance eligible.
+    # A language-pinned retry can produce plausible Arabic even on noise, so require stronger evidence of speech.
+    no_speech_limit = 0.5 if prompt else 0.65
+    if segments and all((segment.get("avg_logprob") is not None and segment["avg_logprob"] <= -0.62)
+                        or (segment.get("no_speech_prob") or 0) >= no_speech_limit for segment in segments):
+        result["unclear"] = True
+    return result
 
 
 def transcribe_detailed(audio: bytes, filename: str = "audio.webm", lang: str = "ar") -> dict:
@@ -179,6 +194,37 @@ def transcribe_detailed(audio: bytes, filename: str = "audio.webm", lang: str = 
     if p == "openai":
         return _transcribe_openai(audio, filename, lang)
     raise ASRNotConfigured(SETUP_HINT)
+
+
+def _usable_groq_transcript(result: dict) -> bool:
+    # Numbers can be complete answers to a follow-up during a call.
+    text = result["text"]
+    return (not result.get("unclear") and result.get("language") in (None, "", "auto", "ar", "en")
+            and bool(_ARABIC_LETTER.search(text) or _LATIN_LETTER.search(text) or any(char.isdecimal() for char in text)))
+
+
+def transcribe_voice(audio: bytes, filename: str, lang: str, *, language_hint: str) -> dict:
+    """Keep Auto multilingual and give doubtful speech one bounded retry."""
+    result = transcribe_detailed(audio, filename, lang)
+    if result.get("provider") != "groq" or _usable_groq_transcript(result):
+        return result
+    text, detected = result["text"], result.get("language")
+    might_be_arabic = lang == "ar" or (lang == "auto" and (language_hint == "ar" or detected == "ar"))
+    retry_lang = None
+    if lang in ("auto", "en") and detected == "en" and _LATIN_LETTER.search(text):
+        retry_lang = lang  # A short English greeting can have a low score while being transcribed correctly.
+    elif might_be_arabic and any(char.isalpha() for char in text):
+        retry_lang = "ar"
+    if retry_lang:
+        prompt = _EGYPTIAN_CALL_PROMPT if retry_lang == "ar" else None
+        try:
+            retry = _transcribe_groq(audio, filename, retry_lang, model="whisper-large-v3", prompt=prompt, timeout=8)
+        except ASRError:
+            pass  # Recognition already failed. Keep the call open and let the user repeat.
+        else:
+            if _usable_groq_transcript(retry) and (retry_lang != "ar" or _ARABIC_LETTER.search(retry["text"])):
+                return retry
+    return {**result, "text": ""}
 
 
 def transcribe(audio: bytes, filename: str = "audio.webm", lang: str = "ar") -> str:

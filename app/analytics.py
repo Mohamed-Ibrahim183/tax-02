@@ -22,7 +22,7 @@ def snapshot(store: Store, limit: int = 5) -> dict:
     escalations = sum(1 for e in events if e.escalated)
     expired_hits = sum(1 for e in events if e.expired_hit)
     topics = Counter(e.topic_id for e in events if e.topic_id)
-    questions = Counter(canon_question(e.question) for e in events if e.question.strip())
+    questions = Counter(canon_question(e.question) for e in events if e.question.strip() and not e.escalated)
     pkgs = {p.id: p for p in store.list_packages()}
     top_topics = []
     for tid, n in topics.most_common(limit):
@@ -39,7 +39,7 @@ def snapshot(store: Store, limit: int = 5) -> dict:
         "expired_deadline_hits": expired_hits,
         "top_topics": top_topics,
         "top_questions": [{"question": q, "count": n} for q, n in questions.most_common(limit)],
-        "open_tickets": sum(1 for t in store.list_tickets() if t.status == "open"),
+        "open_tickets": sum(1 for t in store.list_tickets() if t.status in {"new", "in_progress", "waiting"}),
     }
 
 
