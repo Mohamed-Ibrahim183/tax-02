@@ -1,0 +1,36 @@
+[
+  {
+    "lang": "en",
+    "question": "Which declaration should I download for a residential flat in an apartment building?",
+    "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf#page=1",
+    "speech_events": [
+      {
+        "type": "speak",
+        "engine": "browser"
+      },
+      {
+        "type": "speak",
+        "engine": "browser"
+      }
+    ]
+  },
+  {
+    "lang": "ar",
+    "question": "أنا ساكن في شقتي الوحيدة في القاهرة، أعرف منين لو معفاة من العوايد السنوية؟",
+    "source_url": "https://mof.gov.eg/ar/media/learn-more/news-2",
+    "speech_events": [
+      {
+        "type": "speak",
+        "engine": "browser"
+      },
+      {
+        "type": "speak",
+        "engine": "browser"
+      },
+      {
+        "type": "speak",
+        "engine": "browser"
+      }
+    ]
+  }
+]

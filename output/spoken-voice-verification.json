@@ -1,0 +1,915 @@
+{
+  "database": "postgresql",
+  "embedding_model": "ollama:qwen3-embedding:0.6b-fp16",
+  "input": "Windows-generated speech, no human recordings",
+  "cases": [
+    {
+      "case": "en-rental",
+      "language": "en",
+      "question": "How do I report rental income from a furnished apartment?",
+      "input_voice": "Microsoft Zira",
+      "input_seconds": 3.9,
+      "typed_chat": {
+        "lang": "en",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "answer": "The Egyptian Tax Authority says to notify the competent tax office about furnished or fixed-term rentals using Form 1 (Hasr). The notification includes the owner’s or usufructuary’s details and the purpose of the rental [1].",
+        "citations": [
+          {
+            "id": "real-estate-eta-rental-notify",
+            "title": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+            "reference": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+            "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+            "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+            "source_url": "https://eta.gov.eg/en/node/790",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ]
+      },
+      "transports": {
+        "http": {
+          "transcript": "How do I report rental income from a furnished apartment?",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "en",
+          "voice": {
+            "lang": "en",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "The Egyptian Tax Authority says to notify the competent tax office about furnished or fixed-term rentals using Form 1 (Hasr). The notification includes the owner’s or usufructuary’s details and the purpose of the rental [1].",
+            "citations": [
+              {
+                "id": "real-estate-eta-rental-notify",
+                "title": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+                "reference": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+                "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+                "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+                "source_url": "https://eta.gov.eg/en/node/790",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "The Egyptian Tax Authority says to notify the competent tax office about furnished or fixed-term rentals using Form 1 (Hasr).",
+              "fallback_reason": "groq: groq HTTP 400 model_terms_required"
+            },
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "The notification includes the owner’s or usufructuary’s details and the purpose of the rental .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 2657,
+            "total_ms": 3242
+          }
+        },
+        "websocket": {
+          "transcript": "How do I report rental income from a furnished apartment?",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "en",
+          "voice": {
+            "lang": "en",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "The Egyptian Tax Authority says to notify the competent tax office about furnished or fixed-term rentals using Form 1 (Hasr). The notification includes the owner’s or usufructuary’s details and the purpose of the rental [1].",
+            "citations": [
+              {
+                "id": "real-estate-eta-rental-notify",
+                "title": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+                "reference": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+                "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+                "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+                "source_url": "https://eta.gov.eg/en/node/790",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "The Egyptian Tax Authority says to notify the competent tax office about furnished or fixed-term rentals using Form 1 (Hasr).",
+              "fallback_reason": "no server TTS engine configured"
+            },
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "The notification includes the owner’s or usufructuary’s details and the purpose of the rental .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1077,
+            "first_token_ms": 1112,
+            "first_audio_ms": 1139,
+            "total_ms": 1168
+          }
+        }
+      }
+    },
+    {
+      "case": "ar-rental",
+      "language": "ar",
+      "question": "مأجر شقتي مفروش، أبلغ مصلحة الضرايب عن دخل الإيجار إزاي؟",
+      "input_voice": "Microsoft Hoda",
+      "input_seconds": 5.915,
+      "typed_chat": {
+        "lang": "ar",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "answer": "مصلحة الضرائب المصرية بتوضح إنك بتخطر مأمورية الضرائب المختصة بالتأجير المفروش أو محدد المدة باستخدام نموذج ١ حصر. الإخطار بيتضمن بيانات المالك أو المنتفع والغرض من التأجير [1].",
+        "citations": [
+          {
+            "id": "real-estate-eta-rental-notify",
+            "title": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+            "reference": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+            "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+            "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+            "source_url": "https://eta.gov.eg/en/node/790",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ]
+      },
+      "transports": {
+        "http": {
+          "transcript": "مأجر شقة مفروش أبلغ مصلحة الضريب عن دخل الإيجار إزايا",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "ar",
+          "voice": {
+            "lang": "ar",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "مصلحة الضرائب المصرية بتوضح إنك بتخطر مأمورية الضرائب المختصة بالتأجير المفروش أو محدد المدة باستخدام نموذج ١ حصر. الإخطار بيتضمن بيانات المالك أو المنتفع والغرض من التأجير [1].",
+            "citations": [
+              {
+                "id": "real-estate-eta-rental-notify",
+                "title": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+                "reference": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+                "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+                "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+                "source_url": "https://eta.gov.eg/en/node/790",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "مصلحة الضرائب المصرية بتوضح إنك بتخطر مأمورية الضرائب المختصة بالتأجير المفروش أو محدد المدة باستخدام نموذج ١ حصر.",
+              "fallback_reason": "groq: groq HTTP 400 model_terms_required"
+            },
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "الإخطار بيتضمن بيانات المالك أو المنتفع والغرض من التأجير .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1276,
+            "total_ms": 2118
+          }
+        },
+        "websocket": {
+          "transcript": "مأجر شقة مفروش أبلغ مصلحة الضريب عن دخل الإيجار إزايا",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "ar",
+          "voice": {
+            "lang": "ar",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "مصلحة الضرائب المصرية بتوضح إنك بتخطر مأمورية الضرائب المختصة بالتأجير المفروش أو محدد المدة باستخدام نموذج ١ حصر. الإخطار بيتضمن بيانات المالك أو المنتفع والغرض من التأجير [1].",
+            "citations": [
+              {
+                "id": "real-estate-eta-rental-notify",
+                "title": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+                "reference": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+                "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+                "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+                "source_url": "https://eta.gov.eg/en/node/790",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "مصلحة الضرائب المصرية بتوضح إنك بتخطر مأمورية الضرائب المختصة بالتأجير المفروش أو محدد المدة باستخدام نموذج ١ حصر.",
+              "fallback_reason": "no server TTS engine configured"
+            },
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "الإخطار بيتضمن بيانات المالك أو المنتفع والغرض من التأجير .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 2931,
+            "first_token_ms": 2976,
+            "first_audio_ms": 3009,
+            "total_ms": 3043
+          }
+        }
+      }
+    },
+    {
+      "case": "en-transfer",
+      "language": "en",
+      "question": "How do I enter my ownership share in the property sale tax app?",
+      "input_voice": "Microsoft Mark",
+      "input_seconds": 4.075,
+      "typed_chat": {
+        "lang": "en",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "answer": "In the seller’s share field, enter the percentage you own according to the ownership documents. The field asks for your ownership share, while the unit’s floor area is a separate detail [1].",
+        "citations": [
+          {
+            "id": "real-estate-eta-transfer-hub-d47478f52",
+            "title": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+            "reference": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+            "reference_ar": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+            "reference_en": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+            "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf#page=15",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ]
+      },
+      "transports": {
+        "http": {
+          "transcript": "How do I enter my ownership share in the Property Sale Tax app?",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "en",
+          "voice": {
+            "lang": "en",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "In the seller’s share field, enter the percentage you own according to the ownership documents. The field asks for your ownership share, while the unit’s floor area is a separate detail [1].",
+            "citations": [
+              {
+                "id": "real-estate-eta-transfer-hub-d47478f52",
+                "title": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+                "reference": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+                "reference_ar": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+                "reference_en": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+                "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf#page=15",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "In the seller’s share field, enter the percentage you own according to the ownership documents.",
+              "fallback_reason": "no server TTS engine configured"
+            },
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "The field asks for your ownership share, while the unit’s floor area is a separate detail .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1198,
+            "total_ms": 1291
+          }
+        },
+        "websocket": {
+          "transcript": "How do I enter my ownership share in the Property Sale Tax app?",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "en",
+          "voice": {
+            "lang": "en",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "In the seller’s share field, enter the percentage you own according to the ownership documents. The field asks for your ownership share, while the unit’s floor area is a separate detail [1].",
+            "citations": [
+              {
+                "id": "real-estate-eta-transfer-hub-d47478f52",
+                "title": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+                "reference": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+                "reference_ar": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+                "reference_en": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+                "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf#page=15",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "In the seller’s share field, enter the percentage you own according to the ownership documents.",
+              "fallback_reason": "no server TTS engine configured"
+            },
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "The field asks for your ownership share, while the unit’s floor area is a separate detail .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1118,
+            "first_token_ms": 1160,
+            "first_audio_ms": 1195,
+            "total_ms": 1225
+          }
+        }
+      }
+    },
+    {
+      "case": "ar-transfer",
+      "language": "ar",
+      "question": "بعت شقة مع أختي، أسجل نصيبي من الملكية إزاي على تطبيق التصرفات العقارية؟",
+      "input_voice": "Microsoft Hoda",
+      "input_seconds": 7.83,
+      "typed_chat": {
+        "lang": "ar",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "answer": "في خانة حصة المتصرف، اكتب نسبة ملكيتك في الشقة حسب مستندات الملكية. النسبة تخص حصتك في الملكية، ومساحة الشقة ليها بيانات منفصلة [1].",
+        "citations": [
+          {
+            "id": "real-estate-eta-transfer-hub-d47478f52",
+            "title": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+            "reference": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+            "reference_ar": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+            "reference_en": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+            "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf#page=15",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ]
+      },
+      "transports": {
+        "http": {
+          "transcript": "باعتشقة مع أختي، أسجل نصيبين من الملكية إزاي على تطبيق التصرفات العقارية.",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "ar",
+          "voice": {
+            "lang": "ar",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "في خانة حصة المتصرف، اكتب نسبة ملكيتك في الشقة حسب مستندات الملكية. النسبة تخص حصتك في الملكية، ومساحة الشقة ليها بيانات منفصلة [1].",
+            "citations": [
+              {
+                "id": "real-estate-eta-transfer-hub-d47478f52",
+                "title": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+                "reference": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+                "reference_ar": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+                "reference_en": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+                "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf#page=15",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "في خانة حصة المتصرف، اكتب نسبة ملكيتك في الشقة حسب مستندات الملكية.",
+              "fallback_reason": "no server TTS engine configured"
+            },
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "النسبة تخص حصتك في الملكية، ومساحة الشقة ليها بيانات منفصلة .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1135,
+            "total_ms": 1222
+          }
+        },
+        "websocket": {
+          "transcript": "باعتشقة مع أختي، أسجل نصيبين من الملكية إزاي على تطبيق التصرفات العقارية.",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "ar",
+          "voice": {
+            "lang": "ar",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "في خانة حصة المتصرف، اكتب نسبة ملكيتك في الشقة حسب مستندات الملكية. النسبة تخص حصتك في الملكية، ومساحة الشقة ليها بيانات منفصلة [1].",
+            "citations": [
+              {
+                "id": "real-estate-eta-transfer-hub-d47478f52",
+                "title": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+                "reference": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+                "reference_ar": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+                "reference_en": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+                "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf#page=15",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "في خانة حصة المتصرف، اكتب نسبة ملكيتك في الشقة حسب مستندات الملكية.",
+              "fallback_reason": "no server TTS engine configured"
+            },
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "النسبة تخص حصتك في الملكية، ومساحة الشقة ليها بيانات منفصلة .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1609,
+            "first_token_ms": 1661,
+            "first_audio_ms": 1694,
+            "total_ms": 1728
+          }
+        }
+      }
+    },
+    {
+      "case": "en-simplified",
+      "language": "en",
+      "question": "My business is in the simplified tax regime. I need the annual income tax return.",
+      "input_voice": "Microsoft David",
+      "input_seconds": 6.495,
+      "typed_chat": {
+        "lang": "en",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "answer": "The Egyptian Tax Authority’s guide has Form 20, the annual tax return for businesses under the simplified tax regime [1].",
+        "citations": [
+          {
+            "id": "eta-law6-2025-form-20",
+            "title": "Form 20, the annual tax return for businesses under the simplified tax regime",
+            "reference": "Form 20, the annual tax return for businesses under the simplified tax regime",
+            "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+            "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+            "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ]
+      },
+      "transports": {
+        "http": {
+          "transcript": "My business is in the simplified tax regime. I need the annual income tax return.",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "en",
+          "voice": {
+            "lang": "en",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "The Egyptian Tax Authority’s guide has Form 20, the annual tax return for businesses under the simplified tax regime [1].",
+            "citations": [
+              {
+                "id": "eta-law6-2025-form-20",
+                "title": "Form 20, the annual tax return for businesses under the simplified tax regime",
+                "reference": "Form 20, the annual tax return for businesses under the simplified tax regime",
+                "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+                "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+                "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "The Egyptian Tax Authority’s guide has Form 20, the annual tax return for businesses under the simplified tax regime .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1983,
+            "total_ms": 2105
+          }
+        },
+        "websocket": {
+          "transcript": "My business is in the simplified tax regime. I need the annual income tax return.",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "en",
+          "voice": {
+            "lang": "en",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "The Egyptian Tax Authority’s guide has Form 20, the annual tax return for businesses under the simplified tax regime [1].",
+            "citations": [
+              {
+                "id": "eta-law6-2025-form-20",
+                "title": "Form 20, the annual tax return for businesses under the simplified tax regime",
+                "reference": "Form 20, the annual tax return for businesses under the simplified tax regime",
+                "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+                "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+                "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "en",
+              "text": "The Egyptian Tax Authority’s guide has Form 20, the annual tax return for businesses under the simplified tax regime .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1938,
+            "first_token_ms": 1985,
+            "first_audio_ms": 2029,
+            "total_ms": 2029
+          }
+        }
+      }
+    },
+    {
+      "case": "ar-simplified",
+      "language": "ar",
+      "question": "مشروعي في النظام الضريبي المبسط وعايز الإقرار السنوي لضريبة الدخل.",
+      "input_voice": "Microsoft Hoda",
+      "input_seconds": 6.615,
+      "typed_chat": {
+        "lang": "ar",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "answer": "ده نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط من دليل مصلحة الضرائب المصرية [1].",
+        "citations": [
+          {
+            "id": "eta-law6-2025-form-20",
+            "title": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+            "reference": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+            "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+            "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+            "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ]
+      },
+      "transports": {
+        "http": {
+          "transcript": "مشروعي في النظام الضريبي المبسطة وعايز الإقرار السنوي لضريبة الدخل",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "ar",
+          "voice": {
+            "lang": "ar",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "ده نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط من دليل مصلحة الضرائب المصرية [1].",
+            "citations": [
+              {
+                "id": "eta-law6-2025-form-20",
+                "title": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+                "reference": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+                "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+                "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+                "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "ده نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط من دليل مصلحة الضرائب المصرية .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1279,
+            "total_ms": 1371
+          }
+        },
+        "websocket": {
+          "transcript": "مشروعي في النظام الضريبي المبسطة وعايز الإقرار السنوي لضريبة الدخل",
+          "recognizer": "groq",
+          "model": "whisper-large-v3-turbo",
+          "heard_language": "ar",
+          "voice": {
+            "lang": "ar",
+            "intent": "tax_query",
+            "answered_by": "verified-source",
+            "answer": "ده نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط من دليل مصلحة الضرائب المصرية [1].",
+            "citations": [
+              {
+                "id": "eta-law6-2025-form-20",
+                "title": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+                "reference": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+                "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+                "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+                "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+                "source": "official",
+                "effective_date": null,
+                "expiry_date": null,
+                "is_expired": false
+              }
+            ]
+          },
+          "speech_output": [
+            {
+              "type": "speak",
+              "engine": "browser",
+              "lang": "ar",
+              "text": "ده نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط من دليل مصلحة الضرائب المصرية .",
+              "fallback_reason": "no server TTS engine configured"
+            }
+          ],
+          "matches_typed_question": true,
+          "matches_chat_on_transcript": true,
+          "timings_ms": {
+            "asr_ms": 1363,
+            "first_token_ms": 1405,
+            "first_audio_ms": 1442,
+            "total_ms": 1442
+          }
+        }
+      }
+    }
+  ],
+  "browser": {
+    "name": "Microsoft Edge (headless)",
+    "microphone": "virtual input with Windows-generated speech",
+    "checks": [
+      {
+        "language": "en",
+        "application_events": [
+          {
+            "type": "ws_open",
+            "t": 780
+          },
+          {
+            "type": "ready",
+            "t": 846,
+            "asr": "groq",
+            "tts": {
+              "ar": [
+                "groq"
+              ],
+              "en": [
+                "groq"
+              ]
+            }
+          },
+          {
+            "type": "listening",
+            "t": 847
+          },
+          {
+            "type": "speech_start",
+            "t": 1948
+          },
+          {
+            "type": "utterance_end",
+            "t": 5850
+          },
+          {
+            "type": "transcript",
+            "t": 6870,
+            "text": "How do I report rental income from a furnished apartment?",
+            "language": "en",
+            "model": "whisper-large-v3-turbo"
+          },
+          {
+            "type": "answer",
+            "t": 6913,
+            "answered_by": "verified-source",
+            "llm_used": false,
+            "model": null
+          }
+        ],
+        "answer_matches": true,
+        "citations_match": true,
+        "official_links": [
+          "https://eta.gov.eg/en/node/790"
+        ],
+        "playback_events": [
+          {
+            "event": "requested",
+            "lang": "en-US"
+          },
+          {
+            "event": "start",
+            "lang": "en-US",
+            "error": null
+          },
+          {
+            "event": "requested",
+            "lang": "en-US"
+          },
+          {
+            "event": "end",
+            "lang": "en-US",
+            "error": null
+          },
+          {
+            "event": "start",
+            "lang": "en-US",
+            "error": null
+          },
+          {
+            "event": "end",
+            "lang": "en-US",
+            "error": null
+          }
+        ],
+        "playback_completed": true
+      },
+      {
+        "language": "ar",
+        "application_events": [
+          {
+            "type": "ws_open",
+            "t": 880
+          },
+          {
+            "type": "ready",
+            "t": 943,
+            "asr": "groq",
+            "tts": {
+              "ar": [
+                "groq"
+              ],
+              "en": [
+                "browser"
+              ]
+            }
+          },
+          {
+            "type": "listening",
+            "t": 943
+          },
+          {
+            "type": "speech_start",
+            "t": 2044
+          },
+          {
+            "type": "utterance_end",
+            "t": 7849
+          },
+          {
+            "type": "transcript",
+            "t": 9527,
+            "text": "مأجر شقة مفروش أبلغ مصلحة الضريب عن دخل الإيجار إزايا",
+            "language": "ar",
+            "model": "whisper-large-v3-turbo"
+          },
+          {
+            "type": "answer",
+            "t": 9565,
+            "answered_by": "verified-source",
+            "llm_used": false,
+            "model": null
+          }
+        ],
+        "answer_matches": true,
+        "citations_match": true,
+        "official_links": [
+          "https://eta.gov.eg/en/node/790"
+        ],
+        "playback_events": [
+          {
+            "event": "requested",
+            "lang": "ar-EG"
+          },
+          {
+            "event": "start",
+            "lang": "ar-EG",
+            "error": null
+          },
+          {
+            "event": "requested",
+            "lang": "ar-EG"
+          },
+          {
+            "event": "end",
+            "lang": "ar-EG",
+            "error": null
+          },
+          {
+            "event": "start",
+            "lang": "ar-EG",
+            "error": null
+          },
+          {
+            "event": "end",
+            "lang": "ar-EG",
+            "error": null
+          }
+        ],
+        "playback_completed": true
+      }
+    ]
+  }
+}

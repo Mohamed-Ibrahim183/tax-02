@@ -1,0 +1,459 @@
+{
+  "database": "postgresql",
+  "model": "ollama:qwen3-embedding:0.6b-fp16",
+  "voice_speech_providers": "deterministic fixtures",
+  "cases": [
+    {
+      "topic": "annual",
+      "language": "en",
+      "question": "I own and live in one flat in Cairo. Where do I check whether it is exempt from the annual tax on buildings?",
+      "chat": {
+        "answer": "See question 2 in the Ministry of Finance guide. It explains the conditions and limits of the exemption for one unit used as the family’s principal residence [1]. Ask your local Real Estate Tax Authority office to confirm your flat’s assessment and whether the conditions apply.",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-mof-guide-en",
+            "title": "Ministry of Finance property-tax guide, question 2 on the principal-residence exemption",
+            "reference": "Ministry of Finance property-tax guide, question 2 on the principal-residence exemption",
+            "reference_ar": "وزارة المالية — دليل الضرائب العقارية، سؤال 2 عن إعفاء السكن الرئيسي",
+            "reference_en": "Ministry of Finance property-tax guide, question 2 on the principal-residence exemption",
+            "source_url": "https://mof.gov.eg/en/media/learn-more/news-2",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "the exemption threshold for the family’s principal private residence"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "annual",
+      "language": "ar",
+      "question": "أنا ساكن في شقتي الوحيدة في القاهرة، أعرف منين لو معفاة من العوايد السنوية؟",
+      "chat": {
+        "answer": "راجع السؤال التاني في دليل وزارة المالية. الدليل بيشرح شروط وحدود إعفاء وحدة واحدة بتستخدمها الأسرة كسكنها الرئيسي [1]. تقدر تسأل مأمورية الضرائب العقارية المختصة عن تقييم شقتك وهل الشروط بتنطبق عليها.",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-mof-guide-ar",
+            "title": "وزارة المالية — دليل الضرائب العقارية، سؤال 2 عن إعفاء السكن الرئيسي",
+            "reference": "وزارة المالية — دليل الضرائب العقارية، سؤال 2 عن إعفاء السكن الرئيسي",
+            "reference_ar": "وزارة المالية — دليل الضرائب العقارية، سؤال 2 عن إعفاء السكن الرئيسي",
+            "reference_en": "Ministry of Finance property-tax guide, question 2 on the principal-residence exemption",
+            "source_url": "https://mof.gov.eg/ar/media/learn-more/news-2",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "حد الإعفاء للسكن الخاص الرئيسي للأسرة"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "deadline",
+      "language": "en",
+      "question": "Where can I find the official extension for filing my annual property tax return this December?",
+      "chat": {
+        "answer": "The Ministry of Finance notice extends the built-property tax return filing deadline to 31 December 2026 [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-mof-deadline-en",
+            "title": "Ministry of Finance notice extending the real estate tax return deadline to the end of December 2026",
+            "reference": "Ministry of Finance notice extending the real estate tax return deadline to the end of December 2026",
+            "reference_ar": "وزارة المالية — بيان مد مهلة تقديم الإقرارات العقارية حتى نهاية ديسمبر 2026",
+            "reference_en": "Ministry of Finance notice extending the real estate tax return deadline to the end of December 2026",
+            "source_url": "https://mof.gov.eg/en/media/ministry-news/finance-minister-responds-swiftly-to-experts-media-professionals-and-citizens-real-estate-tax-return-filing-deadline-extended-until-end-december-2026-to-benefit-from-new-facilitations-and-incentives",
+            "source": "official",
+            "effective_date": "2026-09-29",
+            "expiry_date": "2026-12-31",
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "extend the deadline for filing real estate tax returns until the end of December 2026"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "deadline",
+      "language": "ar",
+      "question": "آخر ميعاد بعد المد لتقديم إقرار العوايد على شقتي في ديسمبر إمتى؟",
+      "chat": {
+        "answer": "حسب بيان وزارة المالية، المهلة الممددة لتقديم إقرار الضريبة على العقارات المبنية بتنتهي في ٣١ ديسمبر ٢٠٢٦ [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-mof-deadline-ar",
+            "title": "وزارة المالية — بيان مد مهلة تقديم الإقرارات العقارية حتى نهاية ديسمبر 2026",
+            "reference": "وزارة المالية — بيان مد مهلة تقديم الإقرارات العقارية حتى نهاية ديسمبر 2026",
+            "reference_ar": "وزارة المالية — بيان مد مهلة تقديم الإقرارات العقارية حتى نهاية ديسمبر 2026",
+            "reference_en": "Ministry of Finance notice extending the real estate tax return deadline to the end of December 2026",
+            "source_url": "https://mof.gov.eg/ar/media/ministry-news/wzyr-almalyt-fa-astjabt-sryet-llkhbrae-walielamyyn-walmwatnyn-md-ftrt-tqdym-iqrarat-aldrayb-aleqaryt-hta-nhayt-dysmbr-2026-llastfadt-mn-altshylat-walhwafz-aljdydt",
+            "source": "official",
+            "effective_date": "2026-09-29",
+            "expiry_date": "2026-12-31",
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "مد فترة تقديم إقرارات الضرائب العقارية حتى نهاية ديسمبر ٢٠٢٦"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "residential form",
+      "language": "en",
+      "question": "Which declaration should I download for a residential flat in an apartment building?",
+      "chat": {
+        "answer": "Download the Real Estate Tax Authority’s declaration for residential units and units in residential buildings. This is the form for a residential flat in an apartment building [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-rta-returns-b794c2ca2",
+            "title": "Real Estate Tax Authority declaration for residential units and units in residential buildings",
+            "reference": "Real Estate Tax Authority declaration for residential units and units in residential buildings",
+            "reference_ar": "مصلحة الضرائب العقارية — إقرار الوحدات السكنية والوحدات غير السكنية بعقارات سكنية",
+            "reference_en": "Real Estate Tax Authority declaration for residential units and units in residential buildings",
+            "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf#page=1",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "وحدات سكنية ووحدات غير سكنية بعقارات سكنية"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "residential form",
+      "language": "ar",
+      "question": "معايا شقة سكنية في عمارة، أنزّل أنهي إقرار عشان أقدمه للضرائب العقارية؟",
+      "chat": {
+        "answer": "نزّل إقرار الوحدات السكنية والوحدات غير السكنية بعقارات سكنية من مصلحة الضرائب العقارية. ده النموذج المخصص للشقة السكنية في عمارة [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-rta-returns-b794c2ca2",
+            "title": "مصلحة الضرائب العقارية — إقرار الوحدات السكنية والوحدات غير السكنية بعقارات سكنية",
+            "reference": "مصلحة الضرائب العقارية — إقرار الوحدات السكنية والوحدات غير السكنية بعقارات سكنية",
+            "reference_ar": "مصلحة الضرائب العقارية — إقرار الوحدات السكنية والوحدات غير السكنية بعقارات سكنية",
+            "reference_en": "Real Estate Tax Authority declaration for residential units and units in residential buildings",
+            "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf#page=1",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "وحدات سكنية ووحدات غير سكنية بعقارات سكنية"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "commercial form",
+      "language": "en",
+      "question": "I need the annual property tax declaration for a standalone commercial or administrative building.",
+      "chat": {
+        "answer": "Download the Real Estate Tax Authority declaration for standalone non-residential units in commercial or administrative buildings [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-rta-returns-d21b0989a",
+            "title": "Real Estate Tax Authority declaration for standalone commercial and administrative premises",
+            "reference": "Real Estate Tax Authority declaration for standalone commercial and administrative premises",
+            "reference_ar": "مصلحة الضرائب العقارية — إقرار الوحدات غير السكنية المستقلة، التجاري والإداري",
+            "reference_en": "Real Estate Tax Authority declaration for standalone commercial and administrative premises",
+            "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Commercial.pdf#page=1",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "وحدات غير سكنية مستقلة ( تجارى وإدارى"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "commercial form",
+      "language": "ar",
+      "question": "فين الإقرار لمحل في مبنى تجاري مستقل مش في عمارة سكنية؟",
+      "chat": {
+        "answer": "نزّل إقرار الوحدات غير السكنية المستقلة، المخصص للمباني التجارية والإدارية، من مصلحة الضرائب العقارية [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-rta-returns-d21b0989a",
+            "title": "مصلحة الضرائب العقارية — إقرار الوحدات غير السكنية المستقلة، التجاري والإداري",
+            "reference": "مصلحة الضرائب العقارية — إقرار الوحدات غير السكنية المستقلة، التجاري والإداري",
+            "reference_ar": "مصلحة الضرائب العقارية — إقرار الوحدات غير السكنية المستقلة، التجاري والإداري",
+            "reference_en": "Real Estate Tax Authority declaration for standalone commercial and administrative premises",
+            "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Commercial.pdf#page=1",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "وحدات غير سكنية مستقلة ( تجارى وإدارى"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "transfer",
+      "language": "en",
+      "question": "My sister and I jointly sold a flat. How do I enter my ownership share in the property sale tax app?",
+      "chat": {
+        "answer": "In the seller’s share field, enter the percentage you own according to the ownership documents. The field asks for your ownership share, while the unit’s floor area is a separate detail [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-eta-transfer-hub-d47478f52",
+            "title": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+            "reference": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+            "reference_ar": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+            "reference_en": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+            "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf#page=15",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "نسبة ملكية المتصرف في العقار أو الوحدة محل التصرف وفقا للمستندات المؤيدة للملكية"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "transfer",
+      "language": "ar",
+      "question": "أنا وأختي بعنا شقة، أسجل نصيبي من الملكية إزاي على تطبيق التصرفات العقارية؟",
+      "chat": {
+        "answer": "في خانة حصة المتصرف، اكتب نسبة ملكيتك في الشقة حسب مستندات الملكية. النسبة تخص حصتك في الملكية، ومساحة الشقة ليها بيانات منفصلة [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-eta-transfer-hub-d47478f52",
+            "title": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+            "reference": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+            "reference_ar": "مصلحة الضرائب المصرية — أسئلة منظومة التصرفات العقارية، تحديد حصة المتصرف، صفحة 15",
+            "reference_en": "Egyptian Tax Authority property-transfer FAQ, seller’s ownership share, page 15",
+            "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf#page=15",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "نسبة ملكية المتصرف في العقار أو الوحدة محل التصرف وفقا للمستندات المؤيدة للملكية"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "rent",
+      "language": "en",
+      "question": "I rent out my furnished apartment. Where does ETA explain how to report the rental income?",
+      "chat": {
+        "answer": "The Egyptian Tax Authority says to notify the competent tax office about furnished or fixed-term rentals using Form 1 (Hasr). The notification includes the owner’s or usufructuary’s details and the purpose of the rental [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-eta-rental-notify",
+            "title": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+            "reference": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+            "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+            "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+            "source_url": "https://eta.gov.eg/en/node/790",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "الأخطار يتم على نموذج (١) حصر",
+          "والغرض المؤجر/المستغل لأجله العقار او الوحدة",
+          "تأجير العقار سواء كان محدد المدة أو مفروش"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "rent",
+      "language": "ar",
+      "question": "مأجر شقتي مفروش، أبلغ مأمورية الضرايب عن دخل الإيجار إزاي؟",
+      "chat": {
+        "answer": "مصلحة الضرائب المصرية بتوضح إنك بتخطر مأمورية الضرائب المختصة بالتأجير المفروش أو محدد المدة باستخدام نموذج ١ حصر. الإخطار بيتضمن بيانات المالك أو المنتفع والغرض من التأجير [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-eta-rental-notify",
+            "title": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+            "reference": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+            "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+            "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+            "source_url": "https://eta.gov.eg/en/node/790",
+            "source": "official",
+            "effective_date": null,
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "الأخطار يتم على نموذج (١) حصر",
+          "والغرض المؤجر/المستغل لأجله العقار او الوحدة",
+          "تأجير العقار سواء كان محدد المدة أو مفروش"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "2026 law",
+      "language": "en",
+      "question": "Find the Official Gazette text of Egypt’s 2026 amendment to the annual tax on built properties, Law No. 3 of 2026.",
+      "chat": {
+        "answer": "Law No. 3 of 2026 amending the built-property tax law starts on page 3 of Official Gazette issue 14, supplement A, dated 2 April 2026 [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-law-3-2026",
+            "title": "Official Gazette, Law No. 3 of 2026, issue 14 supplement (A), page 3",
+            "reference": "Official Gazette, Law No. 3 of 2026, issue 14 supplement (A), page 3",
+            "reference_ar": "الجريدة الرسمية — القانون رقم 3 لسنة 2026، العدد 14 تابع (أ)، صفحة 3",
+            "reference_en": "Official Gazette, Law No. 3 of 2026, issue 14 supplement (A), page 3",
+            "source_url": "https://mediadr.sis.gov.eg/bitstream/handle/123456789/124706/OG14_20260402_9933.pdf?sequence=2&isAllowed=y#page=3",
+            "source": "official",
+            "effective_date": "2026-04-03",
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "2026 law",
+      "language": "ar",
+      "question": "فين نص الجريدة الرسمية لقانون ٣ لسنة ٢٠٢٦ اللي عدل قانون الضريبة على العقارات المبنية؟",
+      "chat": {
+        "answer": "نص القانون رقم ٣ لسنة ٢٠٢٦، اللي عدّل قانون الضريبة على العقارات المبنية، موجود في الجريدة الرسمية، العدد ١٤ تابع ألف بتاريخ ٢ أبريل ٢٠٢٦. النص بيبدأ في الصفحة التالتة [1].",
+        "intent": "tax_query",
+        "answered_by": "verified-source",
+        "citations": [
+          {
+            "id": "real-estate-law-3-2026",
+            "title": "الجريدة الرسمية — القانون رقم 3 لسنة 2026، العدد 14 تابع (أ)، صفحة 3",
+            "reference": "الجريدة الرسمية — القانون رقم 3 لسنة 2026، العدد 14 تابع (أ)، صفحة 3",
+            "reference_ar": "الجريدة الرسمية — القانون رقم 3 لسنة 2026، العدد 14 تابع (أ)، صفحة 3",
+            "reference_en": "Official Gazette, Law No. 3 of 2026, issue 14 supplement (A), page 3",
+            "source_url": "https://mediadr.sis.gov.eg/bitstream/handle/123456789/124706/OG14_20260402_9933.pdf?sequence=2&isAllowed=y#page=3",
+            "source": "official",
+            "effective_date": "2026-04-03",
+            "expiry_date": null,
+            "is_expired": false
+          }
+        ],
+        "evidence": [
+          "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية"
+        ]
+      },
+      "http_voice": true,
+      "websocket_voice": true,
+      "search_rank": 1
+    },
+    {
+      "topic": "ambiguous",
+      "language": "en",
+      "question": "What is property tax?",
+      "chat": {
+        "answer": "Do you mean the annual tax on buildings, or the tax on selling or otherwise transferring a property?",
+        "intent": "needs_clarification",
+        "answered_by": "conversation",
+        "citations": [],
+        "evidence": []
+      },
+      "http_voice": true,
+      "websocket_voice": true
+    },
+    {
+      "topic": "ambiguous",
+      "language": "ar",
+      "question": "الضريبة العقارية",
+      "chat": {
+        "answer": "تقصد الضريبة السنوية على العقارات المبنية، ولا ضريبة التصرفات العقارية عند بيع عقار أو التصرف فيه؟",
+        "intent": "needs_clarification",
+        "answered_by": "conversation",
+        "citations": [],
+        "evidence": []
+      },
+      "http_voice": true,
+      "websocket_voice": true
+    }
+  ]
+}

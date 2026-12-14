@@ -1,0 +1,323 @@
+{
+  "speech_providers": "deterministic fixtures",
+  "dialogues": [
+    {
+      "language": "en",
+      "turns": [
+        "I need to file a declaration for annual property tax",
+        "Is the unit in a residential building or in a standalone commercial or administrative building?",
+        "It's a standalone commercial building",
+        "Download the Real Estate Tax Authority declaration for standalone non-residential units in commercial or administrative buildings [1]."
+      ],
+      "citation": {
+        "id": "real-estate-rta-returns-d21b0989a",
+        "title": "Real Estate Tax Authority declaration for standalone commercial and administrative premises",
+        "reference": "Real Estate Tax Authority declaration for standalone commercial and administrative premises",
+        "reference_ar": "مصلحة الضرائب العقارية — إقرار الوحدات غير السكنية المستقلة، التجاري والإداري",
+        "reference_en": "Real Estate Tax Authority declaration for standalone commercial and administrative premises",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Commercial.pdf#page=1",
+        "source": "official",
+        "effective_date": null,
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "language": "ar",
+      "turns": [
+        "محتاج نموذج إقرار العوايد",
+        "الوحدة في عمارة سكنية، ولا هي وحدة تجارية أو إدارية في مبنى مستقل؟",
+        "دي شقة في عمارة سكنية",
+        "نزّل إقرار الوحدات السكنية والوحدات غير السكنية بعقارات سكنية من مصلحة الضرائب العقارية. ده النموذج المخصص للشقة السكنية في عمارة [1]."
+      ],
+      "citation": {
+        "id": "real-estate-rta-returns-b794c2ca2",
+        "title": "مصلحة الضرائب العقارية — إقرار الوحدات السكنية والوحدات غير السكنية بعقارات سكنية",
+        "reference": "مصلحة الضرائب العقارية — إقرار الوحدات السكنية والوحدات غير السكنية بعقارات سكنية",
+        "reference_ar": "مصلحة الضرائب العقارية — إقرار الوحدات السكنية والوحدات غير السكنية بعقارات سكنية",
+        "reference_en": "Real Estate Tax Authority declaration for residential units and units in residential buildings",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf#page=1",
+        "source": "official",
+        "effective_date": null,
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "language": "en",
+      "turns": [
+        "How do I notify ETA about my rental income?",
+        "Is the rental furnished or for a fixed term?",
+        "It is a fixed-term rental",
+        "The Egyptian Tax Authority says to notify the competent tax office about furnished or fixed-term rentals using Form 1 (Hasr). The notification includes the owner’s or usufructuary’s details and the purpose of the rental [1]."
+      ],
+      "citation": {
+        "id": "real-estate-eta-rental-notify",
+        "title": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+        "reference": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+        "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+        "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+        "source_url": "https://eta.gov.eg/en/node/790",
+        "source": "official",
+        "effective_date": null,
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "language": "ar",
+      "turns": [
+        "أبلغ مصلحة الضرائب عن دخل الإيجار إزاي؟",
+        "الإيجار مفروش ولا لمدة محددة؟",
+        "مأجرها مفروش",
+        "مصلحة الضرائب المصرية بتوضح إنك بتخطر مأمورية الضرائب المختصة بالتأجير المفروش أو محدد المدة باستخدام نموذج ١ حصر. الإخطار بيتضمن بيانات المالك أو المنتفع والغرض من التأجير [1]."
+      ],
+      "citation": {
+        "id": "real-estate-eta-rental-notify",
+        "title": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+        "reference": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+        "reference_ar": "مصلحة الضرائب المصرية — إخطار المأمورية بإيراد تأجير العقار",
+        "reference_en": "Egyptian Tax Authority guidance on notifying the competent tax office of rental income",
+        "source_url": "https://eta.gov.eg/en/node/790",
+        "source": "official",
+        "effective_date": null,
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "language": "en",
+      "turns": [
+        "My company uses the simplified scheme",
+        "Do you need the simplified regime’s eligibility rules, or the form to join, leave, or file the annual return?",
+        "I want the yearly income tax return",
+        "The Egyptian Tax Authority’s guide has Form 20, the annual tax return for businesses under the simplified tax regime [1]."
+      ],
+      "citation": {
+        "id": "eta-law6-2025-form-20",
+        "title": "Form 20, the annual tax return for businesses under the simplified tax regime",
+        "reference": "Form 20, the annual tax return for businesses under the simplified tax regime",
+        "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+        "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+        "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+        "source": "official",
+        "effective_date": null,
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "language": "ar",
+      "turns": [
+        "مشروعي في النظام الضريبي المبسط",
+        "بتسأل عن شروط النظام المبسط، ولا نموذج الانضمام أو الخروج أو الإقرار السنوي؟",
+        "عايز الإقرار السنوي",
+        "ده نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط من دليل مصلحة الضرائب المصرية [1]."
+      ],
+      "citation": {
+        "id": "eta-law6-2025-form-20",
+        "title": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+        "reference": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+        "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+        "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+        "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+        "source": "official",
+        "effective_date": null,
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "language": "en",
+      "turns": [
+        "We just sold a flat in Cairo",
+        "Are you asking about the tax rate and payment deadline, or your ownership share in the transfer app?",
+        "What rate applies?",
+        "For property transfers covered by Article 42 [2], the tax is 2.5% of the total transfer value [1]. The transferor must pay within 60 days of the transfer. The article specifies exceptions [1]."
+      ],
+      "citation": {
+        "id": "eta-law-no-151-of-2026",
+        "title": "Income Tax Law as amended by Law No. 151 of 2026",
+        "reference": "Income Tax Law as amended by Law No. 151 of 2026",
+        "reference_ar": "قانون الضريبة على الدخل بتعديل القانون رقم 151 لسنة 2026",
+        "reference_en": "Income Tax Law as amended by Law No. 151 of 2026",
+        "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf#page=2",
+        "source": "official",
+        "effective_date": "2026-07-29",
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "title": "Law 151 of 2026 corrigendum, Articles 1 and 4",
+          "reference": "Law 151 of 2026 corrigendum, Articles 1 and 4",
+          "reference_ar": "استدراك القانون 151 لسنة 2026، المادتان الأولى والرابعة",
+          "reference_en": "Law 151 of 2026 corrigendum, Articles 1 and 4",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=2",
+          "source": "official",
+          "effective_date": "2026-08-08",
+          "expiry_date": null,
+          "is_expired": false
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "language": "ar",
+      "turns": [
+        "بعنا شقة في القاهرة",
+        "بتسأل عن نسبة الضريبة وميعاد السداد، ولا عن تسجيل نصيبك في تطبيق التصرفات العقارية؟",
+        "نسبة الضريبة كام؟",
+        "الضريبة على التصرفات العقارية الخاضعة للمادة 42 [2] هي 2.5% من إجمالي قيمة التصرف [1]. وعلى المتصرف سدادها خلال 60 يومًا من تاريخ التصرف. المادة بتحدد حالات الاستثناء [1]."
+      ],
+      "citation": {
+        "id": "eta-law-no-151-of-2026",
+        "title": "قانون الضريبة على الدخل بتعديل القانون رقم 151 لسنة 2026",
+        "reference": "قانون الضريبة على الدخل بتعديل القانون رقم 151 لسنة 2026",
+        "reference_ar": "قانون الضريبة على الدخل بتعديل القانون رقم 151 لسنة 2026",
+        "reference_en": "Income Tax Law as amended by Law No. 151 of 2026",
+        "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf#page=2",
+        "source": "official",
+        "effective_date": "2026-07-29",
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "title": "استدراك القانون 151 لسنة 2026، المادتان الأولى والرابعة",
+          "reference": "استدراك القانون 151 لسنة 2026، المادتان الأولى والرابعة",
+          "reference_ar": "استدراك القانون 151 لسنة 2026، المادتان الأولى والرابعة",
+          "reference_en": "Law 151 of 2026 corrigendum, Articles 1 and 4",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=2",
+          "source": "official",
+          "effective_date": "2026-08-08",
+          "expiry_date": null,
+          "is_expired": false
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "language": "en",
+      "turns": [
+        "What is property tax?",
+        "Do you mean the annual tax on buildings, or the tax on selling or otherwise transferring a property?",
+        "I own a 180 square metre apartment, and I rent it out.",
+        "If you mean the annual tax on the property itself, the floor area alone is insufficient. The calculation starts with the annual rental value assessed by the Real Estate Tax Authority. The tax is 10% of the taxable amount before any filing or advance payment incentives [1]. Do you have the assessment notice? If so, share the assessed annual rental value or the annual tax shown on it, without personal details."
+      ],
+      "citation": {
+        "id": "real-estate-mof-guide-en",
+        "title": "Ministry of Finance property-tax guide, question 7 on annual assessment",
+        "reference": "Ministry of Finance property-tax guide, question 7 on annual assessment",
+        "reference_ar": "وزارة المالية — دليل الضرائب العقارية، سؤال 7 عن تقدير الضريبة",
+        "reference_en": "Ministry of Finance property-tax guide, question 7 on annual assessment",
+        "source_url": "https://mof.gov.eg/en/media/learn-more/news-2",
+        "source": "official",
+        "effective_date": "2026-10-06",
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "language": "ar",
+      "turns": [
+        "الضريبة العقارية",
+        "تقصد الضريبة السنوية على العقارات المبنية، ولا ضريبة التصرفات العقارية عند بيع عقار أو التصرف فيه؟",
+        "انا عندي شقة 180 متر ومش قاعد فيها بس بأجرها.",
+        "لو قصدك الضريبة السنوية على العقار نفسه، المساحة لوحدها ما تكفيش لتحديد المبلغ. الحساب بيبدأ من القيمة الإيجارية السنوية اللي بتقدرها مصلحة الضرائب العقارية. الضريبة بتتحسب بنسبة ١٠٪ من وعاء الضريبة قبل حوافز السداد أو تقديم الإقرار [1]. هل معاك إخطار التقدير من المصلحة؟ لو معاك، اكتب القيمة الإيجارية السنوية المقدّرة أو مبلغ الضريبة السنوية الظاهر فيه، من غير بيانات شخصية."
+      ],
+      "citation": {
+        "id": "real-estate-mof-guide-ar",
+        "title": "وزارة المالية — دليل الضرائب العقارية، سؤال 7 عن تقدير الضريبة",
+        "reference": "وزارة المالية — دليل الضرائب العقارية، سؤال 7 عن تقدير الضريبة",
+        "reference_ar": "وزارة المالية — دليل الضرائب العقارية، سؤال 7 عن تقدير الضريبة",
+        "reference_en": "Ministry of Finance property-tax guide, question 7 on annual assessment",
+        "source_url": "https://mof.gov.eg/ar/media/learn-more/news-2",
+        "source": "official",
+        "effective_date": "2026-10-06",
+        "expiry_date": null,
+        "is_expired": false
+      },
+      "supporting_citations": [],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "language": "en",
+      "query": "How much tax must I pay on rent in Canada?",
+      "intent": "unsupported_tax"
+    },
+    {
+      "language": "ar",
+      "query": "هل بيع الشقة لأختي معفى من ضريبة التصرفات العقارية؟",
+      "intent": "unsupported_tax"
+    },
+    {
+      "language": "en",
+      "query": "What is the property tax return filing deadline for 2027?",
+      "intent": "needs_clarification"
+    },
+    {
+      "language": "ar",
+      "query": "مفروش",
+      "intent": "needs_clarification"
+    }
+  ]
+}

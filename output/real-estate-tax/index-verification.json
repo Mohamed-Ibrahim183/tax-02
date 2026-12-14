@@ -1,0 +1,1039 @@
+[
+  {
+    "key": "rta-laws",
+    "url": "https://rta.gov.eg/%D9%82%D9%88%D8%A7%D9%86%D9%8A%D9%86-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D9%86%D9%89",
+    "title": "قوانين المبانى",
+    "kind": "law",
+    "pages": null,
+    "size": 298,
+    "sha": "f781bdebd15e816f2553cb80e23d80cfe3465dc61baa95302e7609cb3b01e5a7",
+    "children": [
+      [
+        "rta-laws-a4d908135",
+        "https://rta.gov.eg/sites/default/files/2022-03/%D8%AA%D8%B9%D8%AF%D9%8A%D9%84%D8%A7%D8%AA%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20117%20%D9%84%D8%B3%D9%86%D8%A9%202014.pdf",
+        "law",
+        false
+      ],
+      [
+        "rta-laws-05b83297e",
+        "https://rta.gov.eg/sites/default/files/2022-03/%D9%82%D8%A7%D9%86%D9%88%D9%86%20103%20%D9%84%D8%B3%D9%86%D8%A9%202012.pdf",
+        "law",
+        false
+      ],
+      [
+        "rta-laws-eafe3bdcb",
+        "https://rta.gov.eg/sites/default/files/2022-03/%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%201%20%D9%84%D8%B3%D9%86%D9%872010.pdf",
+        "law",
+        false
+      ],
+      [
+        "rta-laws-783a57356",
+        "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86196%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+        "law",
+        false
+      ],
+      [
+        "rta-laws-da3fb30bd",
+        "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20196%20%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+        "law",
+        false
+      ]
+    ],
+    "status": "indexed",
+    "id": "real-estate-rta-laws",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 1
+    }
+  },
+  {
+    "key": "rta-returns",
+    "url": "https://rta.gov.eg/%D8%A5%D9%82%D8%B1%D8%A7%D8%B1%D8%A7%D8%AA-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D8%B6%D8%B1%D9%8A%D8%A8%D8%A9-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA-%D8%A7%D9%84%D9%85%D8%A8%D9%86%D9%8A%D8%A9",
+    "title": "إقرارات قانون الضريبة على العقارات المبنية",
+    "kind": "form",
+    "pages": null,
+    "size": 706,
+    "sha": "d9c9112ccb494da83df44bc303acd3888aff3698af264232d51bc1c24b606874",
+    "children": [
+      [
+        "rta-returns-b794c2ca2",
+        "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf",
+        "form",
+        false
+      ],
+      [
+        "rta-returns-39172cde5",
+        "https://rta.gov.eg/sites/default/files/2022-03/Tourism.pdf",
+        "form",
+        false
+      ],
+      [
+        "rta-returns-a88aa61a2",
+        "https://rta.gov.eg/sites/default/files/2022-03/Industrial.pdf",
+        "form",
+        false
+      ],
+      [
+        "rta-returns-d21b0989a",
+        "https://rta.gov.eg/sites/default/files/2022-03/Commercial.pdf",
+        "form",
+        false
+      ],
+      [
+        "rta-returns-e2e30bd90",
+        "https://rta.gov.eg/sites/default/files/2022-03/Health.pdf",
+        "form",
+        false
+      ],
+      [
+        "rta-returns-bcfdd4efb",
+        "https://rta.gov.eg/sites/default/files/2022-03/Petroleum.pdf",
+        "form",
+        false
+      ],
+      [
+        "rta-returns-21ec2f5fe",
+        "https://rta.gov.eg/sites/default/files/2022-03/Complex.pdf",
+        "form",
+        false
+      ],
+      [
+        "rta-returns-7ed5bde62",
+        "https://rta.gov.eg/sites/default/files/2022-03/Residential_Complex.pdf",
+        "form",
+        false
+      ]
+    ],
+    "status": "indexed",
+    "id": "real-estate-rta-returns",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 2
+    }
+  },
+  {
+    "key": "rta-requests",
+    "url": "https://rta.gov.eg/%D9%86%D9%85%D8%A7%D8%B0%D8%AC-%D9%88%D8%B7%D9%84%D8%A8%D8%A7%D8%AA-%D8%AE%D8%A7%D8%B5%D8%A9-%D8%A8%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA",
+    "title": "نماذج وطلبات خاصة بالعقارات",
+    "kind": "form",
+    "pages": null,
+    "size": 214,
+    "sha": "7228d1c5e13afc4a9ab44f871c2caee64eff63b8be707ada3d1c26cc34201b89",
+    "children": [
+      [
+        "rta-requests-d29900287",
+        "https://rta.gov.eg/sites/default/files/2022-03/1_0.pdf",
+        "form",
+        false
+      ]
+    ],
+    "status": "indexed",
+    "id": "real-estate-rta-requests",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 1
+    }
+  },
+  {
+    "key": "law-196-mof",
+    "url": "https://mof.gov.eg/ar/legislation/legislation-5fe869647bfc600007cbf35e",
+    "title": "Ministry of Finance — Arab Republic of Egypt",
+    "kind": "law",
+    "pages": null,
+    "size": 1342,
+    "sha": "99e818c89d7d548de39353b95448c5d265453baf5172e4f36551e98125d7390a",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-law-196-mof",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 3
+    }
+  },
+  {
+    "key": "law-3-2026",
+    "url": "https://mediadr.sis.gov.eg/bitstream/handle/123456789/124706/OG14_20260402_9933.pdf?sequence=2&isAllowed=y#page=3",
+    "error": null,
+    "children": [],
+    "sha": "gazette-14-a-2026-04-02",
+    "kind": "law",
+    "pages": 12,
+    "first_page": 3,
+    "status": "indexed",
+    "id": "real-estate-law-3-2026",
+    "ocr_pages": [],
+    "searchable_pages": 8,
+    "passages": {
+      "ar": 27
+    }
+  },
+  {
+    "key": "law-196-eta",
+    "url": "https://portal.eta.gov.eg/sites/default/files/2024-10/law-196-2008.pdf",
+    "title": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+    "kind": "law",
+    "pages": 12,
+    "size": 24112,
+    "sha": "ffbc96c9ac92557d8d0140f5121ffb7e1fbe1b588c1f4246e7dbe2b77891a170",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-law-196-eta",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "searchable_pages": 12,
+    "passages": {
+      "ar": 46
+    }
+  },
+  {
+    "key": "regulations-amendment",
+    "url": "https://mof.gov.eg/ar/legislation/legislation-5fe8691f7bfc600007cbf045",
+    "title": "Ministry of Finance — Arab Republic of Egypt",
+    "kind": "decree",
+    "pages": null,
+    "size": 804,
+    "sha": "3bfcb727c3dce59e06c87629d954f70a67ae36bcc76807e696f390a87fbf3e44",
+    "children": [
+      [
+        "regulations-amendment-ba552d567",
+        "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf",
+        "decree",
+        false
+      ],
+      [
+        "regulations-amendment-ba552d567",
+        "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf?response-content-disposition=attachment%3B+filename%3D%221677.pdf%22%3B+filename*%3DUTF-8%27%271677.pdf",
+        "decree",
+        false
+      ],
+      [
+        "regulations-amendment-ba552d567",
+        "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf",
+        "decree",
+        false
+      ],
+      [
+        "regulations-amendment-ba552d567",
+        "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf?response-content-disposition=attachment%3B+filename%3D%221677.pdf%22%3B+filename*%3DUTF-8%27%271677.pdf",
+        "decree",
+        false
+      ]
+    ],
+    "status": "indexed",
+    "id": "real-estate-regulations-amendment",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 3
+    }
+  },
+  {
+    "key": "mof-guide-ar",
+    "url": "https://mof.gov.eg/ar/media/learn-more/news-2",
+    "title": "الضرائب العقارية ببساطة … إعرف حقك و استفد من التخفيضات",
+    "kind": "guide",
+    "pages": null,
+    "size": 5162,
+    "sha": "556384dd684b73856d67db8a0ccf0140f515996fdfb76a6c7311f7ab66ff6c37",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-mof-guide-ar",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 12
+    }
+  },
+  {
+    "key": "mof-guide-en",
+    "url": "https://mof.gov.eg/en/media/learn-more/news-2",
+    "title": "Decoding the New Property Tax Facilitations: A 10-Point Guide for Homeowners",
+    "kind": "guide",
+    "pages": null,
+    "size": 6548,
+    "sha": "a4993c02ab0181dd6453f5823382dbcf77da6ae340f107a9acc1ec06c66adf6f",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-mof-guide-en",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "en": 15
+    }
+  },
+  {
+    "key": "mof-deadline-ar",
+    "url": "https://mof.gov.eg/ar/media/ministry-news/wzyr-almalyt-fa-astjabt-sryet-llkhbrae-walielamyyn-walmwatnyn-md-ftrt-tqdym-iqrarat-aldrayb-aleqaryt-hta-nhayt-dysmbr-2026-llastfadt-mn-altshylat-walhwafz-aljdydt",
+    "title": "وزير المالية.. فى استجابة سريعة للخبراء والإعلاميين والمواطنين: مد فترة تقديم إقرارات الضرائب العقارية حتى نهاية ديسمبر ٢٠٢٦ للاستفادة من التسهيلات والحوافز الجديدة",
+    "kind": "news",
+    "pages": null,
+    "size": 2991,
+    "sha": "75928502ede9f2cc2df5801febb5446ca0c193ad5c740dbfc6f509c302bede3a",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-mof-deadline-ar",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 7
+    }
+  },
+  {
+    "key": "mof-deadline-en",
+    "url": "https://mof.gov.eg/en/media/ministry-news/finance-minister-responds-swiftly-to-experts-media-professionals-and-citizens-real-estate-tax-return-filing-deadline-extended-until-end-december-2026-to-benefit-from-new-facilitations-and-incentives",
+    "title": "Finance Minister Responds Swiftly to Experts, Media Professionals and Citizens: Real Estate Tax Return Filing Deadline Extended Until End-December 2026 to Benefit from New Facilitations and Incentives",
+    "kind": "news",
+    "pages": null,
+    "size": 4028,
+    "sha": "41389946dfbe30de5af035660edb0caf4b52ee7e0507916f772f957578cf465d",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-mof-deadline-en",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "en": 9
+    }
+  },
+  {
+    "key": "mof-rta-app",
+    "url": "https://mof.gov.eg/ar/services/ttbyq-aldrayb-aleqaryt-almsryt",
+    "title": "Ministry of Finance — Arab Republic of Egypt",
+    "kind": "guide",
+    "pages": null,
+    "size": 2164,
+    "sha": "fda48aca50a7eeb6840b6a7578f8d5293e0143586982f3933fedd7d71873ad4b",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-mof-rta-app",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 5
+    }
+  },
+  {
+    "key": "eta-transfer-hub",
+    "url": "https://portal.eta.gov.eg/ar/content/Real-estate-App-Guide",
+    "title": "دليل الممول لمنظومة التصرفات العقارية",
+    "kind": "guide",
+    "pages": null,
+    "size": 236,
+    "sha": "23a9523bb50703cd038d452de326262a8f3d579cebceb57a8a046829c5e2e4f8",
+    "children": [
+      [
+        "eta-transfer-hub-413e27b7d",
+        "https://portal.eta.gov.eg/sites/default/files/2026-08/taxpayer_guide_for_real-estate_transactions_app_v.1.0.pdf",
+        "guide",
+        false
+      ],
+      [
+        "eta-transfer-hub-d47478f52",
+        "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf",
+        "guide",
+        false
+      ]
+    ],
+    "status": "indexed",
+    "id": "real-estate-eta-transfer-hub",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 1
+    }
+  },
+  {
+    "key": "eta-rental-overview",
+    "url": "https://eta.gov.eg/ar/news/hsr-anshtt-althrwt-alqaryt",
+    "title": "حصر أنشطة الثروة العقارية",
+    "kind": "guide",
+    "pages": null,
+    "size": 1587,
+    "sha": "069e08e9fc2bb2801f74c4b66309887cca20d611dedaae849c917a5443a4fb56",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-eta-rental-overview",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 4
+    }
+  },
+  {
+    "key": "eta-rental-notify",
+    "url": "https://eta.gov.eg/en/node/790",
+    "title": "إخطار مأمورية الضرائب المختصة، بايراد تأجير العقار سواء كان محدد المدة أو مفروش طبقا لقانون الضريبه العامة على الدخل",
+    "kind": "guide",
+    "pages": null,
+    "size": 2166,
+    "sha": "b6501d5bff5dc0ff8087a8d694647cafe5e8406c2d0e39d10c2466fbda63ec05",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-eta-rental-notify",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 6
+    }
+  },
+  {
+    "key": "eta-income-hub",
+    "url": "https://portal.eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl",
+    "title": "قوانين الضريبة على الدخل",
+    "kind": "law",
+    "pages": null,
+    "size": 5189,
+    "sha": "241610fc08eed183e38100be0121a6981e93c85c625ac421941f47289c22d18a",
+    "children": [
+      [
+        "eta-income-hub-8faaedd97",
+        "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf",
+        "law",
+        false
+      ],
+      [
+        "eta-income-hub-331b14c49",
+        "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+        "law",
+        false
+      ]
+    ],
+    "status": "indexed",
+    "id": "real-estate-eta-income-hub",
+    "ocr_pages": [],
+    "searchable_pages": 0,
+    "passages": {
+      "ar": 10
+    }
+  },
+  {
+    "key": "rta-laws-a4d908135",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%AA%D8%B9%D8%AF%D9%8A%D9%84%D8%A7%D8%AA%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20117%20%D9%84%D8%B3%D9%86%D8%A9%202014.pdf",
+    "title": "المرفقات :\n                                    \n                                          \n                        \n                         تعديلات القانون 117 لسنة 2014",
+    "kind": "law",
+    "pages": 4,
+    "size": 6894,
+    "sha": "92f43a19f9123107a79d0da3a88fe54097e598ec90bd064011cdc353595d4a48",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-laws-a4d908135",
+    "ocr_pages": [],
+    "searchable_pages": 4,
+    "passages": {
+      "ar": 14
+    }
+  },
+  {
+    "key": "rta-laws-05b83297e",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/%D9%82%D8%A7%D9%86%D9%88%D9%86%20103%20%D9%84%D8%B3%D9%86%D8%A9%202012.pdf",
+    "title": "القانون 103 لسنة 2012",
+    "kind": "law",
+    "pages": 4,
+    "size": 6339,
+    "sha": "936f985b01aa1bca2497246764959dac9ab3005efc8728e56fed6a60b9bc5379",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-laws-05b83297e",
+    "ocr_pages": [],
+    "searchable_pages": 4,
+    "passages": {
+      "ar": 12
+    }
+  },
+  {
+    "key": "rta-laws-eafe3bdcb",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%201%20%D9%84%D8%B3%D9%86%D9%872010.pdf",
+    "title": "القانون رقم 1 لسنة 2010",
+    "kind": "law",
+    "pages": 1,
+    "size": 1081,
+    "sha": "c2ce8d2322d3a02aa1d3ee78c29a7a79d8aa2fea92f5c593de5d40d33147af95",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-laws-eafe3bdcb",
+    "ocr_pages": [],
+    "searchable_pages": 1,
+    "passages": {
+      "ar": 3
+    }
+  },
+  {
+    "key": "rta-laws-783a57356",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86196%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+    "title": "القانون 196 لسنة 2008",
+    "kind": "law",
+    "pages": 18,
+    "size": 0,
+    "sha": "891fbc3880eb461491723ae0fb6b88577166df79db5aad7edff3b278a2434142",
+    "children": [],
+    "status": "same law indexed from official ETA text edition"
+  },
+  {
+    "key": "rta-laws-da3fb30bd",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20196%20%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+    "title": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+    "kind": "law",
+    "pages": 17,
+    "size": 0,
+    "sha": "c077b98fda3d7d708409de75cb54d3173467da4aebefe8ce22eb088abca70089",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-laws-da3fb30bd",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "searchable_pages": 17,
+    "passages": {
+      "ar": 50
+    }
+  },
+  {
+    "key": "rta-returns-b794c2ca2",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf",
+    "title": "المرفقات :\n                                    \n                                          \n                        \n                         نموذج (1 - أ ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية .",
+    "kind": "form",
+    "pages": 7,
+    "size": 0,
+    "sha": "775e0cc6bb1639688ded3a5494c466e5b0c1706fd1ec8b377e136efa018f912c",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-returns-b794c2ca2",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "searchable_pages": 7,
+    "passages": {
+      "ar": 17
+    }
+  },
+  {
+    "key": "rta-returns-39172cde5",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/Tourism.pdf",
+    "title": "نموذج ( 1 - ب ) وحدات غير سكنية مستقلة ( منشات سياحية ) .",
+    "kind": "form",
+    "pages": 8,
+    "size": 0,
+    "sha": "22de063210bc4fa22f52511244eba5870ed9493cd87659c4ac602cb1f39afe5a",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-returns-39172cde5",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "searchable_pages": 8,
+    "passages": {
+      "ar": 17
+    }
+  },
+  {
+    "key": "rta-returns-a88aa61a2",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/Industrial.pdf",
+    "title": "نموذج ( 1 - ج ) وحدات غير سكنية مستقلة ( منشات صناعية ) .",
+    "kind": "form",
+    "pages": 8,
+    "size": 0,
+    "sha": "eace54224a79f03383da71d225d01dfdb6d19892c69e6e61ed856457b619f294",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-returns-a88aa61a2",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "searchable_pages": 8,
+    "passages": {
+      "ar": 17
+    }
+  },
+  {
+    "key": "rta-returns-d21b0989a",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/Commercial.pdf",
+    "title": "نموذج ( 1 - د ) وحدات غير سكنية مستقلة ( تجارى وإدارى ) .",
+    "kind": "form",
+    "pages": 8,
+    "size": 0,
+    "sha": "2a58424d3580e386fd2ee4685cb126e5df9d9941535f1c05c6aba56de480fc7e",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-returns-d21b0989a",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "searchable_pages": 8,
+    "passages": {
+      "ar": 16
+    }
+  },
+  {
+    "key": "rta-returns-e2e30bd90",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/Health.pdf",
+    "title": "نموذج ( 1 - ز ) وحدات غير سكنية مستقلة (منشات صحية / تعليمية / رياضية / اجتماعية ) .",
+    "kind": "form",
+    "pages": 9,
+    "size": 0,
+    "sha": "a7204cd80b0684060ffcfde045c652276ce47d6b6f49885e922e5bc4429b331a",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-returns-e2e30bd90",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "searchable_pages": 9,
+    "passages": {
+      "ar": 21
+    }
+  },
+  {
+    "key": "rta-returns-bcfdd4efb",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/Petroleum.pdf",
+    "title": "نموذج (1 - و ) وحدات غير سكنية مستقلة ( منشات بترولية ) .",
+    "kind": "form",
+    "pages": 7,
+    "size": 0,
+    "sha": "76f425f7345e586d80c6bcb26e52a63aabbaef6bd0ca2831d43594490cfdbcbb",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-returns-bcfdd4efb",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "searchable_pages": 7,
+    "passages": {
+      "ar": 14
+    }
+  },
+  {
+    "key": "rta-returns-21ec2f5fe",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/Complex.pdf",
+    "title": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+    "kind": "form",
+    "pages": 56,
+    "size": 0,
+    "sha": "5a8d141b06e3016273f3b4cff731ca18631d4b5f9fe4c609930c38d284df6f3c",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-returns-21ec2f5fe",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56
+    ],
+    "searchable_pages": 56,
+    "passages": {
+      "ar": 114
+    }
+  },
+  {
+    "key": "rta-returns-7ed5bde62",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/Residential_Complex.pdf",
+    "title": "نموذج مجمع لوحدات سكنية ووحدات غير سكنية بعقارات سكنية فى أماكن متعددة .",
+    "kind": "form",
+    "pages": 26,
+    "size": 0,
+    "sha": "75d7f796662d10e3f68961929c1dc9dd843a3e6d6416fe68e7b59614c595b9dc",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-returns-7ed5bde62",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "searchable_pages": 26,
+    "passages": {
+      "ar": 53
+    }
+  },
+  {
+    "key": "rta-requests-d29900287",
+    "url": "https://rta.gov.eg/sites/default/files/2022-03/1_0.pdf",
+    "title": "المرفقات :\n                                    \n                                          \n                        \n                         طلب استخراج الكشوف الرسمية للعقارات المبنية.",
+    "kind": "form",
+    "pages": 2,
+    "size": 0,
+    "sha": "130a3ff8475a729d71691710e5380396cec46a5dcef11c8ae6a0e444a5a78efc",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-rta-requests-d29900287",
+    "ocr_pages": [
+      1,
+      2
+    ],
+    "searchable_pages": 2,
+    "passages": {
+      "ar": 6
+    }
+  },
+  {
+    "key": "regulations-amendment-ba552d567",
+    "url": "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf?response-content-disposition=attachment%3B+filename%3D%221677.pdf%22%3B+filename%2A%3DUTF-8%27%271677.pdf",
+    "title": "تحميل نص القرار",
+    "kind": "decree",
+    "pages": 10,
+    "size": 0,
+    "sha": "1d1a692b0be005cb25bee002e20abfddf98dd816f934cc29f623cb12360d1f00",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-regulations-amendment-ba552d567",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "searchable_pages": 10,
+    "passages": {
+      "ar": 27
+    }
+  },
+  {
+    "key": "eta-transfer-hub-413e27b7d",
+    "url": "https://portal.eta.gov.eg/sites/default/files/2026-08/taxpayer_guide_for_real-estate_transactions_app_v.1.0.pdf",
+    "title": "دليل الممول التعريفى بتطبيق التصرفات العقارية دليل الممول التعريفى بتطبيق التصرفات العقارية",
+    "kind": "guide",
+    "pages": 59,
+    "size": 39052,
+    "sha": "96c764351b5b466bcf9fc380c5a2777b92726ac764ecb2a16363845e6eda8335",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-eta-transfer-hub-413e27b7d",
+    "ocr_pages": [],
+    "searchable_pages": 59,
+    "passages": {
+      "ar": 64
+    }
+  },
+  {
+    "key": "eta-transfer-hub-d47478f52",
+    "url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf",
+    "title": "دليل الأسئلة الشائعة – منظومة التصرفات العقارية - الاصدار الاول دليل الأسئلة الشائعة – منظومة التصرفات العقارية - الاصدار الاول",
+    "kind": "guide",
+    "pages": 31,
+    "size": 19217,
+    "sha": "f69b6fcdf6913fff9941132c15715764513949f2009af82393b0647a7cd1d94a",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-eta-transfer-hub-d47478f52",
+    "ocr_pages": [],
+    "searchable_pages": 31,
+    "passages": {
+      "ar": 30
+    }
+  },
+  {
+    "key": "eta-income-hub-8faaedd97",
+    "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf",
+    "title": "law_no.991-2005.pdf law_no.991-2005.pdf",
+    "kind": "law",
+    "pages": 55,
+    "size": 0,
+    "sha": "c56a58adf4ddb41ca4ebbcb5db99063dd71eaee2c59ba1394d1525c6216bd2d3",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-eta-income-hub-8faaedd97",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55
+    ],
+    "searchable_pages": 55,
+    "passages": {
+      "ar": 173
+    }
+  },
+  {
+    "key": "eta-income-hub-331b14c49",
+    "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+    "title": "law_no.91-2005.pdf law_no.91-2005.pdf",
+    "kind": "law",
+    "pages": 71,
+    "size": 0,
+    "sha": "711e72c424e036c922d1a9eec9c03ee961cf469f6160a8c219637a93cb3b8119",
+    "children": [],
+    "status": "indexed",
+    "id": "real-estate-eta-income-hub-331b14c49",
+    "ocr_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+    ],
+    "searchable_pages": 71,
+    "passages": {
+      "ar": 214
+    }
+  }
+]

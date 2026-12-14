@@ -1,0 +1,1302 @@
+[
+  {
+    "topic": "annual",
+    "language": "en",
+    "question": "I own and live in one flat in Cairo. Where do I check whether it is exempt from the annual tax on buildings?",
+    "rank": 1,
+    "hits": [
+      {
+        "id": "real-estate-mof-guide-en",
+        "title_ar": "Decoding the New Property Tax Facilitations: A 10-Point Guide for Homeowners",
+        "title_en": "Decoding the New Property Tax Facilitations: A 10-Point Guide for Homeowners",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/en/media/learn-more/news-2",
+        "score": 0.635,
+        "bm25": 28.694,
+        "dense": 0.595,
+        "coverage": 0.393
+      },
+      {
+        "id": "real-estate-regulations-amendment-ba552d567",
+        "title_ar": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "title_en": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf?response-content-disposition=attachment%3B+filename%3D%221677.pdf%22%3B+filename%2A%3DUTF-8%27%271677.pdf",
+        "score": 0.569,
+        "bm25": 0.0,
+        "dense": 0.599,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-laws-da3fb30bd",
+        "title_ar": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "title_en": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20196%20%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+        "score": 0.565,
+        "bm25": 0.0,
+        "dense": 0.594,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-laws-a4d908135",
+        "title_ar": "تعديلات القانون 117 لسنة 2014 بشأن الضريبة على العقارات المبنية",
+        "title_en": "تعديلات القانون 117 لسنة 2014 بشأن الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%AA%D8%B9%D8%AF%D9%8A%D9%84%D8%A7%D8%AA%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20117%20%D9%84%D8%B3%D9%86%D8%A9%202014.pdf",
+        "score": 0.565,
+        "bm25": 0.0,
+        "dense": 0.594,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-law-196-eta",
+        "title_ar": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-10/law-196-2008.pdf",
+        "score": 0.559,
+        "bm25": 0.0,
+        "dense": 0.588,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-law-3-2026",
+        "title_ar": "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://mediadr.sis.gov.eg/bitstream/handle/123456789/124706/OG14_20260402_9933.pdf?sequence=2&isAllowed=y#page=3",
+        "score": 0.553,
+        "bm25": 0.0,
+        "dense": 0.582,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-eta-income-hub-331b14c49",
+        "title_ar": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "title_en": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+        "score": 0.552,
+        "bm25": 0.0,
+        "dense": 0.581,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-mof-guide-ar",
+        "title_ar": "الضرائب العقارية ببساطة … إعرف حقك و استفد من التخفيضات",
+        "title_en": "الضرائب العقارية ببساطة … إعرف حقك و استفد من التخفيضات",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/ar/media/learn-more/news-2",
+        "score": 0.544,
+        "bm25": 0.0,
+        "dense": 0.573,
+        "coverage": 0.0
+      }
+    ]
+  },
+  {
+    "topic": "annual",
+    "language": "ar",
+    "question": "أنا ساكن في شقتي الوحيدة في القاهرة، أعرف منين لو معفاة من العوايد السنوية؟",
+    "rank": null,
+    "hits": [
+      {
+        "id": "real-estate-eta-income-hub-331b14c49",
+        "title_ar": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "title_en": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+        "score": 0.627,
+        "bm25": 6.709,
+        "dense": 0.604,
+        "coverage": 0.337
+      }
+    ]
+  },
+  {
+    "topic": "deadline",
+    "language": "en",
+    "question": "Where can I find the official extension for filing my annual property tax return this December?",
+    "rank": 1,
+    "hits": [
+      {
+        "id": "real-estate-mof-deadline-en",
+        "title_ar": "Finance Minister Responds Swiftly to Experts, Media Professionals and Citizens: Real Estate Tax Return Filing Deadline Extended Until End-December 2026 to Benefit from New Facilitations and Incentives",
+        "title_en": "Finance Minister Responds Swiftly to Experts, Media Professionals and Citizens: Real Estate Tax Return Filing Deadline Extended Until End-December 2026 to Benefit from New Facilitations and Incentives",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/en/media/ministry-news/finance-minister-responds-swiftly-to-experts-media-professionals-and-citizens-real-estate-tax-return-filing-deadline-extended-until-end-december-2026-to-benefit-from-new-facilitations-and-incentives",
+        "score": 0.694,
+        "bm25": 26.725,
+        "dense": 0.698,
+        "coverage": 0.456
+      },
+      {
+        "id": "real-estate-mof-guide-en",
+        "title_ar": "Decoding the New Property Tax Facilitations: A 10-Point Guide for Homeowners",
+        "title_en": "Decoding the New Property Tax Facilitations: A 10-Point Guide for Homeowners",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/en/media/learn-more/news-2",
+        "score": 0.679,
+        "bm25": 40.194,
+        "dense": 0.643,
+        "coverage": 0.575
+      }
+    ]
+  },
+  {
+    "topic": "deadline",
+    "language": "ar",
+    "question": "آخر ميعاد بعد المد لتقديم إقرار العوايد على شقتي في ديسمبر إمتى؟",
+    "rank": 7,
+    "hits": [
+      {
+        "id": "real-estate-eta-income-hub-331b14c49",
+        "title_ar": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "title_en": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+        "score": 0.652,
+        "bm25": 10.515,
+        "dense": 0.625,
+        "coverage": 0.533
+      },
+      {
+        "id": "real-estate-eta-income-hub-8faaedd97",
+        "title_ar": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "title_en": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf",
+        "score": 0.646,
+        "bm25": 11.814,
+        "dense": 0.607,
+        "coverage": 0.533
+      },
+      {
+        "id": "real-estate-mof-guide-ar",
+        "title_ar": "الضرائب العقارية ببساطة … إعرف حقك و استفد من التخفيضات",
+        "title_en": "الضرائب العقارية ببساطة … إعرف حقك و استفد من التخفيضات",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/ar/media/learn-more/news-2",
+        "score": 0.625,
+        "bm25": 10.073,
+        "dense": 0.6,
+        "coverage": 0.28
+      },
+      {
+        "id": "real-estate-regulations-amendment-ba552d567",
+        "title_ar": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "title_en": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf?response-content-disposition=attachment%3B+filename%3D%221677.pdf%22%3B+filename%2A%3DUTF-8%27%271677.pdf",
+        "score": 0.581,
+        "bm25": 6.217,
+        "dense": 0.587,
+        "coverage": 0.28
+      },
+      {
+        "id": "real-estate-law-196-eta",
+        "title_ar": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-10/law-196-2008.pdf",
+        "score": 0.578,
+        "bm25": 7.437,
+        "dense": 0.572,
+        "coverage": 0.314
+      },
+      {
+        "id": "real-estate-law-3-2026",
+        "title_ar": "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://mediadr.sis.gov.eg/bitstream/handle/123456789/124706/OG14_20260402_9933.pdf?sequence=2&isAllowed=y#page=3",
+        "score": 0.562,
+        "bm25": 4.882,
+        "dense": 0.579,
+        "coverage": 0.203
+      },
+      {
+        "id": "real-estate-mof-deadline-en",
+        "title_ar": "Finance Minister Responds Swiftly to Experts, Media Professionals and Citizens: Real Estate Tax Return Filing Deadline Extended Until End-December 2026 to Benefit from New Facilitations and Incentives",
+        "title_en": "Finance Minister Responds Swiftly to Experts, Media Professionals and Citizens: Real Estate Tax Return Filing Deadline Extended Until End-December 2026 to Benefit from New Facilitations and Incentives",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/en/media/ministry-news/finance-minister-responds-swiftly-to-experts-media-professionals-and-citizens-real-estate-tax-return-filing-deadline-extended-until-end-december-2026-to-benefit-from-new-facilitations-and-incentives",
+        "score": 0.513,
+        "bm25": 0.0,
+        "dense": 0.571,
+        "coverage": 0.0
+      }
+    ]
+  },
+  {
+    "topic": "residential form",
+    "language": "en",
+    "question": "Which declaration should I download for a residential flat in an apartment building?",
+    "rank": 5,
+    "hits": [
+      {
+        "id": "real-estate-rta-laws-da3fb30bd",
+        "title_ar": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "title_en": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20196%20%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+        "score": 0.548,
+        "bm25": 0.0,
+        "dense": 0.577,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-bcfdd4efb",
+        "title_ar": "نموذج (1 - و ) وحدات غير سكنية مستقلة ( منشات بترولية ) .",
+        "title_en": "نموذج (1 - و ) وحدات غير سكنية مستقلة ( منشات بترولية ) .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Petroleum.pdf",
+        "score": 0.544,
+        "bm25": 0.0,
+        "dense": 0.573,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-regulations-amendment-ba552d567",
+        "title_ar": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "title_en": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf?response-content-disposition=attachment%3B+filename%3D%221677.pdf%22%3B+filename%2A%3DUTF-8%27%271677.pdf",
+        "score": 0.539,
+        "bm25": 0.0,
+        "dense": 0.568,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-eta-income-hub-331b14c49",
+        "title_ar": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "title_en": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+        "score": 0.532,
+        "bm25": 0.0,
+        "dense": 0.56,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-b794c2ca2",
+        "title_ar": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "title_en": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf",
+        "score": 0.531,
+        "bm25": 0.0,
+        "dense": 0.559,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-e2e30bd90",
+        "title_ar": "نموذج ( 1 - ز ) وحدات غير سكنية مستقلة (منشات صحية / تعليمية / رياضية / اجتماعية ) .",
+        "title_en": "نموذج ( 1 - ز ) وحدات غير سكنية مستقلة (منشات صحية / تعليمية / رياضية / اجتماعية ) .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Health.pdf",
+        "score": 0.526,
+        "bm25": 0.0,
+        "dense": 0.554,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-mof-guide-ar",
+        "title_ar": "الضرائب العقارية ببساطة … إعرف حقك و استفد من التخفيضات",
+        "title_en": "الضرائب العقارية ببساطة … إعرف حقك و استفد من التخفيضات",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/ar/media/learn-more/news-2",
+        "score": 0.525,
+        "bm25": 0.0,
+        "dense": 0.553,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-law-196-eta",
+        "title_ar": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-10/law-196-2008.pdf",
+        "score": 0.525,
+        "bm25": 0.0,
+        "dense": 0.552,
+        "coverage": 0.0
+      }
+    ]
+  },
+  {
+    "topic": "residential form",
+    "language": "ar",
+    "question": "معايا شقة سكنية في عمارة، أنزّل أنهي إقرار عشان أقدمه للضرائب العقارية؟",
+    "rank": 1,
+    "hits": [
+      {
+        "id": "real-estate-rta-returns-b794c2ca2",
+        "title_ar": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "title_en": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf",
+        "score": 0.632,
+        "bm25": 14.116,
+        "dense": 0.591,
+        "coverage": 0.389
+      }
+    ]
+  },
+  {
+    "topic": "commercial form",
+    "language": "en",
+    "question": "I need the annual property tax declaration for a standalone commercial or administrative building.",
+    "rank": 6,
+    "hits": [
+      {
+        "id": "real-estate-rta-laws-da3fb30bd",
+        "title_ar": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "title_en": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20196%20%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+        "score": 0.566,
+        "bm25": 0.0,
+        "dense": 0.595,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-bcfdd4efb",
+        "title_ar": "نموذج (1 - و ) وحدات غير سكنية مستقلة ( منشات بترولية ) .",
+        "title_en": "نموذج (1 - و ) وحدات غير سكنية مستقلة ( منشات بترولية ) .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Petroleum.pdf",
+        "score": 0.565,
+        "bm25": 0.0,
+        "dense": 0.595,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-regulations-amendment-ba552d567",
+        "title_ar": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "title_en": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf?response-content-disposition=attachment%3B+filename%3D%221677.pdf%22%3B+filename%2A%3DUTF-8%27%271677.pdf",
+        "score": 0.558,
+        "bm25": 0.0,
+        "dense": 0.588,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-a88aa61a2",
+        "title_ar": "نموذج ( 1 - ج ) وحدات غير سكنية مستقلة ( منشات صناعية ) .",
+        "title_en": "نموذج ( 1 - ج ) وحدات غير سكنية مستقلة ( منشات صناعية ) .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Industrial.pdf",
+        "score": 0.554,
+        "bm25": 0.0,
+        "dense": 0.583,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-39172cde5",
+        "title_ar": "نموذج ( 1 - ب ) وحدات غير سكنية مستقلة ( منشات سياحية ) .",
+        "title_en": "نموذج ( 1 - ب ) وحدات غير سكنية مستقلة ( منشات سياحية ) .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Tourism.pdf",
+        "score": 0.549,
+        "bm25": 0.0,
+        "dense": 0.578,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-d21b0989a",
+        "title_ar": "نموذج ( 1 - د ) وحدات غير سكنية مستقلة ( تجارى وإدارى ) .",
+        "title_en": "نموذج ( 1 - د ) وحدات غير سكنية مستقلة ( تجارى وإدارى ) .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Commercial.pdf",
+        "score": 0.532,
+        "bm25": 0.0,
+        "dense": 0.56,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-law-196-eta",
+        "title_ar": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-10/law-196-2008.pdf",
+        "score": 0.532,
+        "bm25": 0.0,
+        "dense": 0.56,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-e2e30bd90",
+        "title_ar": "نموذج ( 1 - ز ) وحدات غير سكنية مستقلة (منشات صحية / تعليمية / رياضية / اجتماعية ) .",
+        "title_en": "نموذج ( 1 - ز ) وحدات غير سكنية مستقلة (منشات صحية / تعليمية / رياضية / اجتماعية ) .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Health.pdf",
+        "score": 0.531,
+        "bm25": 0.0,
+        "dense": 0.559,
+        "coverage": 0.0
+      }
+    ]
+  },
+  {
+    "topic": "commercial form",
+    "language": "ar",
+    "question": "فين الإقرار لمحل في مبنى تجاري مستقل مش في عمارة سكنية؟",
+    "rank": null,
+    "hits": [
+      {
+        "id": "real-estate-eta-income-hub-8faaedd97",
+        "title_ar": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "title_en": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf",
+        "score": 0.621,
+        "bm25": 5.613,
+        "dense": 0.647,
+        "coverage": 0.321
+      },
+      {
+        "id": "real-estate-rta-returns-b794c2ca2",
+        "title_ar": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "title_en": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf",
+        "score": 0.613,
+        "bm25": 12.582,
+        "dense": 0.585,
+        "coverage": 0.493
+      },
+      {
+        "id": "real-estate-rta-returns-21ec2f5fe",
+        "title_ar": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "title_en": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Complex.pdf",
+        "score": 0.604,
+        "bm25": 13.758,
+        "dense": 0.567,
+        "coverage": 0.493
+      },
+      {
+        "id": "real-estate-rta-returns-a88aa61a2",
+        "title_ar": "نموذج ( 1 - ج ) وحدات غير سكنية مستقلة ( منشات صناعية ) .",
+        "title_en": "نموذج ( 1 - ج ) وحدات غير سكنية مستقلة ( منشات صناعية ) .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Industrial.pdf",
+        "score": 0.603,
+        "bm25": 10.471,
+        "dense": 0.59,
+        "coverage": 0.321
+      },
+      {
+        "id": "real-estate-rta-returns-7ed5bde62",
+        "title_ar": "نموذج مجمع لوحدات سكنية ووحدات غير سكنية بعقارات سكنية فى أماكن متعددة .",
+        "title_en": "نموذج مجمع لوحدات سكنية ووحدات غير سكنية بعقارات سكنية فى أماكن متعددة .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential_Complex.pdf",
+        "score": 0.561,
+        "bm25": 14.546,
+        "dense": 0.512,
+        "coverage": 0.493
+      }
+    ]
+  },
+  {
+    "topic": "transfer",
+    "language": "en",
+    "question": "My sister and I jointly sold a flat. How do I enter my ownership share in the property sale tax app?",
+    "rank": 1,
+    "hits": [
+      {
+        "id": "real-estate-eta-transfer-hub-413e27b7d",
+        "title_ar": "دليل الممول التعريفي بتطبيق التصرفات العقارية",
+        "title_en": "دليل الممول التعريفي بتطبيق التصرفات العقارية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-08/taxpayer_guide_for_real-estate_transactions_app_v.1.0.pdf",
+        "score": 0.628,
+        "bm25": 3.683,
+        "dense": 0.65,
+        "coverage": 0.102
+      },
+      {
+        "id": "real-estate-rta-returns-7ed5bde62",
+        "title_ar": "نموذج مجمع لوحدات سكنية ووحدات غير سكنية بعقارات سكنية فى أماكن متعددة .",
+        "title_en": "نموذج مجمع لوحدات سكنية ووحدات غير سكنية بعقارات سكنية فى أماكن متعددة .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential_Complex.pdf",
+        "score": 0.577,
+        "bm25": 3.933,
+        "dense": 0.595,
+        "coverage": 0.062
+      },
+      {
+        "id": "real-estate-rta-returns-21ec2f5fe",
+        "title_ar": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "title_en": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Complex.pdf",
+        "score": 0.576,
+        "bm25": 0.0,
+        "dense": 0.606,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-eta-income-hub-331b14c49",
+        "title_ar": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "title_en": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+        "score": 0.542,
+        "bm25": 0.469,
+        "dense": 0.569,
+        "coverage": 0.062
+      },
+      {
+        "id": "real-estate-mof-rta-app",
+        "title_ar": "تطبيق الضرائب العقارية المصرية",
+        "title_en": "تطبيق الضرائب العقارية المصرية",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/ar/services/ttbyq-aldrayb-aleqaryt-almsryt",
+        "score": 0.541,
+        "bm25": 4.505,
+        "dense": 0.556,
+        "coverage": 0.068
+      },
+      {
+        "id": "real-estate-eta-transfer-hub-d47478f52",
+        "title_ar": "دليل الأسئلة الشائعة لمنظومة التصرفات العقارية",
+        "title_en": "دليل الأسئلة الشائعة لمنظومة التصرفات العقارية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf",
+        "score": 0.533,
+        "bm25": 0.0,
+        "dense": 0.561,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-eta-rental-notify",
+        "title_ar": "إخطار مأمورية الضرائب المختصة، بايراد تأجير العقار سواء كان محدد المدة أو مفروش طبقا لقانون الضريبه العامة على الدخل",
+        "title_en": "إخطار مأمورية الضرائب المختصة، بايراد تأجير العقار سواء كان محدد المدة أو مفروش طبقا لقانون الضريبه العامة على الدخل",
+        "source": "official",
+        "source_url": "https://eta.gov.eg/en/node/790",
+        "score": 0.524,
+        "bm25": 0.0,
+        "dense": 0.552,
+        "coverage": 0.0
+      },
+      {
+        "id": "eta-news-austrian-chamber-of-commerce",
+        "title_ar": "لقاء رئيس مصلحة الضرائب المصرية مع غرفة التجارة النمساوية",
+        "title_en": "لقاء رئيس مصلحة الضرائب المصرية مع غرفة التجارة النمساوية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/ar/news/lqa-ryys-mslht-aldrayb-almsryt-m-ghrft-altjart-alnmsawyt",
+        "score": 0.52,
+        "bm25": 0.0,
+        "dense": 0.547,
+        "coverage": 0.0
+      }
+    ]
+  },
+  {
+    "topic": "transfer",
+    "language": "ar",
+    "question": "أنا وأختي بعنا شقة، أسجل نصيبي من الملكية إزاي على تطبيق التصرفات العقارية؟",
+    "rank": 1,
+    "hits": [
+      {
+        "id": "real-estate-eta-transfer-hub-d47478f52",
+        "title_ar": "دليل الأسئلة الشائعة لمنظومة التصرفات العقارية",
+        "title_en": "دليل الأسئلة الشائعة لمنظومة التصرفات العقارية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-10/dlyl_alasylt_alshayt_-_mnzwmt_altsrfat_alqaryt_alasdar_alawl.pdf",
+        "score": 0.66,
+        "bm25": 18.184,
+        "dense": 0.622,
+        "coverage": 0.597
+      },
+      {
+        "id": "real-estate-eta-transfer-hub-413e27b7d",
+        "title_ar": "دليل الممول التعريفي بتطبيق التصرفات العقارية",
+        "title_en": "دليل الممول التعريفي بتطبيق التصرفات العقارية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-08/taxpayer_guide_for_real-estate_transactions_app_v.1.0.pdf",
+        "score": 0.632,
+        "bm25": 10.105,
+        "dense": 0.641,
+        "coverage": 0.248
+      },
+      {
+        "id": "eta-law-no-151-of-2026",
+        "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
+        "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
+        "source": "official",
+        "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf",
+        "score": 0.578,
+        "bm25": 7.755,
+        "dense": 0.594,
+        "coverage": 0.207
+      },
+      {
+        "id": "real-estate-rta-returns-21ec2f5fe",
+        "title_ar": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "title_en": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Complex.pdf",
+        "score": 0.576,
+        "bm25": 4.184,
+        "dense": 0.615,
+        "coverage": 0.133
+      },
+      {
+        "id": "real-estate-regulations-amendment-ba552d567",
+        "title_ar": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "title_en": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf?response-content-disposition=attachment%3B+filename%3D%221677.pdf%22%3B+filename%2A%3DUTF-8%27%271677.pdf",
+        "score": 0.571,
+        "bm25": 5.637,
+        "dense": 0.6,
+        "coverage": 0.184
+      },
+      {
+        "id": "real-estate-rta-laws-da3fb30bd",
+        "title_ar": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "title_en": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20196%20%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+        "score": 0.565,
+        "bm25": 5.592,
+        "dense": 0.594,
+        "coverage": 0.184
+      },
+      {
+        "id": "real-estate-eta-income-hub-8faaedd97",
+        "title_ar": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "title_en": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf",
+        "score": 0.564,
+        "bm25": 8.876,
+        "dense": 0.573,
+        "coverage": 0.41
+      },
+      {
+        "id": "real-estate-rta-returns-b794c2ca2",
+        "title_ar": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "title_en": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf",
+        "score": 0.559,
+        "bm25": 7.633,
+        "dense": 0.575,
+        "coverage": 0.295
+      }
+    ]
+  },
+  {
+    "topic": "rent",
+    "language": "en",
+    "question": "I rent out my furnished apartment. Where does ETA explain how to report the rental income?",
+    "rank": 3,
+    "hits": [
+      {
+        "id": "real-estate-mof-guide-en",
+        "title_ar": "Decoding the New Property Tax Facilitations: A 10-Point Guide for Homeowners",
+        "title_en": "Decoding the New Property Tax Facilitations: A 10-Point Guide for Homeowners",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/en/media/learn-more/news-2",
+        "score": 0.646,
+        "bm25": 8.168,
+        "dense": 0.607,
+        "coverage": 0.123
+      },
+      {
+        "id": "real-estate-eta-income-hub-331b14c49",
+        "title_ar": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "title_en": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+        "score": 0.554,
+        "bm25": 0.0,
+        "dense": 0.583,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-eta-rental-overview",
+        "title_ar": "حصر أنشطة الثروة العقارية",
+        "title_en": "حصر أنشطة الثروة العقارية",
+        "source": "official",
+        "source_url": "https://eta.gov.eg/ar/news/hsr-anshtt-althrwt-alqaryt",
+        "score": 0.539,
+        "bm25": 0.0,
+        "dense": 0.568,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-eta-rental-notify",
+        "title_ar": "إخطار مأمورية الضرائب المختصة، بايراد تأجير العقار سواء كان محدد المدة أو مفروش طبقا لقانون الضريبه العامة على الدخل",
+        "title_en": "إخطار مأمورية الضرائب المختصة، بايراد تأجير العقار سواء كان محدد المدة أو مفروش طبقا لقانون الضريبه العامة على الدخل",
+        "source": "official",
+        "source_url": "https://eta.gov.eg/en/node/790",
+        "score": 0.538,
+        "bm25": 0.0,
+        "dense": 0.566,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-21ec2f5fe",
+        "title_ar": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "title_en": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Complex.pdf",
+        "score": 0.513,
+        "bm25": 0.0,
+        "dense": 0.54,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-eta-income-hub-8faaedd97",
+        "title_ar": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "title_en": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf",
+        "score": 0.513,
+        "bm25": 0.0,
+        "dense": 0.54,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-laws-da3fb30bd",
+        "title_ar": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "title_en": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20196%20%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+        "score": 0.5,
+        "bm25": 0.0,
+        "dense": 0.527,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-returns-39172cde5",
+        "title_ar": "نموذج ( 1 - ب ) وحدات غير سكنية مستقلة ( منشات سياحية ) .",
+        "title_en": "نموذج ( 1 - ب ) وحدات غير سكنية مستقلة ( منشات سياحية ) .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Tourism.pdf",
+        "score": 0.495,
+        "bm25": 0.0,
+        "dense": 0.521,
+        "coverage": 0.0
+      }
+    ]
+  },
+  {
+    "topic": "rent",
+    "language": "ar",
+    "question": "مأجر شقتي مفروش، أبلغ مأمورية الضرايب عن دخل الإيجار إزاي؟",
+    "rank": 3,
+    "hits": [
+      {
+        "id": "real-estate-rta-returns-b794c2ca2",
+        "title_ar": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "title_en": "نموذج (1 - أ) وحدات سكنية ووحدات غير سكنية بعقارات سكنية",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential.pdf",
+        "score": 0.644,
+        "bm25": 6.976,
+        "dense": 0.631,
+        "coverage": 0.232
+      },
+      {
+        "id": "real-estate-law-196-eta",
+        "title_ar": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-10/law-196-2008.pdf",
+        "score": 0.63,
+        "bm25": 7.609,
+        "dense": 0.607,
+        "coverage": 0.294
+      },
+      {
+        "id": "real-estate-eta-rental-notify",
+        "title_ar": "إخطار مأمورية الضرائب المختصة، بايراد تأجير العقار سواء كان محدد المدة أو مفروش طبقا لقانون الضريبه العامة على الدخل",
+        "title_en": "إخطار مأمورية الضرائب المختصة، بايراد تأجير العقار سواء كان محدد المدة أو مفروش طبقا لقانون الضريبه العامة على الدخل",
+        "source": "official",
+        "source_url": "https://eta.gov.eg/en/node/790",
+        "score": 0.628,
+        "bm25": 8.624,
+        "dense": 0.593,
+        "coverage": 0.224
+      },
+      {
+        "id": "real-estate-rta-returns-7ed5bde62",
+        "title_ar": "نموذج مجمع لوحدات سكنية ووحدات غير سكنية بعقارات سكنية فى أماكن متعددة .",
+        "title_en": "نموذج مجمع لوحدات سكنية ووحدات غير سكنية بعقارات سكنية فى أماكن متعددة .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Residential_Complex.pdf",
+        "score": 0.628,
+        "bm25": 7.62,
+        "dense": 0.605,
+        "coverage": 0.232
+      },
+      {
+        "id": "real-estate-eta-income-hub-331b14c49",
+        "title_ar": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "title_en": "قانون رقم 91 لسنة 2005 بإصدار قانون الضريبة على الدخل",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+        "score": 0.622,
+        "bm25": 6.169,
+        "dense": 0.616,
+        "coverage": 0.294
+      },
+      {
+        "id": "real-estate-eta-income-hub-8faaedd97",
+        "title_ar": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "title_en": "اللائحة التنفيذية لقانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.991-2005.pdf",
+        "score": 0.619,
+        "bm25": 6.291,
+        "dense": 0.611,
+        "coverage": 0.294
+      },
+      {
+        "id": "real-estate-eta-rental-overview",
+        "title_ar": "حصر أنشطة الثروة العقارية",
+        "title_en": "حصر أنشطة الثروة العقارية",
+        "source": "official",
+        "source_url": "https://eta.gov.eg/ar/news/hsr-anshtt-althrwt-alqaryt",
+        "score": 0.613,
+        "bm25": 9.142,
+        "dense": 0.57,
+        "coverage": 0.232
+      },
+      {
+        "id": "real-estate-rta-returns-21ec2f5fe",
+        "title_ar": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "title_en": "نموذج مجمع لوحدات سكنية وتجارية وادارية صناعية فى اماكن متعددة .",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/Complex.pdf",
+        "score": 0.604,
+        "bm25": 5.973,
+        "dense": 0.598,
+        "coverage": 0.232
+      }
+    ]
+  },
+  {
+    "topic": "2026 law",
+    "language": "en",
+    "question": "Find the Official Gazette text of Egypt’s 2026 amendment to the annual tax on built properties, Law No. 3 of 2026.",
+    "rank": 1,
+    "hits": [
+      {
+        "id": "real-estate-law-3-2026",
+        "title_ar": "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://mediadr.sis.gov.eg/bitstream/handle/123456789/124706/OG14_20260402_9933.pdf?sequence=2&isAllowed=y#page=3",
+        "score": 0.683,
+        "bm25": 3.773,
+        "dense": 0.713,
+        "coverage": 0.042
+      },
+      {
+        "id": "real-estate-regulations-amendment",
+        "title_ar": "تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية رقم 196 لسنة 2008",
+        "title_en": "تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية رقم 196 لسنة 2008",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/ar/legislation/legislation-5fe8691f7bfc600007cbf045",
+        "score": 0.622,
+        "bm25": 0.0,
+        "dense": 0.655,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-law-196-mof",
+        "title_ar": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/ar/legislation/legislation-5fe869647bfc600007cbf35e",
+        "score": 0.596,
+        "bm25": 0.0,
+        "dense": 0.627,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-laws-eafe3bdcb",
+        "title_ar": "القانون رقم 1 لسنة 2010",
+        "title_en": "القانون رقم 1 لسنة 2010",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%201%20%D9%84%D8%B3%D9%86%D9%872010.pdf",
+        "score": 0.586,
+        "bm25": 0.0,
+        "dense": 0.617,
+        "coverage": 0.0
+      },
+      {
+        "id": "real-estate-rta-laws-05b83297e",
+        "title_ar": "القانون 103 لسنة 2012",
+        "title_en": "القانون 103 لسنة 2012",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D9%82%D8%A7%D9%86%D9%88%D9%86%20103%20%D9%84%D8%B3%D9%86%D8%A9%202012.pdf",
+        "score": 0.579,
+        "bm25": 1.419,
+        "dense": 0.607,
+        "coverage": 0.018
+      },
+      {
+        "id": "real-estate-mof-guide-en",
+        "title_ar": "Decoding the New Property Tax Facilitations: A 10-Point Guide for Homeowners",
+        "title_en": "Decoding the New Property Tax Facilitations: A 10-Point Guide for Homeowners",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/en/media/learn-more/news-2",
+        "score": 0.568,
+        "bm25": 33.848,
+        "dense": 0.52,
+        "coverage": 0.378
+      },
+      {
+        "id": "real-estate-eta-transfer-hub-413e27b7d",
+        "title_ar": "دليل الممول التعريفي بتطبيق التصرفات العقارية",
+        "title_en": "دليل الممول التعريفي بتطبيق التصرفات العقارية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2026-08/taxpayer_guide_for_real-estate_transactions_app_v.1.0.pdf",
+        "score": 0.568,
+        "bm25": 2.971,
+        "dense": 0.593,
+        "coverage": 0.074
+      },
+      {
+        "id": "real-estate-rta-laws-a4d908135",
+        "title_ar": "تعديلات القانون 117 لسنة 2014 بشأن الضريبة على العقارات المبنية",
+        "title_en": "تعديلات القانون 117 لسنة 2014 بشأن الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%AA%D8%B9%D8%AF%D9%8A%D9%84%D8%A7%D8%AA%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20117%20%D9%84%D8%B3%D9%86%D8%A9%202014.pdf",
+        "score": 0.562,
+        "bm25": 1.026,
+        "dense": 0.589,
+        "coverage": 0.018
+      }
+    ]
+  },
+  {
+    "topic": "2026 law",
+    "language": "ar",
+    "question": "فين نص الجريدة الرسمية لقانون ٣ لسنة ٢٠٢٦ اللي عدل قانون الضريبة على العقارات المبنية؟",
+    "rank": 1,
+    "hits": [
+      {
+        "id": "real-estate-law-3-2026",
+        "title_ar": "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 3 لسنة 2026 بتعديل قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://mediadr.sis.gov.eg/bitstream/handle/123456789/124706/OG14_20260402_9933.pdf?sequence=2&isAllowed=y#page=3",
+        "score": 0.835,
+        "bm25": 13.136,
+        "dense": 0.845,
+        "coverage": 0.857
+      },
+      {
+        "id": "real-estate-regulations-amendment",
+        "title_ar": "تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية رقم 196 لسنة 2008",
+        "title_en": "تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية رقم 196 لسنة 2008",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/ar/legislation/legislation-5fe8691f7bfc600007cbf045",
+        "score": 0.744,
+        "bm25": 17.557,
+        "dense": 0.715,
+        "coverage": 0.815
+      },
+      {
+        "id": "real-estate-law-196-mof",
+        "title_ar": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://mof.gov.eg/ar/legislation/legislation-5fe869647bfc600007cbf35e",
+        "score": 0.728,
+        "bm25": 14.894,
+        "dense": 0.715,
+        "coverage": 0.709
+      },
+      {
+        "id": "real-estate-rta-laws-eafe3bdcb",
+        "title_ar": "القانون رقم 1 لسنة 2010",
+        "title_en": "القانون رقم 1 لسنة 2010",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%201%20%D9%84%D8%B3%D9%86%D9%872010.pdf",
+        "score": 0.706,
+        "bm25": 11.162,
+        "dense": 0.714,
+        "coverage": 0.559
+      },
+      {
+        "id": "real-estate-regulations-amendment-ba552d567",
+        "title_ar": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "title_en": "قرار تعديل اللائحة التنفيذية لقانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://media.mof.gov.eg/mof-prd/1677_b76c434ba3.pdf?response-content-disposition=attachment%3B+filename%3D%221677.pdf%22%3B+filename%2A%3DUTF-8%27%271677.pdf",
+        "score": 0.702,
+        "bm25": 15.853,
+        "dense": 0.68,
+        "coverage": 0.893
+      },
+      {
+        "id": "real-estate-rta-laws-da3fb30bd",
+        "title_ar": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "title_en": "اللائحة التنفيذية للقانون 196 لسنة 2008",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20196%20%D9%84%D8%B3%D9%86%D8%A9%202008.pdf",
+        "score": 0.673,
+        "bm25": 12.554,
+        "dense": 0.668,
+        "coverage": 0.75
+      },
+      {
+        "id": "real-estate-law-196-eta",
+        "title_ar": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "title_en": "قانون رقم 196 لسنة 2008 بإصدار قانون الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://portal.eta.gov.eg/sites/default/files/2024-10/law-196-2008.pdf",
+        "score": 0.673,
+        "bm25": 12.652,
+        "dense": 0.668,
+        "coverage": 0.893
+      },
+      {
+        "id": "real-estate-rta-laws-a4d908135",
+        "title_ar": "تعديلات القانون 117 لسنة 2014 بشأن الضريبة على العقارات المبنية",
+        "title_en": "تعديلات القانون 117 لسنة 2014 بشأن الضريبة على العقارات المبنية",
+        "source": "official",
+        "source_url": "https://rta.gov.eg/sites/default/files/2022-03/%D8%AA%D8%B9%D8%AF%D9%8A%D9%84%D8%A7%D8%AA%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20117%20%D9%84%D8%B3%D9%86%D8%A9%202014.pdf",
+        "score": 0.66,
+        "bm25": 8.545,
+        "dense": 0.679,
+        "coverage": 0.404
+      }
+    ]
+  },
+  {
+    "chat": "What is property tax?",
+    "language": "en",
+    "response": {
+      "lang": "en",
+      "mode": "external",
+      "disclaimer": "Disclaimer: this answer is advisory only and is not a legally binding tax ruling (fatwa) or legal opinion. For a final decision please refer to the official text or contact the Egyptian Tax Authority.",
+      "disclaimer_i18n": {
+        "ar": "تنبيه: هذه الإجابة استرشادية فقط ولا تُعد فتوى ضريبية أو رأيًا قانونيًا ملزمًا. للحصول على قرار نهائي يرجى الرجوع إلى النص الرسمي أو التواصل مع مصلحة الضرائب المصرية.",
+        "en": "Disclaimer: this answer is advisory only and is not a legally binding tax ruling (fatwa) or legal opinion. For a final decision please refer to the official text or contact the Egyptian Tax Authority."
+      },
+      "sample_data_note": "",
+      "answer": "Do you mean the annual tax on buildings, or the tax on selling or otherwise transferring a property?",
+      "confidence": 0.0,
+      "topic_id": null,
+      "matched": [],
+      "citations": [],
+      "evidence": [],
+      "is_expired": false,
+      "is_expiring_soon": false,
+      "expiry_warning": null,
+      "expiry_warning_i18n": null,
+      "follow_ups": [],
+      "escalate": false,
+      "escalation_reason": null,
+      "escalation_summary": null,
+      "clarifying_question": "Do you mean the annual tax on buildings, or the tax on selling or otherwise transferring a property?",
+      "structured": null,
+      "smalltalk": false,
+      "intent": "needs_clarification",
+      "llm_used": false,
+      "model": null,
+      "llm_provider": null,
+      "answered_by": "conversation",
+      "llm_fallback_reason": null,
+      "llm_notice": null,
+      "retrieval": {
+        "backend": "hybrid: dense-vector cosine + normalized BM25 + keyword-phrase bonus",
+        "embedding_provider": "ollama:qwen3-embedding:0.6b-fp16",
+        "embedding_dim": 1024
+      },
+      "offer_support": false,
+      "ticket": null,
+      "pii": {
+        "detected": false,
+        "types": [],
+        "count": 0,
+        "reminder_ar": "",
+        "reminder_en": ""
+      },
+      "masked_message": "What is property tax?",
+      "session_id": "ses-fb42753d7d",
+      "channel": "qa"
+    }
+  },
+  {
+    "chat": "الضريبة العقارية",
+    "language": "ar",
+    "response": {
+      "lang": "ar",
+      "mode": "external",
+      "disclaimer": "تنبيه: هذه الإجابة استرشادية فقط ولا تُعد فتوى ضريبية أو رأيًا قانونيًا ملزمًا. للحصول على قرار نهائي يرجى الرجوع إلى النص الرسمي أو التواصل مع مصلحة الضرائب المصرية.",
+      "disclaimer_i18n": {
+        "ar": "تنبيه: هذه الإجابة استرشادية فقط ولا تُعد فتوى ضريبية أو رأيًا قانونيًا ملزمًا. للحصول على قرار نهائي يرجى الرجوع إلى النص الرسمي أو التواصل مع مصلحة الضرائب المصرية.",
+        "en": "Disclaimer: this answer is advisory only and is not a legally binding tax ruling (fatwa) or legal opinion. For a final decision please refer to the official text or contact the Egyptian Tax Authority."
+      },
+      "sample_data_note": "",
+      "answer": "تقصد الضريبة السنوية على العقارات المبنية، ولا ضريبة التصرفات العقارية عند بيع عقار أو التصرف فيه؟",
+      "confidence": 0.0,
+      "topic_id": null,
+      "matched": [],
+      "citations": [],
+      "evidence": [],
+      "is_expired": false,
+      "is_expiring_soon": false,
+      "expiry_warning": null,
+      "expiry_warning_i18n": null,
+      "follow_ups": [],
+      "escalate": false,
+      "escalation_reason": null,
+      "escalation_summary": null,
+      "clarifying_question": "تقصد الضريبة السنوية على العقارات المبنية، ولا ضريبة التصرفات العقارية عند بيع عقار أو التصرف فيه؟",
+      "structured": null,
+      "smalltalk": false,
+      "intent": "needs_clarification",
+      "llm_used": false,
+      "model": null,
+      "llm_provider": null,
+      "answered_by": "conversation",
+      "llm_fallback_reason": null,
+      "llm_notice": null,
+      "retrieval": {
+        "backend": "hybrid: dense-vector cosine + normalized BM25 + keyword-phrase bonus",
+        "embedding_provider": "ollama:qwen3-embedding:0.6b-fp16",
+        "embedding_dim": 1024
+      },
+      "offer_support": false,
+      "ticket": null,
+      "pii": {
+        "detected": false,
+        "types": [],
+        "count": 0,
+        "reminder_ar": "",
+        "reminder_en": ""
+      },
+      "masked_message": "الضريبة العقارية",
+      "session_id": "ses-8a9d56259a",
+      "channel": "qa"
+    }
+  },
+  {
+    "chat": "I own and live in one flat in Cairo. Where do I check whether it is exempt from the annual tax on buildings?",
+    "language": "en",
+    "response": {
+      "lang": "en",
+      "mode": "external",
+      "disclaimer": "Disclaimer: this answer is advisory only and is not a legally binding tax ruling (fatwa) or legal opinion. For a final decision please refer to the official text or contact the Egyptian Tax Authority.",
+      "disclaimer_i18n": {
+        "ar": "تنبيه: هذه الإجابة استرشادية فقط ولا تُعد فتوى ضريبية أو رأيًا قانونيًا ملزمًا. للحصول على قرار نهائي يرجى الرجوع إلى النص الرسمي أو التواصل مع مصلحة الضرائب المصرية.",
+        "en": "Disclaimer: this answer is advisory only and is not a legally binding tax ruling (fatwa) or legal opinion. For a final decision please refer to the official text or contact the Egyptian Tax Authority."
+      },
+      "sample_data_note": "",
+      "answer": "Your question is about the annual tax on buildings. I don't have verified guidance for it. Please check with the Real Estate Tax Authority.",
+      "confidence": 0.0,
+      "topic_id": null,
+      "matched": [],
+      "citations": [],
+      "evidence": [],
+      "is_expired": false,
+      "is_expiring_soon": false,
+      "expiry_warning": null,
+      "expiry_warning_i18n": null,
+      "follow_ups": [],
+      "escalate": false,
+      "escalation_reason": null,
+      "escalation_summary": null,
+      "clarifying_question": null,
+      "structured": null,
+      "smalltalk": false,
+      "intent": "unsupported_tax",
+      "llm_used": false,
+      "model": null,
+      "llm_provider": null,
+      "answered_by": "conversation",
+      "llm_fallback_reason": null,
+      "llm_notice": null,
+      "retrieval": {
+        "backend": "hybrid: dense-vector cosine + normalized BM25 + keyword-phrase bonus",
+        "embedding_provider": "ollama:qwen3-embedding:0.6b-fp16",
+        "embedding_dim": 1024
+      },
+      "offer_support": false,
+      "ticket": null,
+      "pii": {
+        "detected": false,
+        "types": [],
+        "count": 0,
+        "reminder_ar": "",
+        "reminder_en": ""
+      },
+      "masked_message": "I own and live in one flat in Cairo. Where do I check whether it is exempt from the annual tax on buildings?",
+      "session_id": "ses-abaa8d6df5",
+      "channel": "qa"
+    }
+  },
+  {
+    "chat": "مأجر شقتي مفروش، أبلغ مأمورية الضرايب عن دخل الإيجار إزاي؟",
+    "language": "ar",
+    "response": {
+      "lang": "ar",
+      "mode": "external",
+      "disclaimer": "تنبيه: هذه الإجابة استرشادية فقط ولا تُعد فتوى ضريبية أو رأيًا قانونيًا ملزمًا. للحصول على قرار نهائي يرجى الرجوع إلى النص الرسمي أو التواصل مع مصلحة الضرائب المصرية.",
+      "disclaimer_i18n": {
+        "ar": "تنبيه: هذه الإجابة استرشادية فقط ولا تُعد فتوى ضريبية أو رأيًا قانونيًا ملزمًا. للحصول على قرار نهائي يرجى الرجوع إلى النص الرسمي أو التواصل مع مصلحة الضرائب المصرية.",
+        "en": "Disclaimer: this answer is advisory only and is not a legally binding tax ruling (fatwa) or legal opinion. For a final decision please refer to the official text or contact the Egyptian Tax Authority."
+      },
+      "sample_data_note": "",
+      "answer": "المصادر اللي معايا مش كفاية للإجابة عن النقطة دي. تقدر تتأكد من مصلحة الضرائب.",
+      "confidence": 0.0,
+      "topic_id": null,
+      "matched": [],
+      "citations": [],
+      "evidence": [],
+      "is_expired": false,
+      "is_expiring_soon": false,
+      "expiry_warning": null,
+      "expiry_warning_i18n": null,
+      "follow_ups": [],
+      "escalate": false,
+      "escalation_reason": null,
+      "escalation_summary": null,
+      "clarifying_question": null,
+      "structured": null,
+      "smalltalk": false,
+      "intent": "unsupported_tax",
+      "llm_used": false,
+      "model": null,
+      "llm_provider": null,
+      "answered_by": "conversation",
+      "llm_fallback_reason": null,
+      "llm_notice": null,
+      "retrieval": {
+        "backend": "hybrid: dense-vector cosine + normalized BM25 + keyword-phrase bonus",
+        "embedding_provider": "ollama:qwen3-embedding:0.6b-fp16",
+        "embedding_dim": 1024
+      },
+      "offer_support": true,
+      "ticket": null,
+      "pii": {
+        "detected": false,
+        "types": [],
+        "count": 0,
+        "reminder_ar": "",
+        "reminder_en": ""
+      },
+      "masked_message": "مأجر شقتي مفروش، أبلغ مأمورية الضرايب عن دخل الإيجار إزاي؟",
+      "session_id": "ses-c3d2e20070",
+      "channel": "qa"
+    }
+  }
+]

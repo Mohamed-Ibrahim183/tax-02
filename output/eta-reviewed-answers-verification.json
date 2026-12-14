@@ -1,0 +1,821 @@
+{
+  "asr_tts": "deterministic speech fixtures",
+  "cases": [
+    {
+      "answer_id": "reviewed-eta-simplified-regime-sme",
+      "language": "en",
+      "question": "simplified regime small business",
+      "followup_after_clarification": false,
+      "answer": "Under Article 1 of Law 6 of 2025, the simplified tax regime covers businesses that apply and have annual turnover of no more than EGP 20 million [1].",
+      "citations": [
+        {
+          "id": "eta-law-no-6-of-2025",
+          "title": "Law No. 6 of 2025, Article 1",
+          "reference": "Law No. 6 of 2025, Article 1",
+          "reference_ar": "القانون رقم 6 لسنة 2025، المادة 1",
+          "reference_en": "Law No. 6 of 2025, Article 1",
+          "source_url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.6.of_.2025.pdf#page=1",
+          "effective_date": "2025-03-01",
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-simplified-regime-sme",
+      "language": "ar",
+      "question": "النظام الضريبي المبسط",
+      "followup_after_clarification": false,
+      "answer": "المادة الأولى من القانون رقم 6 لسنة 2025 بتحدد نطاق النظام الضريبي المبسط للمشروعات اللي بتطلب الاستفادة وحجم أعمالها السنوي ما يزيدش عن 20 مليون جنيه [1].",
+      "citations": [
+        {
+          "id": "eta-law-no-6-of-2025",
+          "title": "القانون رقم 6 لسنة 2025، المادة 1",
+          "reference": "القانون رقم 6 لسنة 2025، المادة 1",
+          "reference_ar": "القانون رقم 6 لسنة 2025، المادة 1",
+          "reference_en": "Law No. 6 of 2025, Article 1",
+          "source_url": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.6.of_.2025.pdf#page=1",
+          "effective_date": "2025-03-01",
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-law-no-152-of-2026",
+      "language": "en",
+      "question": "tax dispute settlement deadline",
+      "followup_after_clarification": false,
+      "answer": "The deadline for new dispute settlement applications under Law 152 of 2026 is 31 December 2026. The committees continue to consider applications that are still pending [1].",
+      "citations": [
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "Law No. 152 of 2026, Article 1",
+          "reference": "Law No. 152 of 2026, Article 1",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-law-no-152-of-2026",
+      "language": "ar",
+      "question": "قانون إنهاء المنازعات الضريبية رقم 79 لسنة 2016 تجديد العمل",
+      "followup_after_clarification": false,
+      "answer": "آخر موعد لتقديم الطلبات الجديدة لإنهاء المنازعات بموجب القانون رقم 152 لسنة 2026 هو 31 ديسمبر 2026. وتستمر اللجان في نظر الطلبات التي لم يُفصل فيها [1].",
+      "citations": [
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-vat-gazette-correction-149-2026",
+      "language": "en",
+      "question": "What did the Law 149 of 2026 corrigendum change in Article 28 bis",
+      "followup_after_clarification": false,
+      "answer": "The Article 28 bis correction clarifies that devices used for medical purposes are treated as medical equipment. It also corrects the wording on extending the suspension period and paying the tax due [1].",
+      "citations": [
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "title": "Law 149 of 2026 corrigendum, Article 28 bis",
+          "reference": "Law 149 of 2026 corrigendum, Article 28 bis",
+          "reference_ar": "استدراك القانون 149 لسنة 2026، المادة 28 مكررًا",
+          "reference_en": "Law 149 of 2026 corrigendum, Article 28 bis",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=1",
+          "effective_date": "2026-08-08",
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-vat-gazette-correction-149-2026",
+      "language": "ar",
+      "question": "ما تصحيح المادة 28 مكررا في القانون 149 لسنة 2026",
+      "followup_after_clarification": false,
+      "answer": "استدراك المادة 28 مكررًا يوضح أن الأجهزة المستخدمة في الأغراض الطبية تُعامل معاملة الأجهزة الطبية. كما يصحح صياغة مد مدة تعليق أداء الضريبة وسداد الضريبة المستحقة [1].",
+      "citations": [
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "title": "استدراك القانون 149 لسنة 2026، المادة 28 مكررًا",
+          "reference": "استدراك القانون 149 لسنة 2026، المادة 28 مكررًا",
+          "reference_ar": "استدراك القانون 149 لسنة 2026، المادة 28 مكررًا",
+          "reference_en": "Law 149 of 2026 corrigendum, Article 28 bis",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=1",
+          "effective_date": "2026-08-08",
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-procedures-gazette-correction-150-2026",
+      "language": "en",
+      "question": "What did the Law 150 of 2026 corrigendum change in Article 27 bis",
+      "followup_after_clarification": false,
+      "answer": "The Article 27 bis correction says that governance procedures for the temporary tax card must be compatible with the Egyptian Tax Authority's electronic systems [1].",
+      "citations": [
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "title": "Law 150 of 2026 corrigendum, Article 27 bis",
+          "reference": "Law 150 of 2026 corrigendum, Article 27 bis",
+          "reference_ar": "استدراك القانون 150 لسنة 2026، المادة 27 مكررًا",
+          "reference_en": "Law 150 of 2026 corrigendum, Article 27 bis",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=1",
+          "effective_date": "2026-08-08",
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-procedures-gazette-correction-150-2026",
+      "language": "ar",
+      "question": "ما تصحيح المادة 27 مكررا في القانون 150 لسنة 2026",
+      "followup_after_clarification": false,
+      "answer": "استدراك المادة 27 مكررًا يصحح نص البطاقة الضريبية المؤقتة ليشير إلى إجراءات حوكمتها بما لا يتعارض مع المنظومات الإلكترونية للمصلحة [1].",
+      "citations": [
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "title": "استدراك القانون 150 لسنة 2026، المادة 27 مكررًا",
+          "reference": "استدراك القانون 150 لسنة 2026، المادة 27 مكررًا",
+          "reference_ar": "استدراك القانون 150 لسنة 2026، المادة 27 مكررًا",
+          "reference_en": "Law 150 of 2026 corrigendum, Article 27 bis",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=1",
+          "effective_date": "2026-08-08",
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-income-gazette-correction-151-2026",
+      "language": "en",
+      "question": "When do the tax periods under Article 4 of Law 151 of 2026 start",
+      "followup_after_clarification": false,
+      "answer": "The Gazette correction gives 1 January 2023 as the start date for the tax periods covered by Article 4. It also identifies Article 42 as the property transfer tax provision [1].",
+      "citations": [
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "title": "Law 151 of 2026 corrigendum, Articles 1 and 4",
+          "reference": "Law 151 of 2026 corrigendum, Articles 1 and 4",
+          "reference_ar": "استدراك القانون 151 لسنة 2026، المادتان الأولى والرابعة",
+          "reference_en": "Law 151 of 2026 corrigendum, Articles 1 and 4",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=2",
+          "effective_date": "2026-08-08",
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-income-gazette-correction-151-2026",
+      "language": "ar",
+      "question": "ما تاريخ بداية الفترات الضريبية في المادة الرابعة من القانون 151 لسنة 2026",
+      "followup_after_clarification": false,
+      "answer": "وفق استدراك الجريدة الرسمية، تبدأ الفترات الضريبية المعنية بالمادة الرابعة في 1 يناير 2023. وصحّح الاستدراك رقم مادة ضريبة التصرفات العقارية إلى المادة 42 [1].",
+      "citations": [
+        {
+          "id": "eta-gazette-correction-149-150-151-of-2026",
+          "title": "استدراك القانون 151 لسنة 2026، المادتان الأولى والرابعة",
+          "reference": "استدراك القانون 151 لسنة 2026، المادتان الأولى والرابعة",
+          "reference_ar": "استدراك القانون 151 لسنة 2026، المادتان الأولى والرابعة",
+          "reference_en": "Law 151 of 2026 corrigendum, Articles 1 and 4",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf#page=2",
+          "effective_date": "2026-08-08",
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-decree-450-2026-tax-dispute-form",
+      "language": "en",
+      "question": "Where can I download the tax dispute settlement form?",
+      "followup_after_clarification": false,
+      "answer": "Use the tax dispute settlement application form on PDF page 4 of Decree 450 of 2026 [1]. Submit it to the Egyptian Tax Authority or the Real Estate Tax Authority, as applicable [2]. The deadline for new applications under Law 152 of 2026 is 31 December 2026 [3].",
+      "citations": [
+        {
+          "id": "eta-decree-450-2026-tax-dispute-form",
+          "title": "Tax dispute settlement application form",
+          "reference": "Tax dispute settlement application form",
+          "reference_ar": "طلب إنهاء منازعة ضريبية",
+          "reference_en": "Tax dispute settlement application form",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=4",
+          "effective_date": null,
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "title": "Minister of Finance Decree 450 of 2026, Article 1",
+          "reference": "Minister of Finance Decree 450 of 2026, Article 1",
+          "reference_ar": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_en": "Minister of Finance Decree 450 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=2",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "Law No. 152 of 2026, Article 1",
+          "reference": "Law No. 152 of 2026, Article 1",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-decree-450-2026-tax-dispute-form",
+      "language": "en",
+      "question": "tax",
+      "followup_after_clarification": true,
+      "answer": "Use the tax dispute settlement application form on PDF page 4 of Decree 450 of 2026 [1]. Submit it to the Egyptian Tax Authority or the Real Estate Tax Authority, as applicable [2]. The deadline for new applications under Law 152 of 2026 is 31 December 2026 [3].",
+      "citations": [
+        {
+          "id": "eta-decree-450-2026-tax-dispute-form",
+          "title": "Tax dispute settlement application form",
+          "reference": "Tax dispute settlement application form",
+          "reference_ar": "طلب إنهاء منازعة ضريبية",
+          "reference_en": "Tax dispute settlement application form",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=4",
+          "effective_date": null,
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "title": "Minister of Finance Decree 450 of 2026, Article 1",
+          "reference": "Minister of Finance Decree 450 of 2026, Article 1",
+          "reference_ar": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_en": "Minister of Finance Decree 450 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=2",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "Law No. 152 of 2026, Article 1",
+          "reference": "Law No. 152 of 2026, Article 1",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-decree-450-2026-tax-dispute-form",
+      "language": "ar",
+      "question": "فين نموذج إنهاء منازعة ضريبية؟",
+      "followup_after_clarification": false,
+      "answer": "استخدم طلب إنهاء منازعة ضريبية في الصفحة 4 من قرار وزير المالية رقم 450 لسنة 2026 [1]. يُقدم لمصلحة الضرائب المصرية أو مصلحة الضرائب العقارية، بحسب نوع النزاع [2]. آخر موعد للطلبات الجديدة بموجب القانون رقم 152 لسنة 2026 هو 31 ديسمبر 2026 [3].",
+      "citations": [
+        {
+          "id": "eta-decree-450-2026-tax-dispute-form",
+          "title": "طلب إنهاء منازعة ضريبية",
+          "reference": "طلب إنهاء منازعة ضريبية",
+          "reference_ar": "طلب إنهاء منازعة ضريبية",
+          "reference_en": "Tax dispute settlement application form",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=4",
+          "effective_date": null,
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "title": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_ar": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_en": "Minister of Finance Decree 450 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=2",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-decree-450-2026-tax-dispute-form",
+      "language": "ar",
+      "question": "ضريبية",
+      "followup_after_clarification": true,
+      "answer": "استخدم طلب إنهاء منازعة ضريبية في الصفحة 4 من قرار وزير المالية رقم 450 لسنة 2026 [1]. يُقدم لمصلحة الضرائب المصرية أو مصلحة الضرائب العقارية، بحسب نوع النزاع [2]. آخر موعد للطلبات الجديدة بموجب القانون رقم 152 لسنة 2026 هو 31 ديسمبر 2026 [3].",
+      "citations": [
+        {
+          "id": "eta-decree-450-2026-tax-dispute-form",
+          "title": "طلب إنهاء منازعة ضريبية",
+          "reference": "طلب إنهاء منازعة ضريبية",
+          "reference_ar": "طلب إنهاء منازعة ضريبية",
+          "reference_en": "Tax dispute settlement application form",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=4",
+          "effective_date": null,
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "title": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_ar": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_en": "Minister of Finance Decree 450 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=2",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-decree-450-2026-customs-dispute-form",
+      "language": "en",
+      "question": "Where can I download the customs dispute settlement form?",
+      "followup_after_clarification": false,
+      "answer": "Use the customs dispute settlement application form on PDF page 3 of Decree 450 of 2026 [1]. Submit it to the Egyptian Customs Authority [2]. The renewed application window under Law 152 of 2026 runs through 31 December 2026 for new requests [3].",
+      "citations": [
+        {
+          "id": "eta-decree-450-2026-customs-dispute-form",
+          "title": "Customs dispute settlement application form",
+          "reference": "Customs dispute settlement application form",
+          "reference_ar": "طلب إنهاء منازعة جمركية",
+          "reference_en": "Customs dispute settlement application form",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=3",
+          "effective_date": null,
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "title": "Minister of Finance Decree 450 of 2026, Article 1",
+          "reference": "Minister of Finance Decree 450 of 2026, Article 1",
+          "reference_ar": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_en": "Minister of Finance Decree 450 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=2",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "Law No. 152 of 2026, Article 1",
+          "reference": "Law No. 152 of 2026, Article 1",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-decree-450-2026-customs-dispute-form",
+      "language": "en",
+      "question": "customs",
+      "followup_after_clarification": true,
+      "answer": "Use the customs dispute settlement application form on PDF page 3 of Decree 450 of 2026 [1]. Submit it to the Egyptian Customs Authority [2]. The renewed application window under Law 152 of 2026 runs through 31 December 2026 for new requests [3].",
+      "citations": [
+        {
+          "id": "eta-decree-450-2026-customs-dispute-form",
+          "title": "Customs dispute settlement application form",
+          "reference": "Customs dispute settlement application form",
+          "reference_ar": "طلب إنهاء منازعة جمركية",
+          "reference_en": "Customs dispute settlement application form",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=3",
+          "effective_date": null,
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "title": "Minister of Finance Decree 450 of 2026, Article 1",
+          "reference": "Minister of Finance Decree 450 of 2026, Article 1",
+          "reference_ar": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_en": "Minister of Finance Decree 450 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=2",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "Law No. 152 of 2026, Article 1",
+          "reference": "Law No. 152 of 2026, Article 1",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-decree-450-2026-customs-dispute-form",
+      "language": "ar",
+      "question": "فين نموذج إنهاء منازعة جمركية؟",
+      "followup_after_clarification": false,
+      "answer": "استخدم طلب إنهاء منازعة جمركية في الصفحة 3 من قرار وزير المالية رقم 450 لسنة 2026 [1]. يُقدم لمصلحة الجمارك [2]. آخر موعد للطلبات الجديدة في إطار التجديد بالقانون رقم 152 لسنة 2026 هو 31 ديسمبر 2026 [3].",
+      "citations": [
+        {
+          "id": "eta-decree-450-2026-customs-dispute-form",
+          "title": "طلب إنهاء منازعة جمركية",
+          "reference": "طلب إنهاء منازعة جمركية",
+          "reference_ar": "طلب إنهاء منازعة جمركية",
+          "reference_en": "Customs dispute settlement application form",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=3",
+          "effective_date": null,
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "title": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_ar": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_en": "Minister of Finance Decree 450 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=2",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-decree-450-2026-customs-dispute-form",
+      "language": "ar",
+      "question": "جمركية",
+      "followup_after_clarification": true,
+      "answer": "استخدم طلب إنهاء منازعة جمركية في الصفحة 3 من قرار وزير المالية رقم 450 لسنة 2026 [1]. يُقدم لمصلحة الجمارك [2]. آخر موعد للطلبات الجديدة في إطار التجديد بالقانون رقم 152 لسنة 2026 هو 31 ديسمبر 2026 [3].",
+      "citations": [
+        {
+          "id": "eta-decree-450-2026-customs-dispute-form",
+          "title": "طلب إنهاء منازعة جمركية",
+          "reference": "طلب إنهاء منازعة جمركية",
+          "reference_ar": "طلب إنهاء منازعة جمركية",
+          "reference_en": "Customs dispute settlement application form",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=3",
+          "effective_date": null,
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-decree-no-450-of-2026",
+          "title": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_ar": "قرار وزير المالية رقم 450 لسنة 2026، المادة الأولى",
+          "reference_en": "Minister of Finance Decree 450 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/mof.qarar_.no_.450.of_.2026.pdf#page=2",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        },
+        {
+          "id": "eta-law-no-152-of-2026",
+          "title": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_ar": "القانون رقم 152 لسنة 2026، المادة الأولى",
+          "reference_en": "Law No. 152 of 2026, Article 1",
+          "source_url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf#page=1",
+          "effective_date": "2026-07-29",
+          "expiry_date": "2026-12-31",
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-law6-2025-form-1-10",
+      "language": "en",
+      "question": "Where can I find the application to join Egypt's simplified tax regime for small businesses?",
+      "followup_after_clarification": false,
+      "answer": "The Egyptian Tax Authority’s guide has Form 1/10, the application to join the simplified tax regime [1].",
+      "citations": [
+        {
+          "id": "eta-law6-2025-form-1-10",
+          "title": "Form 1/10, the application to join the simplified tax regime",
+          "reference": "Form 1/10, the application to join the simplified tax regime",
+          "reference_ar": "نموذج 1/10 لطلب الانضمام للنظام الضريبي المبسط",
+          "reference_en": "Form 1/10, the application to join the simplified tax regime",
+          "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=253",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-law6-2025-form-1-10",
+      "language": "ar",
+      "question": "فين طلب الانضمام للنظام الضريبي المبسط؟",
+      "followup_after_clarification": false,
+      "answer": "ده نموذج 1/10 لطلب الانضمام للنظام الضريبي المبسط من دليل مصلحة الضرائب المصرية [1].",
+      "citations": [
+        {
+          "id": "eta-law6-2025-form-1-10",
+          "title": "نموذج 1/10 لطلب الانضمام للنظام الضريبي المبسط",
+          "reference": "نموذج 1/10 لطلب الانضمام للنظام الضريبي المبسط",
+          "reference_ar": "نموذج 1/10 لطلب الانضمام للنظام الضريبي المبسط",
+          "reference_en": "Form 1/10, the application to join the simplified tax regime",
+          "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=253",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-law6-2025-form-1-11",
+      "language": "en",
+      "question": "Where can I find the form to leave the simplified tax regime?",
+      "followup_after_clarification": false,
+      "answer": "The Egyptian Tax Authority’s guide has Form 1/11, the request to leave the simplified tax regime and return to the standard regime [1].",
+      "citations": [
+        {
+          "id": "eta-law6-2025-form-1-11",
+          "title": "Form 1/11, the request to leave the simplified tax regime and return to the standard regime",
+          "reference": "Form 1/11, the request to leave the simplified tax regime and return to the standard regime",
+          "reference_ar": "نموذج 1/11 لطلب العدول عن النظام المبسط والعودة للنظام الأصلي",
+          "reference_en": "Form 1/11, the request to leave the simplified tax regime and return to the standard regime",
+          "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=255",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-law6-2025-form-1-11",
+      "language": "ar",
+      "question": "فين نموذج الخروج من النظام الضريبي المبسط؟",
+      "followup_after_clarification": false,
+      "answer": "ده نموذج 1/11 لطلب العدول عن النظام المبسط والعودة للنظام الأصلي من دليل مصلحة الضرائب المصرية [1].",
+      "citations": [
+        {
+          "id": "eta-law6-2025-form-1-11",
+          "title": "نموذج 1/11 لطلب العدول عن النظام المبسط والعودة للنظام الأصلي",
+          "reference": "نموذج 1/11 لطلب العدول عن النظام المبسط والعودة للنظام الأصلي",
+          "reference_ar": "نموذج 1/11 لطلب العدول عن النظام المبسط والعودة للنظام الأصلي",
+          "reference_en": "Form 1/11, the request to leave the simplified tax regime and return to the standard regime",
+          "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=255",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-law6-2025-form-20",
+      "language": "en",
+      "question": "Where can I download the annual income tax return for a business in the simplified tax regime?",
+      "followup_after_clarification": false,
+      "answer": "The Egyptian Tax Authority’s guide has Form 20, the annual tax return for businesses under the simplified tax regime [1].",
+      "citations": [
+        {
+          "id": "eta-law6-2025-form-20",
+          "title": "Form 20, the annual tax return for businesses under the simplified tax regime",
+          "reference": "Form 20, the annual tax return for businesses under the simplified tax regime",
+          "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+          "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+          "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    },
+    {
+      "answer_id": "reviewed-eta-eta-law6-2025-form-20",
+      "language": "ar",
+      "question": "فين الإقرار السنوي للنظام الضريبي المبسط؟",
+      "followup_after_clarification": false,
+      "answer": "ده نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط من دليل مصلحة الضرائب المصرية [1].",
+      "citations": [
+        {
+          "id": "eta-law6-2025-form-20",
+          "title": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+          "reference": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+          "reference_ar": "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+          "reference_en": "Form 20, the annual tax return for businesses under the simplified tax regime",
+          "source_url": "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf#page=254",
+          "effective_date": null,
+          "expiry_date": null,
+          "is_expired": false,
+          "source": "official"
+        }
+      ],
+      "verified_channels": [
+        "chat",
+        "voice_http",
+        "voice_websocket"
+      ]
+    }
+  ]
+}
