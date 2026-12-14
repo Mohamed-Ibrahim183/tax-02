@@ -275,11 +275,12 @@ def test_tts_endpoint_503_with_browser_fallback(client, monkeypatch):
 
 
 # ------------------------------------------------------------------ real-time voice call over WebSocket
-def _call(client, frames, lang="en", lang_hint=None):
+def _call(client, frames, lang="en", lang_hint=None, session_id=None):
     msgs = []
     with client.websocket_connect("/api/voice/ws") as ws:
         assert ws.receive_json()["type"] == "ready"
-        ws.send_json({"type": "start", "lang": lang, "lang_hint": lang_hint, "mime": "audio/wav"})
+        ws.send_json({"type": "start", "lang": lang, "lang_hint": lang_hint, "mime": "audio/wav",
+                      "session_id": session_id})
         for f in frames:
             ws.send_bytes(f)
         ws.send_json({"type": "end"})

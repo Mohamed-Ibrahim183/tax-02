@@ -45,13 +45,14 @@ _IMPORTED_SERVICES = _provision(
     "من خلال الوسائل الإلكترونية أو غيرها من الوسائل",
 )
 _HISTORICAL = {
-    ("law", 177, 2023): (r"\b(?:e liquids?|electronic liquid|السائل الالكتروني|مسلسل 14)\b", _provision(
+    ("law", 177, 2023): (r"\b(?:e liquids?|electronic liquid|السائل الالكتروني|سائل الفيب|مسلسل 14)\b", _provision(
         ("law", 177, 2023), 3, "e-liquid-2023", date(2023, 11, 5),
         "في النص الصادر بالقانون 177 لسنة 2023، حدد المسلسل 14 ضريبة الجدول على السائل الإلكتروني بمبلغ 4 جنيهات لكل مليلتر، سواء احتوى على نيكوتين أم لا",
         "In Law 177/2023 as enacted, Schedule Item 14 set the tax on e-liquid at EGP 4 per millilitre, whether or not it contained nicotine",
         "4 جنيهات لكل مليلتر من السائل",
     )),
-    ("law", 13, 2020): (r"\b(?:heated tobacco|e liquids?|electronic liquid|التبغ المسخن|السائل الالكتروني|article 3|الماده الثالثه|الماده 3)\b", _provision(
+    ("law", 13, 2020): (r"\b(?:heated tobacco|e liquids?|electronic liquid|(?:ال|لل)تبغ المسخن|"
+                       r"السائل الالكتروني|article 3|الماده (?:الثالثه|3))\b", _provision(
         ("law", 13, 2020), 3, "tobacco-2020", date(2020, 2, 25),
         "في النص التاريخي للمادة الثالثة من القانون 13 لسنة 2020، أضيف التبغ المسخن بمبلغ 1400 جنيه لكل كيلوجرام صافٍ، والسائل الإلكتروني بمبلغ جنيهين لكل مليلتر",
         "Article Three of Law 13/2020 added schedule entries for heated tobacco at EGP 1,400 per net kilogram and e-liquid at EGP 2 per millilitre. These are the historical rates in that law",
@@ -70,7 +71,10 @@ _HISTORICAL = {
         "اليوم الخامس عشر من شهر يونية",
     )),
 }
-_ADVERTISING_TERMS = re.compile(r"\b(?:advertis(?:ing|ements?)|الاعلان(?:يه|ات)?|اعلان(?:ات|يه)?)\b")
+REVIEWED_VAT_ANSWERS = (_ADVERTISING, _SUPPLIERS, _IMPORTED_SERVICES, *(entry for _, entry in _HISTORICAL.values()))
+
+
+_ADVERTISING_TERMS = re.compile(r"\b(?:advertis(?:ing|ements?)|(?:ال|وال)?اعلان(?:يه|ات)?|الدعايه)\b")
 _TAX_TERMS = re.compile(r"\b(?:vat|value added tax|stamp (?:tax|duty)|(?:ال)?قيمه المضافه|الدمغه)\b")
 _HISTORICAL_LOOKUP = re.compile(r"\b(?:before|prior to|pre 2022|قبل|سابقا)\b")
 
@@ -91,11 +95,13 @@ def vat_amendment_answer(
     ):
         entry = _ADVERTISING
     elif instruments and instruments <= {VAT, LAW_3} and re.search(
-        r"\b(?:article 17|الماده 17|simplified supplier registration|تسجيل الموردين المبسط)\b", key,
+        r"\b(?:article 17|الماده (?:رقم )?17|simplified supplier registration|"
+        r"تسجيل الموردين المبسط|التسجيل المبسط للموردين)\b", key,
     ):
         entry = _SUPPLIERS
     elif DECREE_24 in instruments and instruments <= {DECREE_24, REGULATIONS, VAT, LAW_3} and re.search(
-        r"\b(?:imported services|article 7|الخدمات المستورده|الماده 7)\b", key,
+        r"\b(?:imported services|article 7|الخدمات المستورده|الماده (?:رقم )?7|"
+        r"الخدمه اللي (?:جايه|بتتقدم) من بره (?:و)?بتستخدم في مصر)\b", key,
     ):
         entry = _IMPORTED_SERVICES
     else:

@@ -628,7 +628,7 @@
     if (r.escalate || r.offer_support) msg.appendChild(supportCard(locale, copyFor));
     if (r.follow_ups && r.follow_ups.length && !r.escalate) {
       var chips = el("div", "chips");
-      r.follow_ups.slice(0, 3).forEach(function (q) { var button = el("button", "chip", q); button.type = "button"; button.onclick = function () { ask(q); }; chips.appendChild(button); });
+      r.follow_ups.slice(0, r.clarifying_question ? 4 : 3).forEach(function (q) { var button = el("button", "chip", q); button.type = "button"; button.onclick = function () { ask(q); }; chips.appendChild(button); });
       msg.appendChild(chips);
     }
     if (r.attachment && r.attachment.extraction === "ocr") msg.appendChild(el("p", "hint", t("ocr_used") + " · " + r.attachment.filename));

@@ -12,7 +12,7 @@ INCOME_REGULATIONS = ("decree", 991, 2005)
 INCOME_LAW_ID = "real-estate-eta-income-hub-331b14c49"
 INCOME_REGULATIONS_ID = "real-estate-eta-income-hub-8faaedd97"
 
-_ARTICLE = re.compile(r"\b(?:article|(?:ال)?ماده) (?:رقم )?(\d+)(?! (?:مكرر|bis|ter)\b)\b")
+_ARTICLE = re.compile(r"\b(?:article|(?:ال|لل|بال)?ماده) (?:رقم )?(\d+|four|الرابعه)(?! (?:مكرر\w*|bis|ter)\b)\b")
 _ORIGINAL = re.compile(r"\b(?:original|as enacted|as issued|الاصلي|الاصليه|قبل التعديل|عند صدوره)\b")
 
 
@@ -45,7 +45,8 @@ _BASE_PROVISIONS = {
     ),
     "18": IncomeProvision(
         "eta-law-no-151-of-2026", "الضريبية ٢٠٢٧ وما قبلها", 9,
-        "المادة السادسة من القانون رقم 151 لسنة 2026", "Article Six of Law 151/2026",
+        "المادة السادسة من القانون رقم 151 لسنة 2026 بشأن المادة 18 من قانون الضريبة على الدخل رقم 91 لسنة 2005",
+        "Article Six of Law 151/2026 on Article 18 of Income Tax Law 91/2005",
         "ألغت المادة السادسة من القانون 151 لسنة 2026 المادة 18 من قانون الضريبة على الدخل، مع استمرار سريان القواعد والأسس والإجراءات الصادرة تنفيذًا لها على الفترة الضريبية 2027 وما قبلها [1].",
         "Article Six of Law 151/2026 repealed Article 18 of the Income Tax Law and preserves the rules, bases and procedures issued under it for the 2027 tax period and earlier [1].",
     ),
@@ -89,11 +90,14 @@ _HISTORICAL_PROPERTY_TRANSFER = IncomeProvision(
 )
 
 
+REVIEWED_INCOME_PROVISIONS = (*_BASE_PROVISIONS.values(), _REGULATIONS_ARTICLE_4, _HISTORICAL_PROPERTY_TRANSFER)
+
+
 def income_provision(query: str, instruments: frozenset[tuple[str, int, int]]) -> IncomeProvision | None:
     articles = _ARTICLE.findall(query)
     if len(articles) != 1 or _ORIGINAL.search(query):
         return None
-    article = articles[0]
+    article = "4" if articles[0] in {"four", "الرابعه"} else articles[0]
     if article == "13" and re.search(r"\b(?:13|clause|paragraph|البند|الفقره) (?:[2-9]|[1-9]\d+)\b", query):
         return None
     if INCOME_REGULATIONS in instruments and instruments <= {INCOME_LAW, INCOME_REGULATIONS}:

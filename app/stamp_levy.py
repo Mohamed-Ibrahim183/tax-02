@@ -5,7 +5,7 @@ import re
 from datetime import date
 
 from .models import FacilitationPackage
-from .tax_answers import ReviewedAnswer
+from .tax_answers import ReviewedAnswer, question_key
 
 _STAMP = ("law", 111, 1980)
 _STAMP_AMENDMENT = ("law", 153, 2026)
@@ -27,9 +27,23 @@ _STAMP_TYPES = ReviewedAnswer(
     "https://www.eta.gov.eg/sites/default/files/2026-05/law.no_.111.of_.1981.pdf#page=2",
     "المادتان 1 و2 من قانون ضريبة الدمغة المرافق للقانون 111 لسنة 1980",
     "Articles 1 and 2 of the Stamp Tax Law annexed to Law 111/1980", date(1980, 6, 1),
-    "تفرض المادة 1 ضريبة الدمغة على الأوعية التي يحددها القانون، ومنها المحررات والمطبوعات والمعاملات. وتصنفها المادة 2 إلى ضريبة دمغة نوعية وضريبة دمغة نسبية [1].",
-    "Article 1 imposes stamp tax on the items specified by the law, including documents, printed matter and transactions. Article 2 divides the tax into fixed and proportional stamp tax [1].",
-    ("ضريبة الدمغة نوعان: (أ) ضريبة دمغة نوعية. (ب) ضريبة دمغة نسبية.",), (),
+    "يفرض قانون ضريبة الدمغة رقم 111 لسنة 1980 الضريبة على الأوعية التي تحددها المادة 1، ومنها المحررات والمطبوعات والمعاملات. وتصنفها المادة 2 إلى ضريبة دمغة نوعية وضريبة دمغة نسبية [1].",
+    "Under Stamp Tax Law No. 111 of 1980, Article 1 sets out what is subject to the tax, including documents, printed matter and transactions. Article 2 divides the tax into fixed and proportional stamp tax [1].",
+    (
+        "تفرض ضريبة دمغة على المحررات والمطبوعات والمعاملات",
+        "ضريبة الدمغة نوعان: (أ) ضريبة دمغة نوعية. (ب) ضريبة دمغة نسبية.",
+    ),
+    tuple(map(question_key, (
+        "ضريبة الدمغة", "قانون ضريبة الدمغة", "تفاصيل قانون ضريبة الدمغة",
+        "قولي تفاصيل قانون ضريبة الدمغة", "قول لي تفاصيل قانون ضريبة الدمغة",
+        "اشرح قانون ضريبة الدمغة", "ما هي ضريبة الدمغة", "قانون ضريبة الدمغة رقم 111 لسنة 1980",
+        "stamp tax", "stamp duty", "stamp tax law", "stamp duty law",
+        "what is stamp tax", "what is stamp duty", "explain the stamp duty law",
+    ))),
+    plain_ar="ببساطة، فيه أوراق ومطبوعات ومعاملات معينة عليها ضريبة اسمها ضريبة الدمغة. "
+             "القانون بيحدد نوعين منها، دمغة نوعية ودمغة نسبية [1].",
+    plain_en="Stamp duty is a tax on certain documents, printed items and transactions. "
+             "The law has two types of stamp duty, fixed and proportional [1].",
 )
 _LEVY_ESTABLISHMENT = ReviewedAnswer(
     "development-levy-establishment", "eta-law-no-147-of-1984",
@@ -59,7 +73,16 @@ _CEMENT = ReviewedAnswer(
     ("عن كل طن أسمنت يتم إنتاجه",), (),
 )
 
-_STAMP_SCOPE = re.compile(r"\b(?:stamp (?:tax|duty)|ضريبه الدمغه|دمغه)\b")
+REVIEWED_STAMP_LEVY_ANSWERS = (_STAMP_TYPES, _STAMP_RATES, _LEVY_ESTABLISHMENT, _DEPARTURE, _CEMENT)
+
+
+_STAMP_SCOPE = re.compile(r"\b(?:stamp (?:tax|duty)|[بل]?ضريبه الدمغه|دمغه)\b")
+_STAMP_OVERVIEW = re.compile(
+    r"(?:(?:could|can) you give me an? )?(?:an? )?overview of (?:egypt s |the )?stamp (?:tax|duty)(?: law)?"
+    r"|ما المقصود بضريبه الدمغه(?: وما انواعها)?(?: وفق القانون)?"
+    r"|(?:ايه|ما هي|ما) تفاصيل (?:قانون )?ضريبه الدمغه",
+)
+_STAMP_LEASE = re.compile(r"\b(?:lease (?:agreement|contract)|rental (?:agreement|contract)|عقد (?:ال)?ايجار)\b")
 _LEVY_SCOPE = re.compile(r"\b(?:development levy|development fee|رسم (?:تنميه الموارد الماليه|التنميه))\b")
 _HISTORICAL = re.compile(
     r"\b(?:historical|original|previous|prior|before|as enacted|الاصلي|القديم|قبل|"
@@ -69,18 +92,24 @@ _HISTORICAL = re.compile(
 
 def stamp_levy_answer(key: str, instruments: frozenset[tuple[str, int, int]], today: date) -> ReviewedAnswer | None:
     if not instruments - {_STAMP, _STAMP_AMENDMENT} and (instruments or _STAMP_SCOPE.search(key)):
-        if (instruments != {_STAMP_AMENDMENT}
-                and re.search(r"\b(?:article (?:1|2)|الماده (?:1|2)|types of stamp|انواع ضريبه الدمغه)\b", key)):
+        if (instruments != {_STAMP_AMENDMENT} and (
+            key in _STAMP_TYPES.questions or _STAMP_OVERVIEW.fullmatch(key)
+            or re.search(r"\b(?:article (?:1|2)|الماده (?:1|2)|types of stamp|انواع ضريبه الدمغه)\b", key)
+        )):
             return _STAMP_TYPES if _STAMP_TYPES.applies(today) else None
-        if re.search(r"\b(?:83 (?:bis|مكرر\w*)|securities|stock exchange|shares|الاوراق الماليه|البورصه|الاسهم)\b", key):
+        if not _STAMP_LEASE.search(key) and re.search(
+            r"\b(?:83 (?:bis|مكرر\w*)|securities|stock exchange|shares|الاوراق الماليه|البورصه|الاسهم)\b", key,
+        ):
             provision = _STAMP_RATES
         else:
             return None
     elif not instruments - {_LEVY, _LEVY_AMENDMENT} and (instruments or _LEVY_SCOPE.search(key)):
-        departure = re.search(r"\b(?:departure|leaving egypt|مغادره|(?:item|clause|بند|البند) 5)\b", key)
+        departure = re.search(
+            r"\b(?:departure|(?:leaving|departing) egypt|مغادره|اسافر بره مصر|(?:item|clause|بند|البند) 5)\b", key,
+        )
         cement = re.search(r"\b(?:cement|الاسمنت|اسمنت|(?:item|clause|بند|البند) 19)\b", key)
         if (not departure and not cement and _LEVY in instruments and _LEVY_AMENDMENT not in instruments
-                and re.search(r"\b(?:article 1|الماده (?:1|الاولي))\b", key)):
+                and re.search(r"\b(?:article 1|first article|الماده (?:1|الاولي)|اول ماده)\b", key)):
             return _LEVY_ESTABLISHMENT if _LEVY_ESTABLISHMENT.applies(today) else None
         if bool(departure) == bool(cement):
             return None

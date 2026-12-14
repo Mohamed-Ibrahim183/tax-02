@@ -761,6 +761,31 @@ def test_income_tax_provisions_use_the_requested_version_and_form():
     assert "law_no.991-2005.pdf" in form.summary_ar
 
 
+def test_treasury_citations_follow_the_disposal_date():
+    from datetime import date
+
+    store = Store(":memory:")
+    load_corpus(store, ROOT / "data" / "official_corpus.json")
+    assistant = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
+    today = date(2026, 12, 14)
+    for query, lang, source, page in (
+        ("ما ضريبة الأرباح الرأسمالية لغير المقيم على أذون الخزانة في ٢٠٢٢؟", "ar",
+         "eta-decree-no-428-of-2021", 29),
+        ("Which provision covers nonresident capital gains on Treasury bills in 2025?", "en",
+         "eta-law-no-30-of-2023", 7),
+        ("هل تخضع الأرباح الرأسمالية لغير المقيم على أذون الخزانة في ٣٠ يوليو ٢٠٢٦؟", "ar",
+         "eta-law-no-151-of-2026", 3),
+        ("What waiver covers unpaid capital gains on listed shares in 2025?", "en",
+         "eta-law-no-151-of-2026", 9),
+    ):
+        answer = assistant.answer(query, lang=lang, today=today)
+        assert answer["citations"][0]["id"] == source
+        assert answer["citations"][0]["source_url"] == f"{store.get_package(source).source_url}#page={page}"
+    answer = assistant.answer("What stamp duty applied to same-day listed securities trades in 2026?",
+                              lang="en", today=today)
+    assert answer["intent"] == "needs_clarification" and not answer["citations"]
+
+
 def test_official_corpus_is_clean_and_carries_the_manifest_dates():
     corpus = json.loads((ROOT / "data" / "official_corpus.json").read_text(encoding="utf-8"))
     docs = {d["id"]: d for d in corpus["documents"]
@@ -786,7 +811,7 @@ def test_official_packages_and_citations_show_verified_dates_not_placeholder():
     store = Store(":memory:")
     store.seed_from_json(SEED)
     n_pdf = sum(d.get("file", "").endswith(".pdf") for d in json.loads(corpus_path.read_text(encoding="utf-8"))["documents"])
-    assert n_pdf == len(VERIFIED_DATES) + 45 and load_corpus(store, corpus_path) >= n_pdf
+    assert n_pdf == len(VERIFIED_DATES) + 52 and load_corpus(store, corpus_path) >= n_pdf
     for did, (eff, exp) in VERIFIED_DATES.items():
         pkg = store.get_package(did)
         assert pkg.source == "official" and pkg.effective_date == eff and pkg.expiry_date == exp, did
@@ -801,6 +826,29 @@ def test_official_packages_and_citations_show_verified_dates_not_placeholder():
         assert (citation["effective_date"], citation["expiry_date"]) == VERIFIED_DATES[citation["id"]]
     assert not a.answer("tax dispute settlement deadline", today=date(2027, 1, 1))["citations"]
     assert not a.answer("property transfer tax rate", today=date(2026, 7, 28))["citations"]
+
+
+def test_stamp_tax_overview_requires_official_evidence():
+    store = Store(":memory:")
+    assistant = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
+    today = date(2026, 12, 14)
+    question_ar = "قولي تفاصيل قانون ضريبة الدمغة"
+    missing = assistant.answer(question_ar, today=today)
+    assert missing["intent"] == "unsupported_tax" and not missing["citations"]
+
+    load_corpus(store, ROOT / "data" / "official_corpus.json")
+    for question, expected in (
+        (question_ar, "ضريبة دمغة نوعية وضريبة دمغة نسبية"),
+        ("What is stamp duty?", "fixed and proportional stamp tax"),
+    ):
+        answer = assistant.answer(question, today=today)
+        assert answer["answered_by"] == "verified-source" and expected in answer["answer"]
+        assert [citation["id"] for citation in answer["citations"]] == ["eta-law-no-111-of-1980"]
+        assert answer["citations"][0]["source_url"].endswith("#page=2")
+
+    specific = assistant.answer("ضريبة الدمغة على بيع الأوراق المالية المقيدة بالبورصة", today=today)
+    assert [citation["id"] for citation in specific["citations"]] == ["eta-law-no-153-of-2026"]
+    assert not assistant.answer("كام ضريبة الدمغة على عقد الإيجار؟", today=today)["citations"]
 
 
 def test_gazette_correction_replaces_stale_passages_and_supports_bilingual_answers():

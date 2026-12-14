@@ -8,6 +8,7 @@ import pytest
 
 from app.embeddings import HashingEmbedder
 from app.migrate_sqlite import migrate
+from app.models import ChatTurn
 from app.official import document_to_package
 from app.rag import Assistant, tokenize
 from app.store import Store
@@ -45,9 +46,12 @@ def test_postgres_migrates_and_searches_the_same_sources(tmp_path, postgres_url)
     embedder = HashingEmbedder(tokenizer=tokenize)
     old_search = Assistant(original, embedder=embedder)
     session = original.ensure_session(None, "en", "external")
-    original.new_turn(session.id, "user", "Find the official tax source.", "en")
+    question = ChatTurn("test-question", session.id, "user", "Find the official tax source.", "en")
+    answer = ChatTurn("test-answer", session.id, "assistant", "Which tax?", "en")
+    state = {"anchor": question.id, "subject": "simplified"}
+    assert original.record_chat_exchange(question, answer, 0, state)
     assert migrate(sqlite_path, database_url)["facilitation_packages"] == 1
-    assert migrate(sqlite_path, database_url)["chat_turns"] == 1
+    assert migrate(sqlite_path, database_url)["chat_turns"] == 2
 
     migrated = Store(database_url=database_url)
     new_search = Assistant(migrated, embedder=embedder)
@@ -62,6 +66,14 @@ def test_postgres_migrates_and_searches_the_same_sources(tmp_path, postgres_url)
         assert after[0].dense == pytest.approx(before[0].dense, abs=1e-6)
         assert migrated.list_citations() == original.list_citations()
         assert migrated.get_turns(session.id) == original.get_turns(session.id)
+        assert migrated.chat_context(session.id) == (1, state)
+        followup = replace(question, id="new-question", content="Which source did you use?")
+        next_answer = replace(answer, id="new-answer")
+        assert not migrated.record_chat_exchange(followup, next_answer, 0, {})
+        assert migrated.get_turns(session.id) == [question, answer]
+        assert migrated.record_chat_exchange(followup, next_answer, 1, state)
+        assert migrated.chat_context(session.id) == (2, state)
+        assert migrated.get_turns(session.id) == [question, answer, followup, next_answer]
 
         draft = replace(official, id="draft-source", source="custom", category="admin_upload",
                         source_url="https://example.test/draft.pdf")

@@ -5,11 +5,13 @@ Skipped automatically when Playwright or a Chromium-based browser is not availab
 Install: pip install playwright && python -m playwright install chromium
 (or set PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome to reuse a system browser).
 """
+import json
 import os
 import shutil
 import socket
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -283,7 +285,7 @@ def test_arabic_query_shows_answer_citation_disclaimer_and_followups(page):
     assert pill.get_attribute("href").startswith("https://")
     assert "فتوى" in page.inner_text("#disclaimer")
     chips = msg.locator(".chips .chip")
-    assert chips.count() == 3
+    assert chips.count() == 1
     first_chip = chips.first.inner_text()
     n = page.locator("#messages .msg.bot").count()
     chips.first.click()
@@ -477,6 +479,13 @@ def test_public_support_and_staff_ticket_activity(page, server_url):
 
 
 def test_single_assistant_tab_multi_turn_and_new_conversation(page):
+    from app.main import store
+    from app.official import document_to_package
+
+    corpus = Path(__file__).resolve().parents[1] / "data" / "official_corpus.json"
+    stamp_source = next(doc for doc in json.loads(corpus.read_text(encoding="utf-8"))["documents"]
+                        if doc["id"] == "eta-law-no-111-of-1980")
+    store.upsert_package(document_to_package(stamp_source))
     assert page.locator("#tabs button[data-tab=aichat]").count() == 0 and page.locator("#tab-aichat").count() == 0
     first = ask(page, "ما شروط النظام الضريبي المبسط للمشروعات الصغيرة؟")
     assert "20 مليون" in first.inner_text() and first.locator(".pills .pill").count() >= 1
@@ -494,6 +503,13 @@ def test_single_assistant_tab_multi_turn_and_new_conversation(page):
     assert page.locator("#messages .msg.user").count() == 3
     page.click("#newChat")
     assert page.locator("#messages .msg.user").count() == 0
+    stamp = ask(page, "ايه تفاصيل قانون ضريبة الدمغة ؟")
+    source_url = stamp.locator(".pills a.pill").first.get_attribute("href")
+    simplified = ask(page, "اشرحلي بطريقة أسهل")
+    assert "ببساطة" in simplified.inner_text()
+    assert simplified.locator(".pills a.pill").first.get_attribute("href") == source_url
+    page.click("#newChat")
+    assert "تحب أبسّط لك إيه" in ask(page, "اشرحلي بطريقة مبسطة أكتر").inner_text()
     assert page.errors == [], page.errors
 
 

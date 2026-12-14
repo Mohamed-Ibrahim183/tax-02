@@ -38,6 +38,9 @@ CREATE TABLE IF NOT EXISTS document_chunks (
     embedding TEXT, embedding_model TEXT
 );
 CREATE TABLE IF NOT EXISTS chat_sessions (id TEXT PRIMARY KEY, created_at TEXT, lang TEXT, mode TEXT);
+CREATE TABLE IF NOT EXISTS chat_context (
+    session_id TEXT PRIMARY KEY REFERENCES chat_sessions(id), revision INTEGER NOT NULL, state TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS chat_turns (
     id TEXT PRIMARY KEY, session_id TEXT, role TEXT, content TEXT, lang TEXT,
     matched_ids TEXT, escalated INTEGER, created_at TEXT, seq INTEGER
@@ -285,7 +288,9 @@ class Store:
             d = pkg.to_dict()
             for f in _LIST_FIELDS:
                 d[f] = json.dumps(d[f], ensure_ascii=False)
-            row = self._db.execute("SELECT position FROM facilitation_packages WHERE id=?", (pkg.id,)).fetchone()
+            row = self._db.execute(
+                "SELECT position, source, source_url FROM facilitation_packages WHERE id=?", (pkg.id,),
+            ).fetchone()
             if row:
                 d["position"] = row["position"]
             else:
@@ -302,9 +307,17 @@ class Store:
                     self._write_source_keys(pkg.id, [key])
             self._db.execute("DELETE FROM legal_citations WHERE package_id=?", (pkg.id,))
             # keep already-computed vectors for unchanged passages (no re-embedding on every restart)
-            prev = {(r["lang"], r["text"]): (r["embedding"], r["embedding_model"]) for r in self._db.execute(
-                "SELECT lang, text, embedding, embedding_model FROM document_chunks WHERE package_id=? AND embedding IS NOT NULL",
-                (pkg.id,)).fetchall()}
+            previous_chunks = self._db.execute(
+                "SELECT id, lang, position, text, embedding, embedding_model FROM document_chunks WHERE package_id=?",
+                (pkg.id,),
+            ).fetchall()
+            prev = {(r["lang"], r["text"]): (r["embedding"], r["embedding_model"]) for r in previous_chunks
+                    if r["embedding"] is not None}
+            # Reviewed evidence points to passage IDs. Keep them when the same official
+            # source is reindexed with an identical passage at the same position.
+            stable_ids = {}
+            if row and row["source"] == pkg.source == "official" and row["source_url"] == pkg.source_url:
+                stable_ids = {(r["lang"], r["position"], r["text"]): r["id"] for r in previous_chunks}
             self._db.execute("DELETE FROM document_chunks WHERE package_id=?", (pkg.id,))
             cit = LegalCitation(_uid("cit"), pkg.id, pkg.source_reference_ar, pkg.source_reference_en,
                                 pkg.source_url, pkg.effective_date, pkg.expiry_date)
@@ -315,8 +328,9 @@ class Store:
                 vec, model = prev.get((chunk.lang, chunk.text), (None, None))
                 if chunk.embedding is not None:
                     vec, model = _stored_vector(chunk.embedding), chunk.embedding_model
+                chunk_id = stable_ids.get((chunk.lang, chunk.position, chunk.text), chunk.id)
                 self._db.execute(f"INSERT INTO document_chunks VALUES (?,?,?,?,?,{self._vector_bind},?)",
-                                 (chunk.id, chunk.package_id, chunk.lang, chunk.position, chunk.text, vec, model))
+                                 (chunk_id, chunk.package_id, chunk.lang, chunk.position, chunk.text, vec, model))
             if commit:
                 self._bump_version()
 
@@ -728,30 +742,69 @@ class Store:
                 row = self._db.execute("SELECT * FROM chat_sessions WHERE id=?", (session_id,)).fetchone()
                 if row:
                     return ChatSession(**dict(row))
-            s = ChatSession(session_id or _uid("ses"), now_iso(), lang, mode)
+            s = ChatSession(session_id or ("ses-" + uuid.uuid4().hex), now_iso(), lang, mode)
             self._db.execute("INSERT INTO chat_sessions VALUES (?,?,?,?)", (s.id, s.created_at, s.lang, s.mode))
             return s
 
+    def public_session(self, session_id: str | None, mode: str) -> ChatSession | None:
+        """An anonymous conversation ID is a server-issued bearer capability."""
+        if not isinstance(session_id, str) or not re.fullmatch(r"ses-[0-9a-f]{32}", session_id):
+            return None
+        with self._lock:
+            row = self._db.execute("SELECT * FROM chat_sessions WHERE id=? AND mode=?", (session_id, mode)).fetchone()
+        return ChatSession(**dict(row)) if row else None
+
+    def chat_context(self, session_id: str) -> tuple[int, dict]:
+        with self._lock:
+            row = self._db.execute("SELECT revision, state FROM chat_context WHERE session_id=?", (session_id,)).fetchone()
+        return (row["revision"], json.loads(row["state"])) if row else (0, {})
+
+    def record_chat_exchange(self, user: ChatTurn, assistant: ChatTurn, revision: int, state: dict) -> bool:
+        """Persist both turns and their state together, without overwriting a concurrent turn."""
+        with self._lock, self._write(immediate=True):
+            changed = self._db.execute(
+                "INSERT INTO chat_context (session_id, revision, state) VALUES (?,?,?) "
+                "ON CONFLICT (session_id) DO UPDATE SET revision=excluded.revision, state=excluded.state "
+                "WHERE chat_context.revision=?",
+                (user.session_id, revision + 1, json.dumps(state, ensure_ascii=False), revision),
+            ).rowcount
+            if not changed:
+                return False
+            self._insert_turn(user)
+            self._insert_turn(assistant)
+            return True
+
     def add_turn(self, turn: ChatTurn) -> None:
         with self._lock, self._write():
-            seq = self._db.execute("SELECT COALESCE(MAX(seq),0)+1 AS seq FROM chat_turns").fetchone()["seq"]
-            self._db.execute("INSERT INTO chat_turns VALUES (?,?,?,?,?,?,?,?,?)",
-                             (turn.id, turn.session_id, turn.role, turn.content, turn.lang,
-                              json.dumps(turn.matched_ids), int(turn.escalated), turn.created_at, seq))
+            self._insert_turn(turn)
+
+    def _insert_turn(self, turn: ChatTurn) -> None:
+        seq = self._db.execute("SELECT COALESCE(MAX(seq),0)+1 AS seq FROM chat_turns").fetchone()["seq"]
+        self._db.execute("INSERT INTO chat_turns VALUES (?,?,?,?,?,?,?,?,?)",
+                         (turn.id, turn.session_id, turn.role, turn.content, turn.lang,
+                          json.dumps(turn.matched_ids), int(turn.escalated), turn.created_at, seq))
+
+    def chat_turn(self, session_id: str, turn_id: str) -> ChatTurn | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT * FROM chat_turns WHERE session_id=? AND id=?", (session_id, turn_id),
+            ).fetchone()
+        return self._chat_turn_from_row(row) if row else None
+
+    @staticmethod
+    def _chat_turn_from_row(row) -> ChatTurn:
+        data = dict(row)
+        data.pop("seq")
+        data["matched_ids"] = json.loads(data["matched_ids"] or "[]")
+        data["escalated"] = bool(data["escalated"])
+        return ChatTurn(**data)
 
     def get_turns(self, session_id: str, limit: int = 20) -> list[ChatTurn]:
         with self._lock:
             rows = self._db.execute(
                 "SELECT * FROM (SELECT * FROM chat_turns WHERE session_id=? ORDER BY seq DESC LIMIT ?) AS recent ORDER BY seq",
                 (session_id, limit)).fetchall()
-        out = []
-        for r in rows:
-            d = dict(r)
-            d.pop("seq")
-            d["matched_ids"] = json.loads(d["matched_ids"] or "[]")
-            d["escalated"] = bool(d["escalated"])
-            out.append(ChatTurn(**d))
-        return out
+        return [self._chat_turn_from_row(row) for row in rows]
 
     def new_turn(self, session_id: str, role: str, content: str, lang: str,
                  matched_ids: list[str] | None = None, escalated: bool = False) -> ChatTurn:

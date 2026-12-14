@@ -12,15 +12,19 @@ def _words(pattern: str) -> re.Pattern[str]:
 
 
 _SUBJECTS = {
-    "rental": _words(r"rental income|rent income|income from rent(?:ing)?|دخل الايجار|"
-                     r"ايراد(?:ات)? (?:الايجار|التاجير)|(?:ال)?ثروه العقاريه"),
-    "transfer": _words(r"(?:property|real estate) (?:sale|transfer)|(?:sold|selling|sell) (?:\w+ ){0,4}(?:flat|property|apartment|house)|"
-                       r"(?:ال)?تصرفات العقاريه|بيع (?:ال)?(?:عقار|شقه)|بعنا (?:ال)?شقه"),
+    "rental": _words(r"rental income|rent income|income from rent(?:ing)?|furnished letting|دخل الايجار|"
+                     r"ايراد(?:ات)? (?:الايجار|التاجير)|(?:ال)?ثروه العقاريه|"
+                     r"تاجير (?:العقار|الشقه) مفروش\w*|(?:با?جر|موجر|ماجر) (?:الشقه|شقتي|العقار) مفروش\w*"),
+    "transfer": _words(r"(?:property|real estate) (?:sale|transfer)|sale of (?:a |the )?(?:flat|property|apartment|house)|"
+                       r"(?:sold|selling|sell) (?:\w+ ){0,4}(?:flat|property|apartment|house)|"
+                       r"(?:ال)?تصرفات العقاريه|(?:بيع|بعت|بعنا) (?:ال)?(?:عقار(?:ات)?|شقه|شقق)"),
     "built": _words(r"built propert(?:y|ies)|tax on buildings|(?:annual |yearly )?(?:real estate|property) tax|"
                     r"عوايد|العوايد|العوائد|(?:ال)?ضرايب العقاريه|(?:ال)?ضرائب العقاريه|"
-                    r"الضريبه العقاريه|العقارات المبنيه"),
-    "simplified": _words(r"simplified (?:small business )?(?:tax |taxation )?(?:regime|scheme|system)|simplified taxation|"
-                          r"(?:[وبل]?ال|لل)?نظام (?:(?:الضريبي|الضرايب) )?المبسط(?:ه)?|المحاسبه المبسطه"),
+                    r"(?:(?:[وب]?ال)|لل)ضريبه العقاريه|العقارات المبنيه|"
+                    r"annual tax declaration (?:for|applies to) (?:a )?standalone (?:commercial|administrative) property"),
+    "simplified": _words(r"simplified (?:small business )?(?:tax |taxation )?(?:regime|scheme|system|treatment)|simplified taxation|"
+                          r"(?:[وبل]?ال|لل)?نظام (?:(?:الضريبي|الضرايب|المحاسبه(?: الضريبيه)?) )?المبسط(?:ه)?|"
+                          r"(?:ال|لل)(?:محاسبه|معامله) (?:الضريبيه )?المبسطه|(?:ال|لل)حساب (?:الضريبي )?المبسط"),
     "dispute": _words(r"tax dispute(?:s| settlement)?|(?:ال)?منازعات الضريبيه|انهاء المنازعات"),
     "vat": _words(r"vat|value added tax|القيمه المضافه"),
     "payroll": _words(r"payroll|salary tax|(?:ضريبه )?المرتبات|ضريبه الاجور"),
@@ -30,15 +34,20 @@ _SUBJECTS = {
 _ACTIONS = {
     "form": _words(r"forms?|declarations?|which return|(?:ال)?نموذج|(?:ال)?استماره|(?:ال)?اقرار(?:ات)?"),
     "deadline": _words(r"deadlines?|extensions?|extended|due date|last day|when (?:do|is|must|can)|"
-                       r"ميعاد|موعد|امتي|مهله|المد|تمديد"),
+                       r"ميعاد|موعد|امتي|متي|مهله|المد|(?:ال)?تمديد"),
     "amount": _words(r"how much|what rate|(?:tax |annual )?rates?|how (?:is|do i calculate)|how to calculate|"
-                     r"كام|قد ايه|نسبه|احسب|بيتحسب"),
-    "exemption": _words(r"exempt(?:ion|ions)?|tax free|معف(?:ي(?:ين|ون)?|اه|يه|يين|يون)|(?:ال)?اعفاء(?:ات)?"),
+                     r"work out (?:the )?annual assessment|annual assessment|"
+                     r"كام|قد ايه|نسبه|سعر الضريبه|احسب|(?:ال)?احتساب|بيتحسب|بتتحسب"),
+    "exemption": _words(r"exempt(?:ion|ions)?|tax free|معف(?:ي(?:ين|ون)?|اه|يه|يين|يون)|"
+                        r"(?:ال)?اعفاء(?:ات)?|تتعفي"),
     "share": _words(r"ownership share|seller s share|ownership percentage|my share|نصيبي|"
-                    r"(?:نصيب(?:ين|نا)?|حصتي|حصتنا) من الملكيه|حصه المتصرف|نسبه ملكيتي"),
+                    r"(?:نصيب(?:ين|نا)?|حصتي|حصتنا) من الملكيه|حصه المتصرف|نسبه ملكيتي|"
+                    r"(?:حصه|نسبه) ملكيه (?:ال)?(?:بايع|بائع|متصرف)"),
     "report": _words(r"report(?:ing)?|notif(?:y|ication)|declare|ابلغ|اخطر|اخطار|الابلاغ|ابلاغ"),
-    "legal_text": _words(r"official gazette|text of (?:the )?law|الجريده الرسميه|نص القانون"),
-    "eligibility": _words(r"eligib(?:le|ility)|qualif(?:y|ies|ication)|requirements?|conditions|شروط|مؤهل|ينطبق"),
+    "legal_text": _words(r"official gazette|gazette issue|text of (?:the )?law|الجريده الرسميه|نص القانون"),
+    "eligibility": _words(r"eligib(?:le|ility)|qualif(?:y|ies|ication)|requirements?|conditions|"
+                          r"شروط|مؤهل|ينطبق|مين ينفع|(?:الحد الاقصي|سقف) (?:لحجم|رقم|حجم) الاعمال|"
+                          r"(?:annual )?turnover (?:ceiling|cap|limit)"),
     "join": _words(r"join|enrol|enroll|sign up|opt in|apply to join|الانضمام|انضم|اشترك|انضمام"),
     "leave": _words(r"leave|withdraw|opt out|exit|العدول|انسحب|الخروج|اطلع|ارجع"),
     "annual_return": _words(r"(?:annual|yearly) (?:income )?(?:tax )?(?:return|declaration)|الاقرار (?:الضريبي )?السنوي|اقرار اخر السنه"),
@@ -47,11 +56,12 @@ _UNIT = _words(r"flat|apartment|condo|house|(?:[وبل]?ال)?شقه|شقتي|م
 _LANDLORD = _words(r"rent(?:ing)? (?:it |(?:my|the|our) (?:flat|apartment) )?out|"
                    r"(?:i|we) (?:let|lease) it out|ماجر(?:ها|ه)?|باجر(?:ها|ه)?|اؤجر(?:ها)?|موجر(?:ها|ه)?")
 _ANNUAL = _words(r"per year|a year|each year|annually|annual|(?:في|كل) السنه|سنويا|السنويه|العوايد|العوائد")
-_ASSESSMENT_VALUE = _words(r"assessed (?:annual )?rental value|القيمه الايجاريه (?:السنويه )?المقدره")
-_FURNISHED = _words(r"furnished|fixed term|مفروش(?:ه)?|محدد(?:ه)? المده")
-_HOME = _words(r"(?:main|primary|principal) (?:home|residence)|live in|سكن (?:رئيسي|خاص)|السكن الرئيسي|ساكن")
-_RESIDENTIAL = _words(r"residential|apartment building|سكني(?:ه)?")
-_STANDALONE = _words(r"standalone|stand alone|independent|مستقل(?:ه)?")
+_ASSESSMENT_VALUE = _words(r"assessed (?:annual )?rental value|ب?القيمه الايجاريه (?:السنويه )?المقدره")
+_FURNISHED = _words(r"furnished|fixed term|مفروش(?:ه|ا)?|محدد(?:ه)? المده")
+_HOME = _words(r"(?:main|primary|principal) (?:home|residence)|live in|سكن (?:رئيسي|خاص)|"
+               r"(?:ال)?مسكن الرئيسي|السكن الرئيسي|ساكن")
+_RESIDENTIAL = _words(r"residential|apartment building|(?:ال)?سكني(?:ه)?")
+_STANDALONE = _words(r"standalone|stand alone|independent|مستقل(?:ه)?|لوحده")
 _COMMERCIAL = _words(r"commercial|administrative|تجاري(?:ه)?|اداري(?:ه)?")
 _LOOKUP = _words(r"where|which|download|link|send me|i need|فين|منين|انهي|انزل|هات|محتاج")
 _EDGE_CASE = _words(r"inherit(?:ed|ance)?|gift|siblings?|sister|brother|exceptions?|nonresident|"

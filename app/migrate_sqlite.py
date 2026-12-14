@@ -11,12 +11,12 @@ from .postgres import PostgresConnection
 
 
 TABLES = (
-    "facilitation_packages", "legal_citations", "document_chunks", "chat_sessions", "chat_turns",
+    "facilitation_packages", "legal_citations", "document_chunks", "chat_sessions", "chat_context", "chat_turns",
     "escalation_tickets", "faq_analytics_events", "nav_events", "admin_sources", "knowledge_workflow",
     "knowledge_replacements", "knowledge_source_keys", "ticket_activity", "staff_accounts", "ticket_knowledge_gaps",
     "reviewed_answers", "reviewed_answer_keys", "reviewed_answer_history",
 )
-OPTIONAL_REVIEW_TABLES = {"reviewed_answers", "reviewed_answer_keys", "reviewed_answer_history"}
+OPTIONAL_TABLES = {"chat_context", "reviewed_answers", "reviewed_answer_keys", "reviewed_answer_history"}
 
 
 def _comparison_rows(columns, rows):
@@ -41,7 +41,7 @@ def migrate(source: Path, database_url: str) -> dict[str, int]:
             source_tables = {name for (name,) in original.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             counts = {}
             for table in TABLES:
-                if table in OPTIONAL_REVIEW_TABLES and table not in source_tables:
+                if table in OPTIONAL_TABLES and table not in source_tables:
                     if db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
                         raise ValueError(f"PostgreSQL contents differ from SQLite in {table}. The copy was rolled back.")
                     counts[table] = 0

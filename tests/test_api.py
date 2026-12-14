@@ -17,7 +17,7 @@ def assert_common(d):
     """Every response: disclaimer in both languages + exactly 3 follow-ups."""
     assert "فتوى" in d["disclaimer_i18n"]["ar"] and "advisory" in d["disclaimer_i18n"]["en"].lower()
     assert d["disclaimer"] in d["disclaimer_i18n"].values()
-    assert len(d["follow_ups"]) == 3 and len(set(d["follow_ups"])) == 3
+    assert d["follow_ups"] == (["اشرحلي بطريقة أبسط"] if d["lang"] == "ar" else ["Explain that in simpler terms"])
 
 
 def test_health(client):

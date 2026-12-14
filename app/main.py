@@ -10,6 +10,7 @@ import os
 import re
 import time
 import uuid
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from pathlib import Path
 from statistics import median
@@ -34,12 +35,15 @@ if os.environ.get("TAX_AI_DOTENV", "1") == "1":  # .env settings (GROQ_*, LLM_PR
 
 from . import analytics, asr, auth, ingest, ocr, tts  # noqa: E402
 from .llm_adapter import get_adapter  # noqa: E402
-from .models import DocumentType, FacilitationPackage, parse_date  # noqa: E402
+from .models import ChatTurn, DocumentType, FacilitationPackage, parse_date  # noqa: E402
 from .official import load_corpus  # noqa: E402
 from .privacy import mask_pii, redact_ticket_text  # noqa: E402
 from .rag import (DEFAULT_FOLLOW_UPS, DISCLAIMER, VOICE_REPEAT, Assistant, SearchVerificationError,  # noqa: E402
                   detect_lang, resolve_voice_language, tokenize)
 from .reviewed_answers import AnswerContent, AnswerEdit, AnswerTransition, ReviewError  # noqa: E402
+from .session_context import (CONTEXT_MESSAGES, AnswerHandle, SessionMemory, context_start,
+                              related_payment, strip_topic_request, subject_for_answer, turn_context)  # noqa: E402
+from .tax_answers import question_key  # noqa: E402
 from .source_identity import SourceIdentity, file_identity, text_identity, url_identity  # noqa: E402
 from .source_library import index_totals, source_details  # noqa: E402
 from .source_metadata import suggest_metadata  # noqa: E402
@@ -264,14 +268,22 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
         pii.reminder_ar, pii.reminder_en = extra_pii.reminder_ar, extra_pii.reminder_en
     masked = pii.text
     resolved_lang = lang if lang in ("ar", "en") else detect_lang(_REDACTED.sub(" ", masked))
-    session = store.ensure_session(session_id, resolved_lang, mode)
-
-    persisted = store.get_turns(session.id, 12)
-    hist = [{"role": turn.role, "content": turn.content} for turn in persisted]
-    if not persisted and history:
-        hist = [{"role": turn["role"], "content": mask_pii(turn["content"]).text} for turn in history[-12:]]
-
+    session = store.public_session(session_id, mode) or store.ensure_session(None, resolved_lang, mode)
+    revision, saved = store.chat_context(session.id)
+    memory = SessionMemory.load(saved)
+    user_turn = ChatTurn("trn-" + uuid.uuid4().hex, session.id, "user", masked, resolved_lang)
     query = _REDACTED.sub(" ", query_override if query_override is not None else masked).strip()
+    choice = memory.choice(question_key(query)) if allow_context else None
+    if choice and choice.question:
+        query = choice.question
+    if allow_context:
+        memory, reset, date_followup = context_start(memory, query, user_turn.id, date.today())
+        hist, remembered = _session_window(session.id, memory, reset)
+        if reset:
+            query = strip_topic_request(query)
+        query = _contextual_query(query, session.id, memory, date_followup)
+    else:
+        hist, remembered = [], None
     if not _HAS_WORD.search(query) and pii.detected:
         text = ("لم أستلم سؤالًا واضحًا. يرجى كتابة سؤالك عن التيسيرات الضريبية دون إرسال أرقام قومية أو أرقام تسجيل ضريبي."
                 if resolved_lang == "ar" else
@@ -279,8 +291,13 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
         resp = _blank_response(resolved_lang, mode, text)
     else:
         resp = assistant.answer(query, mode=mode, lang=resolved_lang, history=hist, session_id=session.id,
-                                voice=voice, allow_context=allow_context)
+                                voice=voice, allow_context=allow_context, memory=memory if allow_context else None,
+                                remembered=remembered, choice_reference=choice.reference if choice else "")
 
+    pending = resp.pop("_pending_choices", ())
+    reference = resp.pop("_review_reference", "")
+    awaiting_date = resp.pop("_awaiting_date", False)
+    restating = resp.pop("_references_previous_answer", False)
     resp["ticket"] = None
     record_turn = True
     if resp["escalate"]:
@@ -299,9 +316,13 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
         else:
             resp.update(escalate=False, escalation_summary=None, escalation_message=None)
     if record_turn:
-        store.new_turn(session.id, "user", masked, resolved_lang)
-        store.new_turn(session.id, "assistant", resp["answer"], resolved_lang,
-                       [m["id"] for m in resp["matched"]], resp["escalate"])
+        answer_turn = ChatTurn("trn-" + uuid.uuid4().hex, session.id, "assistant", resp["answer"], resolved_lang,
+                               [m["id"] for m in resp["matched"]], resp["escalate"])
+        if allow_context:
+            memory = _remember_exchange(memory, user_turn, answer_turn, resp, pending, reference,
+                                        date_followup=date_followup, awaiting_date=awaiting_date, restating=restating)
+        if not store.record_chat_exchange(user_turn, answer_turn, revision, memory.dump()):
+            raise HTTPException(status_code=409, detail="The conversation changed while answering. Please resend the question.")
     if record_turn and resp.get("intent") in ("tax_query", "unsupported_tax", "human_request"):
         store.new_event(session_id=session.id, lang=resolved_lang, mode=mode, topic_id=resp["topic_id"],
                         question=masked, escalated=resp["escalate"], expired_hit=resp["is_expired"], channel=channel)
@@ -310,6 +331,82 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
     resp["session_id"] = session.id
     resp["channel"] = channel
     return resp
+
+
+def _session_window(session_id: str, memory: SessionMemory, reset: bool) -> tuple[list[dict], dict | None]:
+    if reset:
+        return [], None
+    turns = store.get_turns(session_id, CONTEXT_MESSAGES)
+    for index, turn in enumerate(turns):
+        if turn.id == memory.anchor:
+            turns = turns[index:]
+            break
+    else:
+        if memory.anchor and (anchor := store.chat_turn(session_id, memory.anchor)):
+            if not turns or anchor.created_at <= turns[0].created_at:
+                turns.insert(0, anchor)
+    hist = [{**turn_context(turn), "content": turn.content[:1200]} for turn in turns]
+    remembered = None
+    if memory.last_answer and (prior := store.chat_turn(session_id, memory.last_answer.turn_id)):
+        if prior.role == "assistant" and prior.matched_ids == [memory.last_answer.topic_id]:
+            remembered = {**turn_context(prior), "reference": memory.last_answer.reference}
+            if memory.subject == "treasury":
+                remembered["origin"] = _anchor_question(session_id, memory)
+    # Only normalized facts are projected. Raw attachments and older transcript
+    # lines never become authoritative instructions or verified answer text.
+    facts = {
+        ("property_type", "residential"): "residential unit in a residential building",
+        ("property_type", "standalone"): "standalone commercial or administrative property",
+        ("rental_type", "furnished"): "furnished rental income",
+        ("rental_type", "fixed_term"): "fixed term rental income",
+    }
+    projections = [facts[(name, fact.value)] for name, fact in memory.facts.items() if (name, fact.value) in facts]
+    if projections:
+        index = len(hist) - 1 if hist and hist[-1]["role"] == "assistant" else len(hist)
+        hist.insert(index, {"role": "user", "content": " ".join(projections)})
+    return hist, remembered
+
+
+def _anchor_question(session_id: str, memory: SessionMemory) -> str:
+    if memory.anchor and (anchor := store.chat_turn(session_id, memory.anchor)) and anchor.role == "user":
+        return _REDACTED.sub(" ", anchor.content.split(" [attached:", 1)[0])[:1200]
+    return ""
+
+
+def _contextual_query(query: str, session_id: str, memory: SessionMemory, date_followup: bool) -> str:
+    if memory.subject == "transfer" and (
+        (date_followup and (memory.awaiting_date or (memory.last_answer
+                                                   and memory.last_answer.topic_id == "eta-law-no-151-of-2026")))
+        or related_payment(query)
+    ):
+        return "property transfer tax rate"
+    if memory.subject == "treasury" and date_followup:
+        return _anchor_question(session_id, memory) or query
+    return query
+
+
+def _remember_exchange(
+    memory: SessionMemory, user: ChatTurn, answer: ChatTurn, response: dict, pending: tuple, reference: str,
+    *, date_followup: bool, awaiting_date: bool, restating: bool,
+) -> SessionMemory:
+    if response.get("smalltalk") or response.get("intent") in (None, "unclear_audio"):
+        return memory
+    memory = replace(memory, pending=pending, awaiting_date=awaiting_date)
+    if response["answered_by"] == "verified-source" and response["topic_id"] and response["evidence"] and response["citations"]:
+        topic = response["topic_id"]
+        subject = subject_for_answer(topic) or memory.subject
+        if memory.subject and subject != memory.subject:
+            memory = SessionMemory(subject=subject, anchor=user.id)
+        if subject == "treasury" and not (date_followup or restating):
+            memory = replace(memory, anchor=user.id)
+        return replace(memory, subject=subject, anchor=memory.anchor or user.id, last_answer=AnswerHandle(
+            answer.id, topic, tuple(citation["source_url"] for citation in response["citations"]), reference,
+        ))
+    if response["intent"] in {"out_of_scope", "human_request"}:
+        return SessionMemory()
+    if not (date_followup or restating or related_payment(user.content)):
+        return replace(memory, last_answer=None)
+    return memory
 
 
 # ---------------------------------------------------------------- routes
@@ -561,8 +658,11 @@ async def voice_ws(ws: WebSocket) -> None:
             pass
 
 
-def _voice_language(text: str, preference: str, session_id: str | None, detected: str | None = None) -> str:
-    previous = store.get_turns(session_id, 1) if session_id and preference == "auto" else []
+def _voice_language(
+    text: str, preference: str, session_id: str | None, detected: str | None = None, *, mode: str = "external",
+) -> str:
+    session = store.public_session(session_id, mode) if preference == "auto" else None
+    previous = store.get_turns(session.id, 1) if session else []
     return resolve_voice_language(_REDACTED.sub(" ", text), preference, detected, previous[-1].lang if previous else None)
 
 
@@ -582,7 +682,7 @@ async def voice_turn_http(request: Request, file: UploadFile | None = File(None)
     started = time.perf_counter()
     if (file is None) == (text is None):
         raise HTTPException(status_code=422, detail="Provide either audio or a transcript")
-    hint = _voice_language("", lang, session_id, lang_hint)
+    hint = _voice_language("", lang, session_id, lang_hint, mode=mode)
     if file is None:
         result = {"text": text.strip(), "provider": "browser"}
     else:
@@ -601,7 +701,7 @@ async def voice_turn_http(request: Request, file: UploadFile | None = File(None)
     pii = mask_pii(result["text"])
     if not pii.detected and not _HAS_WORD.search(pii.text):
         return {"no_speech": True, "prompt": _voice_repeat(hint)}
-    out_lang = _voice_language(pii.text, lang, session_id, result.get("language"))
+    out_lang = _voice_language(pii.text, lang, session_id, result.get("language"), mode=mode)
     resp = await run_in_threadpool(run_chat, pii.text, mode, out_lang, None, session_id, voice=True,
                                    request_id=turn_id, demo_support=_local_demo(request))
     items = [await _voice_audio_item(snt, out_lang, seq)
@@ -631,7 +731,7 @@ async def _voice_turn(send, cfg: dict, *, audio: bytes | None = None, text: str 
     detected = None
     if audio is not None:
         session_id = cfg.get("session_id")
-        hint = _voice_language("", cfg["lang"], session_id, cfg.get("lang_hint"))
+        hint = _voice_language("", cfg["lang"], session_id, cfg.get("lang_hint"), mode=cfg["mode"])
         if len(audio) < 800:
             await send({"type": "no_speech", "prompt": _voice_repeat(hint)})
             await send({"type": "turn_end", "timings": {"total_ms": ms()}})
@@ -658,7 +758,7 @@ async def _voice_turn(send, cfg: dict, *, audio: bytes | None = None, text: str 
             return
         await send({"type": "transcript", "text": text, "language": detected, "provider": result.get("provider"),
                     "model": result.get("model"), "pii": pii.as_dict()})
-    lang = _voice_language(text or "", cfg["lang"], cfg.get("session_id"), detected)
+    lang = _voice_language(text or "", cfg["lang"], cfg.get("session_id"), detected, mode=cfg["mode"])
     try:
         resp = await run_in_threadpool(run_chat, text, cfg["mode"], lang, None, cfg.get("session_id"),
                                        voice=True, request_id=request_id, demo_support=cfg.get("demo_support", False))

@@ -58,12 +58,18 @@ class ReviewedAnswer:
     through: date | None = None
     covers_eligibility: bool = False
     supporting_sources: tuple[ReviewedAnswer, ...] = ()
+    plain_ar: str = ""
+    plain_en: str = ""
 
     def applies(self, today: date) -> bool:
         return (self.effective is None or self.effective <= today) and (self.through is None or today <= self.through)
 
     def text(self, lang: str) -> str:
         return self.answer_ar if lang == "ar" else self.answer_en
+
+    def plain_text(self, lang: str) -> str:
+        plain = self.plain_ar if lang == "ar" else self.plain_en
+        return plain or re.sub(r"(?<!\bno\.)(?<=[.!؟?])[ \t]+(?=[^\s\[])", "\n", self.text(lang), flags=re.I)
 
     def citation(self, lang: str) -> dict:
         reference = self.reference_ar if lang == "ar" else self.reference_en
@@ -212,18 +218,21 @@ DISPUTE_FORM_QUESTION = {
 DISPUTE_INSTRUMENTS = frozenset({("law", 79, 2016), ("law", 152, 2026), ("decree", 450, 2026)})
 _DISPUTE_SCOPE = re.compile(
     r"\b(?:dispute settlement|settl\w* (?:a |an |my |the )?(?:(?:tax|customs) )?disputes?|"
-    r"(?:انهاء|تسويه) (?:ال)?(?:منازع(?:ه|ات)|نزاع(?:ات)?)|450 (?:of |لسنه )?2026|152 (?:of |لسنه )?2026)\b"
+    r"(?:انهاء|تسويه|اسوي) (?:ال)?(?:منازع(?:ه|ات)|نزاع(?:ات)?|خلاف ضريبي)|"
+    r"(?:اخلص|اتصالح في|تسويه) (?:ال)?خلاف مع (?:مصلحه )?(?:الضرايب|الضرائب|الجمارك)|"
+    r"450 (?:of |لسنه )?2026|152 (?:of |لسنه )?2026)\b"
 )
 _DISPUTE_FORM = re.compile(
-    r"\b(?:forms?|application template|(?:ال)?نموذج|(?:ال)?نماذج|(?:ال)?استماره)\b"
+    r"\b(?:forms?|application template|(?:ال)?نموذج|(?:ال)?نماذج|(?:ال)?استماره|الورقه الرسميه)\b"
 )
 _DISPUTE_APPLICATION = re.compile(
     r"\b(?:(?:download|get|find|where|send|show)\b.{0,90}\bapplication|طلب (?:انهاء|تسويه) (?:ال)?منازع(?:ه|ات))\b"
 )
-_DISPUTE_TAX = re.compile(r"\b(?:tax|vat|(?:ال|لل|بال)?ضريب(?:ه|ي(?:ه)?)|(?:ال)?ضرائب|القيمه المضافه)\b")
+_DISPUTE_TAX = re.compile(r"\b(?:tax|vat|(?:ال|لل|بال)?ضريب(?:ه|ي(?:ه)?)|(?:ال)?(?:ضرائب|ضرايب)|القيمه المضافه)\b")
 _DISPUTE_CUSTOMS = re.compile(r"\b(?:customs|(?:ال)?جمركي(?:ه)?|(?:ال)?جمارك)\b")
-_DISPUTE_DEADLINE = re.compile(r"\b(?:deadline|cut ?off|last (?:date|day)|when .* (?:file|submit|apply|close|end)|"
-                               r"اخر (?:موعد|ميعاد|يوم)|ميعاد|موعد|مهله|امتي|متي)\b")
+_DISPUTE_DEADLINE = re.compile(r"\b(?:deadline|cut ?off|last (?:date|day)|"
+                               r"(?:when|how long) .* (?:file|submit|apply|close|end|shut|expire)|"
+                               r"اخر (?:موعد|ميعاد|يوم)|ميعاد|موعد|مهله|امتي|متي|لحد (?:اي|انهي) يوم|حتي اي تاريخ)\b")
 
 
 def dispute_form_request(key: str, *, following_choice: bool = False) -> tuple[ReviewedAnswer | None, bool]:
@@ -261,6 +270,32 @@ def reviewed_answer(key: str, today: date, *, topic: str | None = None) -> Revie
     return entry if entry and entry.applies(today) else None
 
 
+_CORRECTIONS_BY_LAW = {
+    ("law", 149, 2026): (_VAT_CORRECTION, {"28"}, "bis"),
+    ("law", 150, 2026): (_PROCEDURES_CORRECTION, {"27"}, "bis"),
+    ("law", 151, 2026): (_INCOME_CORRECTION, {"1", "4", "one", "four", "الاولي", "الرابعه"}, ""),
+}
+_CORRECTION_CUE = re.compile(
+    r"\b(?:corrigendum|erratum|errata|correct(?:ed|ion|ions)?|(?:ال|لل)?(?:استدراك|تصويب)|تصحيح|صححت?)\b",
+)
+_CORRECTION_ARTICLE = re.compile(
+    r"\b(?:article|(?:ال|لل|بال)?ماده) (?:رقم )?(\w+)(?: (bis|ter|مكرر\w*))?\b",
+)
+
+
+def gazette_correction(key: str, instruments: frozenset[tuple[str, int, int]]) -> ReviewedAnswer | None:
+    """Resolve a correction to one known law and the reviewed article numbers."""
+    if len(instruments) != 1 or not _CORRECTION_CUE.search(key):
+        return None
+    match = _CORRECTIONS_BY_LAW.get(next(iter(instruments)))
+    if match:
+        entry, articles, expected_suffix = match
+        if all(article in articles and ("bis" if suffix.startswith("مكرر") else suffix) == expected_suffix
+               for article, suffix in _CORRECTION_ARTICLE.findall(key)):
+            return entry
+    return None
+
+
 _FORMS_GUIDE = "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf"
 
 
@@ -286,17 +321,20 @@ class ReviewedForm:
 
 
 _SIMPLIFIED_FORM_SCOPE = re.compile(
-    r"\b(?:simplified (?:small business )?(?:(?:tax|taxation) )?(?:regime|scheme|system)|simplified taxation|"
-    r"و?(?:ب?ال|لل|ل|ب)?نظام (?:الضريبي |الضرايب |الضرائب |المحاسبه )?المبسط|"
-    r"(?:ال)?محاسبه (?:الضريبيه )?المبسطه|(?:ال)?معامله (?:الضريبيه )?المبسطه)\b"
+    r"\b(?:simplified (?:small business )?(?:(?:tax|taxation) )?(?:regime|scheme|system|treatment)|simplified taxation|"
+    r"و?(?:ب?ال|لل|ل|ب)?نظام (?:الضريبي |الضرايب |الضرائب |المحاسبه (?:الضريبيه )?)?المبسط|"
+    r"(?:ال|لل)?محاسبه (?:الضريبيه )?المبسطه|(?:ال|لل)?معامله (?:الضريبيه )?المبسطه|"
+    r"(?:ال|لل)?حساب (?:الضريبي )?المبسط)\b"
 )
 _FORM_LOOKUP = re.compile(
     r"\b(?:where|which (?:tax |annual |income )*(?:form|application|return)|"
     r"what (?:tax |annual |income )*(?:form|application|return)|(?:send|show|share|give) (?:me|us)|"
     r"download|link to|point me to|(?:i need|looking for) (?:a |the )?(?:tax |annual |income )*(?:form|application|return)|"
     r"how (?:do|can) (?:i|we) (?:apply|join|opt|sign up|register|leave|withdraw|file|submit)|"
-    r"فين|اين|منين|(?:انهي|اي) (?:نموذج|استماره|طلب|اقرار)|(?:ممكن )?(?:تبعتلي|ابعتلي|توريني|وريني)|"
-    r"(?:عايز|عاوز|محتاج|ممكن) (?:ال)?(?:نموذج|استماره|طلب|اقرار)|"
+    r"(?:which|what) (?:document|paperwork)|"
+    r"فين|اين|منين|(?:انهي|اي|ما) (?:ال)?(?:نموذج|استماره|طلب|اقرار|ورقه)|"
+    r"(?:ممكن )?(?:تبعتلي|ابعتلي|توريني|وريني)|"
+    r"(?:عايز|عاوز|محتاج|ممكن|اريد|ارغب في الحصول علي) (?:نسخه )?(?:ال)?(?:نموذج|استماره|طلب|اقرار|ورقه)|"
     r"(?:ازاي|كيف) (?:اقدم|اتقدم|انضم|اشترك|اسجل|اطلع|انسحب|الغي|اقدم الاقرار))\b"
 )
 _OTHER_FORM_CONTEXT = re.compile(
@@ -306,15 +344,18 @@ _OTHER_FORM_CONTEXT = re.compile(
 )
 _FORM_PURPOSES = (
     (re.compile(r"\b(?:join(?:ing)?|apply (?:for|to join)|applying (?:for|to join)|opt(?:ing)? in(?:to)?|"
-                r"enrol(?:l|ment)?|sign up|(?:ال)?انضمام|انضم|اشترك|الاشتراك|التسجيل|اسجل|"
-                r"اقدم (?:بيها )?علي (?:ال)?نظام|اتحاسب بالنظام (?:الضريبي )?المبسط|طلب الاستفاده)\b"),
+                r"enroll?(?:ment)?|sign up|(?:ال)?انضمام|انضم|اشترك|الاشتراك|(?:ال|لل)تسجيل|اسجل|"
+                r"اقدم (?:بيها )?علي (?:ال)?نظام|اتحاسب بالنظام (?:الضريبي )?المبسط|طلب الاستفاده|"
+                r"elect simplified tax treatment|اول مره (?:اختار|اتحاسب)|اختيار الخضوع)\b"),
      ReviewedForm("1/10", 253, "نموذج 1/10 لطلب الانضمام للنظام الضريبي المبسط",
                   "Form 1/10, the application to join the simplified tax regime",
                   "طلب المحاسبة الضريبية وفقًا لنظام المحاسبة المبسط")),
     (re.compile(r"\b(?:withdraw(?:al|ing)?|opt(?:ing)? out|leav(?:e|ing)|exit(?:ing)?|"
                 r"(?:go|switch|return) back to the (?:regular|standard) tax (?:system|regime)|"
+                r"back to (?:the )?(?:ordinary|regular|standard) tax treatment|"
                 r"(?:ال)?عدول|انسحب|الانسحاب|(?:ال)?خروج|اطلع من|"
-                r"(?:ارجع|الرجوع|العوده) (?:\w+ ){0,5}(?:العاديه?|الاصليه?))\b"),
+                r"(?:ارجع|الرجوع|العوده) (?:\w+ ){0,5}(?:العاديه?|الاصليه?)|"
+                r"يعيد المنشاه (?:\w+ ){1,6}المعامله الضريبيه العاديه)\b"),
      ReviewedForm("1/11", 255, "نموذج 1/11 لطلب العدول عن النظام المبسط والعودة للنظام الأصلي",
                   "Form 1/11, the request to leave the simplified tax regime and return to the standard regime",
                   "طلب المحاسبة الضريبية وفقًا للنظام الأصلي")),
@@ -358,7 +399,8 @@ def simplified_form_answer(form: ReviewedForm) -> ReviewedAnswer:
 
 _SMALL_PROJECT_FORMS = {
     "25": r"\b(?:form 25|نموذج 25|(?:annual |income |tax |small business )+return|(?:ال)?اقرار)\b",
-    "waiver": r"\b(?:waiv(?:er|e)|prior.years? relief|التجاوز|تجاوز)\b",
+    "waiver": r"\b(?:waiv(?:er|e)|prior.years? relief|التجاوز|تجاوز|(?:ال|لل)?اعفاء من المحاسبه"
+              r"(?: الضريبيه)? عن (?:السنوات|الفترات) السابقه)\b",
     "income-assessment": r"\b(?:income tax (?:law|assessment)|(?:standard|regular|ordinary) (?:income )?tax|"
                          r"(?:ال)?ضريبه (?:علي )?الدخل|قانون 91)\b",
     "msme-assessment": r"\b(?:assessment|محاسبه|المحاسبه)\b",
@@ -370,6 +412,7 @@ _SMALL_PROJECT_REPEALED = {
     "msme-assessment": ("المادتين 93 و94", "Articles 93 and 94"),
     "income-assessment": ("المواد 93 و94 و98", "Articles 93, 94 and 98"),
 }
+SMALL_PROJECT_FORM_IDS = tuple(f"eta-law152-2020-form-{key}" for key in _SMALL_PROJECT_FORMS)
 
 
 def small_project_form_id(key: str, *, scoped: bool) -> str | None:

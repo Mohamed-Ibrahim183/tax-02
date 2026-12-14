@@ -9,22 +9,29 @@ from datetime import date, datetime, timezone
 from functools import cached_property
 from statistics import median
 from threading import RLock
+from typing import Literal
 
 from .embeddings import EmbeddingProvider, Qwen3Embedder, cosine_many, get_provider
 from .income_tax import INCOME_LAW, INCOME_LAW_ID, INCOME_REGULATIONS, INCOME_REGULATIONS_ID, income_provision
+from .investment import investment_answer, matches_investment_source
 from .language import ARABIC_LETTER, LATIN_LETTER, detect_lang
-from .llm_adapter import LLMAdapter, NullAdapter, model_of
+from .llm_adapter import FollowupIntent, LLMAdapter, NullAdapter, model_of
 from .models import DocumentChunk, FacilitationPackage
 from .property_answers import managed_property_topic, matches_reviewed_property_source, reviewed_property_answer
 from .property_search import matches_property_source, property_source
 from .reviewed_answers import MANAGED_ETA_PREFIX, MANAGED_PROPERTY_PREFIX, build_reply
+from .semantic_answers import (ReviewedQuestionRanker, builtin_reference, match_reviewed_answer,
+                               restate_reviewed_answer, select_reviewed_answer)
+from .session_context import CHOICES, Choice, SessionMemory, subject_for
 from .store import Store
 from .stamp_levy import matches_stamp_levy_source, stamp_levy_answer
 from .tax_dialogue import SEMANTIC_TOPICS, TaxDialogue, clarification, semantic_topics, tax_dialogue
 from .vat_amendments import matches_vat_amendment_source, vat_amendment_answer
+from .treasury import treasury_answer, treasury_citation, treasury_period_needs_date
 from .tax_answers import (AMBIGUOUS_PROPERTY, ANNUAL_CHOICE, ANNUAL_PROPERTY, ANNUAL_PROPERTY_REPLY,
                           DISPUTE_FORM_QUESTION, DISPUTE_INSTRUMENTS, PROPERTY_QUESTION, TRANSFER_CHOICE,
-                          ReviewedForm, dispute_form_request, eta_topic_for_route, is_dispute_deadline_request,
+                          ReviewedAnswer, ReviewedForm, dispute_form_request, eta_topic_for_route, gazette_correction,
+                          is_dispute_deadline_request,
                           managed_eta_topic, matches_dispute_form, question_key, reviewed_answer,
                           reviewed_form_by_number, reviewed_form_request, simplified_form_answer,
                           small_project_form_answer, small_project_form_id)
@@ -310,10 +317,58 @@ _ENGLISH_INSTRUMENT = re.compile(
     r"\b(law|decree|decision|(?:executive\s+)?instructions?)\s+(?:(?:no\.?|number)\s*)?"
     r"(\d{1,6})\s*(?:of\s+|[/\-]\s*)(\d{4})\b", re.IGNORECASE
 )
+_AR_POLITE = r"(?:هل يمكنك|هل يمكن ان|من فضلك|لو سمحت|ممكن)"
+_AR_PLAIN = (
+    r"(?:(?:بطري(?:ق)?ه|باسلوب|بشكل|بصياغه) (?:ابسط|اسهل|اوضح|مبسط(?:ه)?|بسيط(?:ه)?|سهل(?:ه)?)|"
+    r"ببساطه|بكلام (?:ابسط|اسهل|بسيط|سهل)|بكلمات (?:ابسط|اسهل|بسيطه|سهله))(?: (?:اكتر|اكثر))?"
+)
+_EN_REFERENCE = r"(?:that|this|it|the (?:answer|explanation)|your (?:answer|explanation))"
+_EN_PLAIN = (
+    r"(?:more simply|more clearly|in (?:simpler|simple|plain|easy|easier|everyday|layman s) "
+    r"(?:terms|words|language|english)|in (?:a |an )?(?:simpler|easier|clearer) way)"
+)
+# Match complete restatement requests. A new tax question or condition still needs its own review.
+_SIMPLIFY_REQUEST = re.compile(
+    rf"(?:(?:can|could|would) you (?:please )?|please )?"
+    rf"(?:simplify(?: {_EN_REFERENCE})?|make {_EN_REFERENCE} (?:simpler|easier)(?: to understand)?|"
+    rf"(?:explain|say|put|rephrase|break down)(?: {_EN_REFERENCE})? {_EN_PLAIN}|{_EN_PLAIN})(?: please)?"
+    rf"|(?:(?:طب|طيب) )?(?:{_AR_POLITE} )?"
+    rf"(?:(?:بسط|تبسط)(?:ها(?:لي)?|هالي|هولي|لي| (?:الكلام|الشرح|الاجابه|الرد))?(?: شويه| اكتر)?|"
+    rf"(?:(?:اشرح|تشرح|فسر|تفسر|وضح|توضح|قول|تقول)(?:هالي|هولي|لي|ها|ه| لي)?"
+    rf"|شرح|توضيح|تبسيط|(?:اعد|تعيد) (?:الشرح|الصياغه)|(?:اعد|تعيد) صياغه)"
+    rf"(?: (?:الكلام(?: ده)?|ده|دا|دي|الموضوع|الشرح|الرد|الاجابه(?: دي)?))? {_AR_PLAIN}|"
+    rf"{_AR_PLAIN})(?: لو سمحت| من فضلك)?"
+)
+_SOURCE_REQUEST = re.compile(
+    r"(?:what(?: is| s) (?:the|your) source|(?:can you )?(?:show|cite|share) (?:me )?(?:the |your )?sources?|"
+    r"فين المصدر|ايه المصدر|ما (?:هو )?المصدر|اذكر المصدر|ممكن المصدر)"
+)
+
+
+def previous_answer_request(message: str) -> Literal["simplify", "source"] | None:
+    key = question_key(split_greeting(message)[1])
+    if _SIMPLIFY_REQUEST.fullmatch(key):
+        return "simplify"
+    if _SOURCE_REQUEST.fullmatch(key):
+        return "source"
+    return None
+
+
+def _previous_explanation(history: list[dict]) -> dict | None:
+    """Use the last reviewed turn, including after an unsuccessful simplification request."""
+    for index in range(len(history) - 1, 0, -2):
+        user, assistant = history[index - 1:index + 1]
+        if user["role"] != "user" or assistant["role"] != "assistant":
+            return None
+        if len(assistant.get("matched_ids", ())) == 1:
+            return assistant
+        if not previous_answer_request(user["content"]):
+            return None
+    return None
 _ARABIC_INSTRUMENT = re.compile(
-    r"\bو?(?:ب?ال|لل|ب|ل)?(قانون|قرار(?:\s+وزير\s+المالية)?)\s+"
-    r"(?:(?:(?:الضريبة\s+عل[ىي]|ضريبة)\s+(?:الدخل|القيمة\s+المضافة)|ضريبة\s+الدمغة|"
-    r"(?:فرض\s+)?رسم\s+تنمية\s+الموارد\s+المالية(?:\s+للدولة)?)\s+)?(?:رقم\s+)?"
+    r"\bو?(?:ب?ال|لل|ب|ل)?(قانون|قرار(?:\s+(?:وزير\s+المالية|الوزاري|رئيس\s+مجلس\s+الوزراء))?)\s+"
+    r"(?:(?:(?:الضريبة\s+عل[ىي]|ضريبة)\s+(?:الدخل|القيمة\s+المضافة)|(?:ضريبة\s+)?القيمة\s+المضافة|ضريبة\s+الدمغة|"
+    r"الاستثمار|(?:فرض\s+)?رسم\s+تنمية\s+الموارد\s+المالية(?:\s+للدولة)?)\s+)?(?:رقم\s+)?"
     r"(\d{1,6})\s*(?:لسنة\s+|لعام\s+|[/\-]\s*)(\d{4})\b"
 )
 _OFFICIAL_FORM_ID = re.compile(r"eta-law(\d+)-(\d{4})-form-(\d+(?:-\d+)?)")
@@ -356,7 +411,7 @@ def _small_project_form_reference(query: str, instruments: frozenset[tuple[str, 
         return small_project_form_id(key, scoped=scoped)
     if instruments == {INCOME_LAW} and re.search(
         r"\b(?:small (?:business(?:es)?|enterprises?)|microenterprises?|msmes?|"
-        r"(?:ال|لل)(?:مشروعات|مشاريع|منشات) الصغيره|متناهيه الصغر)\b", key,
+        r"(?:ال|لل)(?:مشروعات|مشاريع|منشات) الصغيره|(?:ال|لل)(?:مشروع|منشاه) الصغير(?:ه)?|متناهيه الصغر)\b", key,
     ):
         form = small_project_form_id(key, scoped=True)
         if form == "eta-law152-2020-form-income-assessment":
@@ -416,6 +471,7 @@ class Assistant:
         self.store = store
         self.adapter = adapter or NullAdapter()
         self.embedder = embedder or get_provider(tokenizer=tokenize)
+        self._reviewed_ranker = ReviewedQuestionRanker(self.embedder)
         self._index_lock = RLock()
         self.reload()
 
@@ -660,6 +716,12 @@ class Assistant:
             vat_amendment = vat_amendment_answer(question_key(query), explicit_instruments, date.today())
             if vat_amendment and index.readiness.get(vat_amendment.source_id, {}).get("status") == "ready":
                 references = frozenset({vat_amendment.source_id})
+            investment = investment_answer(key, explicit_instruments, date.today())
+            if investment and index.readiness.get(investment.source_id, {}).get("status") == "ready":
+                references = frozenset({investment.source_id})
+            treasury = treasury_answer(key, explicit_instruments, date.today())
+            if treasury and index.readiness.get(treasury.source_id, {}).get("status") == "ready":
+                references = frozenset({treasury.source_id})
         if qwen_search and not explicit_instruments and (source := property_source(query, language)):
             references |= frozenset(hit.pkg.id for hit in hits
                                     if matches_property_source(hit.pkg, source)
@@ -823,7 +885,9 @@ class Assistant:
 
     def answer(self, message: str, *, mode: str = "external", lang: str = "auto",
                history: list[dict] | None = None, today: date | None = None,
-               session_id: str = "-", voice: bool = False, allow_context: bool = True) -> dict:
+               session_id: str = "-", voice: bool = False, allow_context: bool = True,
+               memory: SessionMemory | None = None, remembered: dict | None = None,
+               choice_reference: str = "") -> dict:
         """Publish reviewed guidance or ask for clarification without making a tax claim."""
         today = today or date.today()
         mode = mode if mode in ("external", "internal") else "external"
@@ -842,8 +906,21 @@ class Assistant:
         if _HUMAN_RE.search(_ar_chars(message)):
             return self._escalation(message, history, lang, mode, opening)
         key = question_key(message)
+        if choice_reference:
+            match = select_reviewed_answer(self.store, choice_reference, today, lang)
+            if match.entry:
+                return self._publish_reviewed(match.entry, match.citations, lang, mode, opening, today,
+                                              memory, reference=match.reference)
+            return self._recovery("unsupported_tax", lang, mode, opening)
+        fallback_followup = previous_answer_request(message)
+        has_followup_context = bool(memory and (remembered or memory.pending or memory.awaiting_date))
+        if fallback_followup and not has_followup_context:
+            previous = remembered if memory is not None else _previous_explanation(history)
+            response = self._answer_followup(fallback_followup, previous, memory, lang, mode, opening, today)
+            return {**response, "_references_previous_answer": True}
         if key in AMBIGUOUS_PROPERTY:
-            return self._recovery("needs_clarification", lang, mode, opening, reply=PROPERTY_QUESTION[lang])
+            return self._recovery("needs_clarification", lang, mode, opening, reply=PROPERTY_QUESTION[lang],
+                                  choices=CHOICES["property-tax"])
 
         last_turn = history[-1] if history else {}
         asked_which_tax = last_turn.get("role") == "assistant" and any(
@@ -853,14 +930,16 @@ class Assistant:
             key = question_key("property transfer tax")
 
         instruments = _instrument_references(message)
+        correction = gazette_correction(key, instruments)
         dispute_entry = None
-        eta_route = None
+        eta_route = correction.topic_id if correction else None
         if not instruments - DISPUTE_INSTRUMENTS:
             following_dispute_choice = (last_turn.get("role") == "assistant" and len(key.split()) <= 3
                                         and last_turn.get("content", "").endswith(tuple(DISPUTE_FORM_QUESTION.values())))
             dispute_form, choose_dispute = dispute_form_request(key, following_choice=following_dispute_choice)
             if choose_dispute:
-                return self._recovery("needs_clarification", lang, mode, opening, reply=DISPUTE_FORM_QUESTION[lang])
+                return self._recovery("needs_clarification", lang, mode, opening, reply=DISPUTE_FORM_QUESTION[lang],
+                                      choices=CHOICES["dispute-form"])
             if dispute_form:
                 eta_route = dispute_form.topic_id
                 if dispute_form.applies(today) and matches_dispute_form(dispute_form, self.store.get_package(dispute_form.source_id)):
@@ -896,8 +975,10 @@ class Assistant:
             key, today, route_id=route_id,
         ) if allow_context or managed_id else None
         citations = None
+        reference = ""
         if published:
             entry, citations = build_reply(*published, lang)
+            reference = f"{published[0]['id']}:{published[0]['revision']}"
         elif managed_id and self.store.reviewed_answer_is_managed(managed_id):
             entry = None
         else:
@@ -909,6 +990,9 @@ class Assistant:
             entry = dispute_entry or entry or reviewed_answer(key, today) or (
                 reviewed_answer(key, today, topic=dialogue.answer) if dialogue.answer else None
             )
+            if not entry and correction and correction.applies(today):
+                if matches_vat_amendment_source(correction, self.store.get_package(correction.source_id)):
+                    entry = correction
             if not entry and form:
                 package = self.store.get_package(form.source_id)
                 if package and form.matches(package):
@@ -916,42 +1000,60 @@ class Assistant:
         if small_project_id := _small_project_form_reference(message, instruments):
             if small_project_entry := small_project_form_answer(self.store.get_package(small_project_id)):
                 entry, citations = small_project_entry, None
+                reference = ""
         if not entry and (provision := income_provision(key, instruments)):
             entry = provision.answer(self.store.get_package(provision.source_id))
-        if not entry and (candidate := stamp_levy_answer(key, instruments, today)):
+        treasury_date = memory and memory.subject == "treasury" and "transaction_date" in memory.facts
+        treasury_period = memory.period() if treasury_date else None
+        if not entry and treasury_date:
+            if treasury_period and (candidate := treasury_answer(key, instruments, today, transaction_window=treasury_period)):
+                entry = treasury_citation(candidate, self.store.get_package(candidate.source_id))
+        elif not entry and (candidate := treasury_answer(key, instruments, today)):
+            entry = treasury_citation(candidate, self.store.get_package(candidate.source_id))
+        if not entry and not treasury_date and treasury_period_needs_date(key, instruments, today):
+            prompt = ("ما تاريخ المعاملة؟ تختلف الأحكام قبل 29 يوليو 2026 وبعده."
+                      if lang == "ar" else "What was the transaction date? The rules changed on 29 July 2026.")
+            return self._recovery("needs_clarification", lang, mode, opening, reply=prompt)
+        if not entry and not treasury_date and (candidate := stamp_levy_answer(key, instruments, today)):
             if matches_stamp_levy_source(candidate, self.store.get_package(candidate.source_id)):
                 entry = candidate
-        if not entry and (candidate := vat_amendment_answer(key, instruments, today)):
+        if not entry and not treasury_date and (candidate := vat_amendment_answer(key, instruments, today)):
             if matches_vat_amendment_source(candidate, self.store.get_package(candidate.source_id)):
                 entry = candidate
+        if not entry and not treasury_date and (candidate := investment_answer(key, instruments, today)):
+            if all(matches_investment_source(source, self.store.get_package(source.source_id))
+                   for source in (candidate, *candidate.supporting_sources)):
+                entry = candidate
+        if (not entry and not managed_id and allow_context and memory and has_followup_context
+                and not instruments and not re.search(r"\d", key) and len(message) <= 1200
+                and subject_for(key) in (None, memory.subject)):
+            followup = self.adapter.classify_followup(message) or fallback_followup
+            if followup in ("simplify", "source", "clarify"):
+                response = self._answer_followup(followup, remembered, memory, lang, mode, opening, today)
+                return {**response, "_references_previous_answer": True}
+        if not entry and treasury_date:
+            needs_date = not treasury_period or treasury_period[0] != treasury_period[1]
+            return self._period_recovery(lang, mode, opening, needs_date=needs_date)
+        if not entry and not managed_id and allow_context and not _VAGUE_QUESTION.fullmatch(_social_phrase(message)):
+            semantic = match_reviewed_answer(
+                self.store, self.adapter, self._reviewed_ranker, message, today, lang,
+                instrument_references=_instrument_references,
+            )
+            if semantic.choices:
+                prompt = ("سؤالك ممكن يقصد أكتر من حاجة. تقصد أنهي واحدة؟" if lang == "ar"
+                          else "Your question could mean more than one thing. Which did you mean?")
+                return self._recovery("needs_clarification", lang, mode, opening,
+                                      reply="\n".join((prompt, *semantic.choices[:4])),
+                                      choices=tuple(Choice(ar, en, reference=ref) for ar, en, ref in semantic.choice_refs))
+            entry, citations = semantic.entry, semantic.citations
+            reference = semantic.reference
         if entry:
-            title = entry.reference_ar if lang == "ar" else entry.reference_en
-            script = entry.text(lang)
-            answer = f"{opening} {script}".strip()
-            structured = None
-            simple_form = _OFFICIAL_FORM_ID.fullmatch(entry.topic_id) or entry.topic_id.startswith("eta-law152-2020-form-")
-            if mode == "internal" and not simple_form:
-                effective = "تاريخ السريان" if lang == "ar" else "Effective"
-                script_label = "نص مقترح للرد على الممول" if lang == "ar" else "Suggested script for the taxpayer"
-                summary = f"{title} ({effective} {entry.effective.isoformat()})" if entry.effective else title
-                answer = f"{opening} **{summary}**\n\n**{script_label}**\n\n{script}".strip()
-                structured = {"decree_summary": summary, "eligibility": [script] if entry.covers_eligibility else [],
-                              "key_points": [script], "suggested_script": script}
-            return {
-                **self._conversation_reply(lang, mode, answer, "tax_query"),
-                "greeting_ack": opening or None,
-                "topic_id": entry.topic_id,
-                "matched": [{"id": entry.topic_id, "source": "official", "title_ar": entry.reference_ar, "title_en": entry.reference_en}],
-                "citations": citations or [entry.citation(lang), *(source.citation(lang) for source in entry.supporting_sources)],
-                "evidence": [excerpt for source in (entry, *entry.supporting_sources) for excerpt in source.excerpts],
-                "follow_ups": [] if simple_form else DEFAULT_FOLLOW_UPS[lang],
-                "structured": structured,
-                "answered_by": "verified-source",
-            }
+            return self._publish_reviewed(entry, citations, lang, mode, opening, today, memory, reference=reference)
 
         if dialogue.clarification:
             return self._recovery("needs_clarification", lang, mode, opening,
-                                  reply=clarification(dialogue.clarification, lang))
+                                  reply=clarification(dialogue.clarification, lang),
+                                  choices=CHOICES.get(dialogue.clarification, ()))
         if ANNUAL_PROPERTY.search(key) or (asked_which_tax and key in ANNUAL_CHOICE):
             response = self._recovery("unsupported_tax", lang, mode, opening, reply=ANNUAL_PROPERTY_REPLY[lang])
             response["offer_support"] = False  # The generic support card links to ETA, not the Real Estate Tax Authority.
@@ -968,6 +1070,108 @@ class Assistant:
         else:
             intent = "needs_clarification" if word_count <= 2 else "out_of_scope"
         return self._recovery(intent, lang, mode, opening)
+
+    def _answer_followup(
+        self, intent: FollowupIntent, previous: dict | None, memory: SessionMemory | None,
+        lang: str, mode: str, opening: str, today: date,
+    ) -> dict:
+        if memory and memory.pending:
+            prompt = ("تقصد أنهي اختيار؟" if lang == "ar" else "Which option do you mean?")
+            choices = tuple(choice.label(lang) for choice in memory.pending)
+            return self._recovery("needs_clarification", lang, mode, opening,
+                                  reply="\n".join((prompt, *choices)), choices=memory.pending)
+        if memory and memory.awaiting_date:
+            return self._period_recovery(lang, mode, opening, needs_date=True)
+        if intent == "clarify":
+            prompt = ("تحب أبسّط الرد، أو أقول لك مصدره، أو عندك سؤال تاني؟" if lang == "ar" else
+                      "Would you like a simpler explanation, the source, or help with a new question?")
+            return self._recovery("needs_clarification", lang, mode, opening, reply=prompt)
+        plain = intent == "simplify"
+        if previous:
+            if previous["matched_ids"][0].startswith("treasury-"):
+                return self._restate_treasury(previous, lang, mode, opening, today, memory, plain=plain)
+            match = restate_reviewed_answer(
+                self.store, previous["matched_ids"][0], previous["content"], previous["lang"], today, lang,
+                reference=previous.get("reference", ""),
+            )
+            if match.entry:
+                return self._publish_reviewed(match.entry, match.citations, lang, mode, opening, today,
+                                              memory, reference=match.reference, plain=plain)
+            return self._recovery("unsupported_tax", lang, mode, opening)
+        prompt = ("تحب أبسّط لك إيه؟ اكتب اسم الضريبة أو السؤال اللي تقصده."
+                  if lang == "ar" else "What would you like me to simplify? Tell me the tax topic or question.")
+        return self._recovery("needs_clarification", lang, mode, opening, reply=prompt if plain else None)
+
+    def _restate_treasury(
+        self, previous: dict, lang: str, mode: str, opening: str, today: date, memory: SessionMemory | None,
+        *, plain: bool,
+    ) -> dict:
+        question = previous.get("origin", "")
+        if memory and "transaction_date" in memory.facts and not memory.period():
+            return self._period_recovery(lang, mode, opening, needs_date=True)
+        candidate = treasury_answer(question_key(question), _instrument_references(question), today,
+                                    transaction_window=memory.period() if memory else None)
+        if candidate and (entry := treasury_citation(candidate, self.store.get_package(candidate.source_id))):
+            if (entry.topic_id == previous["matched_ids"][0] and builtin_reference(entry) == previous.get("reference")
+                    and previous["content"].endswith((entry.text(previous["lang"]), entry.plain_text(previous["lang"])))):
+                return self._publish_reviewed(entry, None, lang, mode, opening, today, memory, plain=plain)
+        return self._recovery("unsupported_tax", lang, mode, opening)
+
+    def _period_recovery(self, lang: str, mode: str, opening: str, *, needs_date: bool) -> dict:
+        if needs_date:
+            prompt = ("ممكن تحدد تاريخ المعاملة باليوم والشهر والسنة؟"
+                      if lang == "ar" else "What was the exact transaction date, including the day, month, and year?")
+            return {**self._recovery("needs_clarification", lang, mode, opening, reply=prompt),
+                    "_awaiting_date": True}
+        prompt = ("المصادر المعتمدة اللي معايا مش كفاية لتحديد الحكم في تاريخ المعاملة ده."
+                  if lang == "ar" else "I don't have verified guidance for that transaction date.")
+        return self._recovery("unsupported_tax", lang, mode, opening, reply=prompt)
+
+    def _publish_reviewed(
+        self, entry: ReviewedAnswer, citations: list[dict] | None, lang: str, mode: str, opening: str,
+        today: date, memory: SessionMemory | None, *, reference: str = "", plain: bool = False,
+    ) -> dict:
+        if (memory and memory.subject == "transfer" and entry.topic_id == "eta-law-no-151-of-2026"
+                and "transaction_date" in memory.facts):
+            period = memory.period()
+            if not period or (entry.effective and period[0] < entry.effective <= period[1]):
+                return self._period_recovery(lang, mode, opening, needs_date=True)
+            if period[0] > today or not entry.applies(period[0]):
+                return self._period_recovery(lang, mode, opening, needs_date=False)
+        return self._verified_reply(entry, citations, lang, mode, opening, plain=plain,
+                                    contextual=memory is not None, reference=reference)
+
+    def _verified_reply(
+        self, entry: ReviewedAnswer, citations: list[dict] | None, lang: str, mode: str, opening: str,
+        *, plain: bool = False, contextual: bool = False, reference: str = "",
+    ) -> dict:
+        title = entry.reference_ar if lang == "ar" else entry.reference_en
+        script = entry.plain_text(lang) if plain else entry.text(lang)
+        answer = f"{opening} {script}".strip()
+        structured = None
+        simple_form = _OFFICIAL_FORM_ID.fullmatch(entry.topic_id) or entry.topic_id.startswith("eta-law152-2020-form-")
+        if mode == "internal" and not simple_form:
+            effective = "تاريخ السريان" if lang == "ar" else "Effective"
+            script_label = "نص مقترح للرد على الممول" if lang == "ar" else "Suggested script for the taxpayer"
+            summary = f"{title} ({effective} {entry.effective.isoformat()})" if entry.effective else title
+            answer = f"{opening} **{summary}**\n\n**{script_label}**\n\n{script}".strip()
+            structured = {"decree_summary": summary, "eligibility": [script] if entry.covers_eligibility else [],
+                          "key_points": [script], "suggested_script": script}
+        follow_ups = DEFAULT_FOLLOW_UPS[lang]
+        if contextual:
+            follow_ups = ["اشرحلي بطريقة أبسط" if lang == "ar" else "Explain that in simpler terms"]
+        return {
+            **self._conversation_reply(lang, mode, answer, "tax_query"),
+            "greeting_ack": opening or None,
+            "topic_id": entry.topic_id,
+            "matched": [{"id": entry.topic_id, "source": "official", "title_ar": entry.reference_ar, "title_en": entry.reference_en}],
+            "citations": citations or [entry.citation(lang), *(source.citation(lang) for source in entry.supporting_sources)],
+            "evidence": [excerpt for source in (entry, *entry.supporting_sources) for excerpt in source.excerpts],
+            "follow_ups": [] if simple_form or plain else follow_ups,
+            "structured": structured,
+            "answered_by": "verified-source",
+            "_review_reference": reference or builtin_reference(entry),
+        }
 
     @cached_property
     def _dialogue_topic_vectors(self) -> list[list[float]]:
@@ -991,12 +1195,16 @@ class Assistant:
         intent = "greeting" if kind in _GREETING_KINDS else "smalltalk"
         return self._conversation_reply(lang, mode, _SOCIAL_REPLIES[kind][lang], intent)
 
-    def _recovery(self, intent: str, lang: str, mode: str, opening: str = "", *, reply: str = "") -> dict:
+    def _recovery(self, intent: str, lang: str, mode: str, opening: str = "", *, reply: str = "",
+                  choices: tuple[Choice, ...] = ()) -> dict:
         reply = reply or (VOICE_REPEAT[lang] if intent == "unclear_audio" else _RECOVERY_REPLIES[intent][lang])
         response = self._conversation_reply(lang, mode, (opening + " " + reply).strip(), intent)
         response["offer_support"] = intent == "unsupported_tax"
         if intent in ("needs_clarification", "unclear_audio"):
             response["clarifying_question"] = reply
+        if choices:
+            response["_pending_choices"] = choices
+            response["follow_ups"] = [choice.label(lang) for choice in choices]
         return response
 
     def _conversation_reply(self, lang: str, mode: str, answer: str, intent: str) -> dict:

@@ -95,7 +95,36 @@
       "date_precision": "day",
       "date_kind": "own",
       "date_source_note": "Gazette header: 'الجريدة الرسمية – العدد 30 مكرر (أ) في 28 يوليو سنة 2026' and 'صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م)'. Final article 7: 'ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره' -> published 2026-07-28, in force 2026-07-29.",
-      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 7: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29."
+      "date_source_note_ar": "رأس الجريدة الرسمية: العدد 30 مكرر (أ) في 28 يوليو سنة 2026، وخاتمة القانون: صدر برئاسة الجمهورية في 14 صفر سنة 1448هـ (الموافق 28 يوليو سنة 2026م). المادة 7: «ينشر هذا القانون في الجريدة الرسمية، ويعمل به اعتبارًا من اليوم التالي لتاريخ نشره» ← النشر 2026-07-28 والسريان 2026-07-29.",
+      "related_sources": [
+        {
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf"
+        },
+        {
+          "title_ar": "استدراك الجريدة الرسمية للقوانين أرقام ١٤٩ و١٥٠ و١٥١ لسنة ٢٠٢٦",
+          "title_en": "Official Gazette correction of Laws 149, 150 and 151 of 2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf"
+        },
+        {
+          "title_ar": "القانون رقم 30 لسنة 2023 بتعديل قانون الضريبة على الدخل وقانون 182 لسنة 2020",
+          "title_en": "Law 30/2023 amending Income Tax Law 91/2005 and Law 182/2020: taxable income, capital gains and Treasury securities",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.30-2023.pdf"
+        },
+        {
+          "id": "eta-decree-no-428-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2024-10/qarar.no_.428.of_.2021.pdf",
+          "title_ar": "قرار وزير المالية 428 لسنة 2021 ودليل الأرباح الرأسمالية والدمغة على الأوراق المالية",
+          "title_en": "Minister of Finance Decree 428/2021 and historical guide to securities, Treasury capital gains and stamp tax"
+        },
+        {
+          "id": "eta-guide-for-decree-610-of-2020",
+          "url": "https://eta.gov.eg/sites/default/files/2025-01/guide.for_.qarar_.no_.610.of_.2020.pdf",
+          "title_ar": "دليل القرار 610 لسنة 2020 للأرباح الرأسمالية لغير المقيمين من الأسهم غير المقيدة",
+          "title_en": "Guide under Decree 610/2020 on nonresident capital gains from unlisted shares"
+        }
+      ]
     },
     {
       "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.152.of_.2026.pdf",
@@ -159,6 +188,12 @@
           "title_ar": "قانون ضريبة الدمغة رقم 111 لسنة 1980",
           "title_en": "Stamp Tax Law 111/1980",
           "url": "https://www.eta.gov.eg/sites/default/files/2026-05/law.no_.111.of_.1981.pdf"
+        },
+        {
+          "id": "eta-decree-no-428-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2024-10/qarar.no_.428.of_.2021.pdf",
+          "title_ar": "قرار وزير المالية 428 لسنة 2021 ودليل الأرباح الرأسمالية والدمغة على الأوراق المالية",
+          "title_en": "Minister of Finance Decree 428/2021 and historical guide to securities, Treasury capital gains and stamp tax"
         }
       ]
     },
@@ -1027,6 +1062,24 @@
           "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
           "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
           "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "id": "eta-decree-no-55-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2021-02/%D9%82%D8%B1%D8%A7%D8%B1%20%D9%88%D8%B2%D9%8A%D8%B1%20%D8%A7%D9%84%D9%85%D8%A7%D9%84%D9%8A%D9%87%20%D8%B1%D9%82%D9%85%2055%20%D9%84%D8%B3%D9%86%D9%87%202021.pdf",
+          "title_ar": "قرار وزير المالية 55 لسنة 2021 بشأن تحصيل الضريبة على عوائد أذون الخزانة",
+          "title_en": "Minister of Finance Decree 55/2021 on collecting tax on Treasury-bill yields"
+        },
+        {
+          "id": "eta-treasury-payment-guide-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2021-02/%D8%A7%D9%84%D8%AF%D9%84%D9%8A%D9%84%20%D8%A7%D9%84%D8%A3%D8%B1%D8%B4%D8%A7%D8%AF%D9%89.pdf",
+          "title_ar": "الدليل الإرشادي لسداد الضرائب على عوائد أذون وسندات الخزانة",
+          "title_en": "ETA guide to electronic payment of withholding tax on Treasury bills and bonds"
+        },
+        {
+          "id": "eta-decree-no-428-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2024-10/qarar.no_.428.of_.2021.pdf",
+          "title_ar": "قرار وزير المالية 428 لسنة 2021 ودليل الأرباح الرأسمالية والدمغة على الأوراق المالية",
+          "title_en": "Minister of Finance Decree 428/2021 and historical guide to securities, Treasury capital gains and stamp tax"
         }
       ]
     },
@@ -1060,6 +1113,12 @@
           "title_ar": "القانون الصادر برقم 151 لسنة 2026 تعديل بعض أحكام قانون الضريبة على الدخل الصادر بالقانون رقم 91 لسنة 2005",
           "title_en": "Law No. 151 of 2026 amending the Income Tax Law issued by Law No. 91 of 2005",
           "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf"
+        },
+        {
+          "id": "eta-decree-no-428-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2024-10/qarar.no_.428.of_.2021.pdf",
+          "title_ar": "قرار وزير المالية 428 لسنة 2021 ودليل الأرباح الرأسمالية والدمغة على الأوراق المالية",
+          "title_en": "Minister of Finance Decree 428/2021 and historical guide to securities, Treasury capital gains and stamp tax"
         }
       ]
     },
@@ -1782,6 +1841,24 @@
           "title_ar": "القانون رقم 181 لسنة 2005 — تعديل المادة 50 (البند 9) من قانون الضريبة على الدخل",
           "title_en": "Law 181/2005: amendment to Article 50(9) of the Income Tax Law",
           "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.181-2005.pdf"
+        },
+        {
+          "id": "eta-decree-no-55-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2021-02/%D9%82%D8%B1%D8%A7%D8%B1%20%D9%88%D8%B2%D9%8A%D8%B1%20%D8%A7%D9%84%D9%85%D8%A7%D9%84%D9%8A%D9%87%20%D8%B1%D9%82%D9%85%2055%20%D9%84%D8%B3%D9%86%D9%87%202021.pdf",
+          "title_ar": "قرار وزير المالية 55 لسنة 2021 بشأن تحصيل الضريبة على عوائد أذون الخزانة",
+          "title_en": "Minister of Finance Decree 55/2021 on collecting tax on Treasury-bill yields"
+        },
+        {
+          "id": "eta-decree-no-428-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2024-10/qarar.no_.428.of_.2021.pdf",
+          "title_ar": "قرار وزير المالية 428 لسنة 2021 ودليل الأرباح الرأسمالية والدمغة على الأوراق المالية",
+          "title_en": "Minister of Finance Decree 428/2021 and historical guide to securities, Treasury capital gains and stamp tax"
+        },
+        {
+          "id": "eta-guide-for-decree-610-of-2020",
+          "url": "https://eta.gov.eg/sites/default/files/2025-01/guide.for_.qarar_.no_.610.of_.2020.pdf",
+          "title_ar": "دليل القرار 610 لسنة 2020 للأرباح الرأسمالية لغير المقيمين من الأسهم غير المقيدة",
+          "title_en": "Guide under Decree 610/2020 on nonresident capital gains from unlisted shares"
         }
       ]
     },
@@ -1816,6 +1893,12 @@
           "title_en": "Law 3/2022 Article Five — advertising services and repeal of Articles 60 and 64",
           "url": "https://www.eta.gov.eg/sites/default/files/2024-03/vat-law_no.3-2022.pdf#page=11",
           "id": "eta-law-no-3-of-2022"
+        },
+        {
+          "id": "eta-decree-no-428-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2024-10/qarar.no_.428.of_.2021.pdf",
+          "title_ar": "قرار وزير المالية 428 لسنة 2021 ودليل الأرباح الرأسمالية والدمغة على الأوراق المالية",
+          "title_en": "Minister of Finance Decree 428/2021 and historical guide to securities, Treasury capital gains and stamp tax"
         }
       ],
       "coverage_mode": "full-document",
@@ -2058,6 +2141,294 @@
           "url": "https://eta.gov.eg/sites/default/files/2025-07/vat-law_no.157.of_.2025.pdf",
           "id": "eta-law-no-157-of-2025"
         }
+      ]
+    },
+    {
+      "id": "eta-law-no-72-of-2017",
+      "file": "law-72-2017.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-10/law-72-2017.pdf",
+      "catalog_url": "https://www.eta.gov.eg/ar/content/qwanyn-w-lwayh-akhry-dhat-slt",
+      "title_ar": "قانون الاستثمار رقم 72 لسنة 2017",
+      "title_en": "Investment Law 72/2017",
+      "title_en_is_translation": true,
+      "doc_type": "law",
+      "document_type": "law",
+      "published_date": "2017-05-31",
+      "effective_date": "2017-06-01",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "545ccd4d80510b8d5c16b4401332d3ebcf2aac5292ed7716b7157a058ea45733",
+      "related_sources": [
+        {
+          "id": "eta-decree-no-2310-of-2017",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-10/qarar-2310-2017.pdf#page=21",
+          "title_ar": "المادة 10: النطاق الجغرافي للقطاعين",
+          "title_en": "Executive Regulations Article 10: geographic sectors"
+        },
+        {
+          "id": "eta-decree-no-104-of-2022",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-10/qarar-104-2022.pdf#page=3",
+          "title_ar": "جدول 1: أنشطة القطاع (أ)",
+          "title_en": "Table 1: Sector A activities"
+        },
+        {
+          "id": "eta-decree-no-104-of-2022",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-10/qarar-104-2022.pdf#page=8",
+          "title_ar": "جدول 2: أنشطة القطاع (ب)",
+          "title_en": "Table 2: Sector B activities"
+        },
+        {
+          "title_ar": "قانون 160 لسنة 2023 المعدل لقانون الاستثمار، بما فيه شروط الحوافز",
+          "title_en": "Law 160/2023 amending the Investment Law, including incentive conditions",
+          "url": "https://customs.gov.eg/Upload/ECAAdminace/ECAAdminace999139060.pdf#page=1"
+        }
+      ]
+    },
+    {
+      "id": "eta-decree-no-2310-of-2017",
+      "file": "qarar-2310-2017.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-10/qarar-2310-2017.pdf",
+      "catalog_url": "https://www.eta.gov.eg/ar/content/qwanyn-w-lwayh-akhry-dhat-slt",
+      "title_ar": "قرار رئيس مجلس الوزراء 2310 لسنة 2017 بإصدار اللائحة التنفيذية لقانون الاستثمار",
+      "title_en": "Prime Minister Decree 2310/2017 issuing the Investment Law executive regulations",
+      "title_en_is_translation": true,
+      "doc_type": "decree",
+      "document_type": "decree",
+      "published_date": "2017-10-28",
+      "effective_date": "2017-10-29",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "5441b57662766cd0558703bf5836f3f7444e80b2ae39088ab57b38248e8a06b6",
+      "related_sources": [
+        {
+          "id": "eta-law-no-72-of-2017",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-10/law-72-2017.pdf#page=12",
+          "title_ar": "المادة 11: الحوافز الخاصة للقطاعين (أ) و(ب)",
+          "title_en": "Article 11: Sector A and B special incentives"
+        },
+        {
+          "id": "eta-decree-no-104-of-2022",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-10/qarar-104-2022.pdf#page=3",
+          "title_ar": "جدول 1: أنشطة القطاع (أ)",
+          "title_en": "Table 1: Sector A activities"
+        },
+        {
+          "id": "eta-decree-no-104-of-2022",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-10/qarar-104-2022.pdf#page=8",
+          "title_ar": "جدول 2: أنشطة القطاع (ب)",
+          "title_en": "Table 2: Sector B activities"
+        },
+        {
+          "title_ar": "قانون 160 لسنة 2023 المعدل لقانون الاستثمار، بما فيه شروط الحوافز",
+          "title_en": "Law 160/2023 amending the Investment Law, including incentive conditions",
+          "url": "https://customs.gov.eg/Upload/ECAAdminace/ECAAdminace999139060.pdf#page=1"
+        }
+      ]
+    },
+    {
+      "id": "eta-decree-no-104-of-2022",
+      "file": "qarar-104-2022.pdf",
+      "url": "https://www.eta.gov.eg/sites/default/files/2024-10/qarar-104-2022.pdf",
+      "catalog_url": "https://www.eta.gov.eg/ar/content/qwanyn-w-lwayh-akhry-dhat-slt",
+      "title_ar": "قرار رئيس مجلس الوزراء 104 لسنة 2022 بتوزيع القطاعات الفرعية لأنشطة الاستثمار في القطاعين أ وب",
+      "title_en": "Prime Minister Decree 104/2022 classifying investment subsectors in Sectors A and B",
+      "title_en_is_translation": true,
+      "doc_type": "decree",
+      "document_type": "decree",
+      "published_date": "2022-01-04",
+      "effective_date": "2022-01-05",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "e94113f60f5bfb634a9c671e9f55cc096c7d37c2c9454b873eac705a589bbbea",
+      "related_sources": [
+        {
+          "id": "eta-law-no-72-of-2017",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-10/law-72-2017.pdf#page=12",
+          "title_ar": "المادة 11: الحوافز الخاصة للقطاعين (أ) و(ب)",
+          "title_en": "Article 11: Sector A and B special incentives"
+        },
+        {
+          "id": "eta-decree-no-2310-of-2017",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-10/qarar-2310-2017.pdf#page=21",
+          "title_ar": "المادة 10: النطاق الجغرافي للقطاعين",
+          "title_en": "Executive Regulations Article 10: geographic sectors"
+        },
+        {
+          "title_ar": "قرار 981 لسنة 2022: أنشطة إضافية وتعديل جدولي القرار 104 لسنة 2022",
+          "title_en": "Decree 981/2022: additional activities and amendments to the Decree 104/2022 tables",
+          "url": "https://www.investinegypt.gov.eg/PublishingImages/Lists/ContentPageDetails/AllItems/Prime%20Minister%20Decree%20981of%202022.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "id": "eta-decree-no-55-of-2021",
+      "file": "قرار وزير الماليه رقم 55 لسنه 2021.pdf",
+      "url": "https://eta.gov.eg/sites/default/files/2021-02/%D9%82%D8%B1%D8%A7%D8%B1%20%D9%88%D8%B2%D9%8A%D8%B1%20%D8%A7%D9%84%D9%85%D8%A7%D9%84%D9%8A%D9%87%20%D8%B1%D9%82%D9%85%2055%20%D9%84%D8%B3%D9%86%D9%87%202021.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/adhwn-wsndat-alkhzant",
+      "title_ar": "قرار وزير المالية 55 لسنة 2021 بشأن تحصيل الضريبة على عوائد أذون الخزانة",
+      "title_en": "Minister of Finance Decree 55/2021 on collecting tax on Treasury-bill yields",
+      "title_en_is_translation": true,
+      "doc_type": "decree",
+      "document_type": "decree",
+      "published_date": "2021-02-07",
+      "effective_date": "2021-02-08",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "f5a67128dd8b8eaac38444059772781d0d795b1f9cbef3ca2ef4c155bc2ea70f",
+      "related_sources": [
+        {
+          "id": "real-estate-eta-income-hub-331b14c49",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005"
+        },
+        {
+          "id": "eta-law-no-30-of-2023",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.30-2023.pdf#page=13",
+          "title_ar": "قانون 30 لسنة 2023 — المادة 58، الفقرة الثانية: عوائد أذون الخزانة",
+          "title_en": "Law 30/2023 — Article 58(2): Treasury-bill yields"
+        },
+        {
+          "id": "eta-treasury-payment-guide-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2021-02/%D8%A7%D9%84%D8%AF%D9%84%D9%8A%D9%84%20%D8%A7%D9%84%D8%A3%D8%B1%D8%B4%D8%A7%D8%AF%D9%89.pdf",
+          "title_ar": "الدليل الإرشادي لسداد الضرائب على عوائد أذون وسندات الخزانة",
+          "title_en": "ETA guide to electronic payment of withholding tax on Treasury bills and bonds"
+        }
+      ]
+    },
+    {
+      "id": "eta-treasury-payment-guide-2021",
+      "file": "الدليل الأرشادى.pdf",
+      "url": "https://eta.gov.eg/sites/default/files/2021-02/%D8%A7%D9%84%D8%AF%D9%84%D9%8A%D9%84%20%D8%A7%D9%84%D8%A3%D8%B1%D8%B4%D8%A7%D8%AF%D9%89.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/adhwn-wsndat-alkhzant",
+      "title_ar": "الدليل الإرشادي لسداد الضرائب على عوائد أذون وسندات الخزانة",
+      "title_en": "ETA guide to electronic payment of withholding tax on Treasury bills and bonds",
+      "title_en_is_translation": true,
+      "doc_type": "guide",
+      "document_type": "guide",
+      "published_date": null,
+      "effective_date": null,
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "8aef3db20711b4ee13cd945087ff43f83e146c13a9b68bbbc953188449e09511",
+      "related_sources": [
+        {
+          "id": "eta-law-no-30-of-2023",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.30-2023.pdf#page=13",
+          "title_ar": "قانون 30 لسنة 2023 — المادة 58، الفقرة الثانية: عوائد أذون الخزانة",
+          "title_en": "Law 30/2023 — Article 58(2): Treasury-bill yields"
+        },
+        {
+          "id": "eta-decree-no-55-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2021-02/%D9%82%D8%B1%D8%A7%D8%B1%20%D9%88%D8%B2%D9%8A%D8%B1%20%D8%A7%D9%84%D9%85%D8%A7%D9%84%D9%8A%D9%87%20%D8%B1%D9%82%D9%85%2055%20%D9%84%D8%B3%D9%86%D9%87%202021.pdf#page=2",
+          "title_ar": "قرار وزير المالية 55 لسنة 2021 بشأن تحصيل الضريبة على عوائد أذون الخزانة",
+          "title_en": "Minister of Finance Decree 55/2021 on collecting tax on Treasury-bill yields"
+        }
+      ]
+    },
+    {
+      "id": "eta-decree-no-428-of-2021",
+      "file": "qarar.no_.428.of_.2021.pdf",
+      "url": "https://eta.gov.eg/sites/default/files/2024-10/qarar.no_.428.of_.2021.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/adhwn-wsndat-alkhzant",
+      "title_ar": "قرار وزير المالية 428 لسنة 2021 ودليل الأرباح الرأسمالية والدمغة على الأوراق المالية",
+      "title_en": "Minister of Finance Decree 428/2021 and historical guide to securities, Treasury capital gains and stamp tax",
+      "title_en_is_translation": true,
+      "doc_type": "decree",
+      "document_type": "decree",
+      "published_date": "2021-08-31",
+      "effective_date": "2021-09-01",
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "0acfdc77d800af809a3b3cbfa55efe6d6069ed0fee117e33522f2a82ae909f32",
+      "related_sources": [
+        {
+          "id": "real-estate-eta-income-hub-331b14c49",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005"
+        },
+        {
+          "id": "eta-law-no-111-of-1980",
+          "url": "https://www.eta.gov.eg/sites/default/files/2026-05/law.no_.111.of_.1981.pdf",
+          "title_ar": "قانون ضريبة الدمغة رقم 111 لسنة 1980",
+          "title_en": "Stamp Tax Law 111/1980"
+        },
+        {
+          "id": "eta-law-no-199-of-2020",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.199-2020.pdf#page=1",
+          "title_ar": "قانون 199 لسنة 2020 — الصيغة السابقة للمادة 83 مكررًا",
+          "title_en": "Law 199/2020 — prior version of Article 83 bis"
+        },
+        {
+          "id": "eta-law-no-30-of-2023",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.30-2023.pdf#page=19",
+          "title_ar": "قانون 30 لسنة 2023 — المادة التاسعة: إلغاء الفقرة الثانية من المادة الأولى من القانون 182 لسنة 2020",
+          "title_en": "Law 30/2023 — Article Nine: repeal of Article 1(2) of Law 182/2020"
+        },
+        {
+          "id": "eta-law-no-151-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf#page=3",
+          "title_ar": "قانون 151 لسنة 2026 — المادة 46 مكررًا 3: غير المقيمين وأذون الخزانة والأوراق غير المقيدة",
+          "title_en": "Law 151/2026 — Article 46 bis 3: nonresidents, Treasury bills and unlisted securities"
+        },
+        {
+          "id": "eta-law-no-153-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.153.of_.2026.pdf#page=1",
+          "title_ar": "قانون 153 لسنة 2026 — المادة 83 مكررًا: الدمغة على الأوراق المالية المقيدة",
+          "title_en": "Law 153/2026 — Article 83 bis: stamp tax on listed securities"
+        },
+        {
+          "id": "eta-guide-for-decree-610-of-2020",
+          "url": "https://eta.gov.eg/sites/default/files/2025-01/guide.for_.qarar_.no_.610.of_.2020.pdf",
+          "title_ar": "دليل القرار 610 لسنة 2020 للأرباح الرأسمالية لغير المقيمين من الأسهم غير المقيدة",
+          "title_en": "Guide under Decree 610/2020 on nonresident capital gains from unlisted shares"
+        }
+      ]
+    },
+    {
+      "id": "eta-guide-for-decree-610-of-2020",
+      "file": "guide.for_.qarar_.no_.610.of_.2020.pdf",
+      "url": "https://eta.gov.eg/sites/default/files/2025-01/guide.for_.qarar_.no_.610.of_.2020.pdf",
+      "catalog_url": "https://eta.gov.eg/ar/content/adhwn-wsndat-alkhzant",
+      "title_ar": "دليل القرار 610 لسنة 2020 للأرباح الرأسمالية لغير المقيمين من الأسهم غير المقيدة",
+      "title_en": "Guide under Decree 610/2020 on nonresident capital gains from unlisted shares",
+      "title_en_is_translation": true,
+      "doc_type": "guide",
+      "document_type": "guide",
+      "published_date": null,
+      "effective_date": null,
+      "expiry_date": null,
+      "coverage_mode": "full-document",
+      "reviewed_pdf_sha256": "4926bcb26886ade89228b86a3ca18f6f3dcca7bfade4c042269133b8dfe30b96",
+      "related_sources": [
+        {
+          "id": "real-estate-eta-income-hub-331b14c49",
+          "url": "https://portal.eta.gov.eg/sites/default/files/2024-03/law_no.91-2005.pdf",
+          "title_ar": "قانون الضريبة على الدخل رقم 91 لسنة 2005",
+          "title_en": "Income Tax Law 91/2005"
+        },
+        {
+          "id": "eta-law-no-30-of-2023",
+          "url": "https://www.eta.gov.eg/sites/default/files/2024-03/law_no.30-2023.pdf#page=19",
+          "title_ar": "قانون 30 لسنة 2023 — المادة التاسعة: إلغاء الفقرة الثانية من المادة الأولى من القانون 182 لسنة 2020",
+          "title_en": "Law 30/2023 — Article Nine: repeal of Article 1(2) of Law 182/2020"
+        },
+        {
+          "id": "eta-law-no-151-of-2026",
+          "url": "https://eta.gov.eg/sites/default/files/2026-08/law.no_.151.of_.2026.pdf#page=3",
+          "title_ar": "قانون 151 لسنة 2026 — المادة 46 مكررًا 3: غير المقيمين وأذون الخزانة والأوراق غير المقيدة",
+          "title_en": "Law 151/2026 — Article 46 bis 3: nonresidents, Treasury bills and unlisted securities"
+        },
+        {
+          "id": "eta-decree-no-428-of-2021",
+          "url": "https://eta.gov.eg/sites/default/files/2024-10/qarar.no_.428.of_.2021.pdf",
+          "title_ar": "قرار وزير المالية 428 لسنة 2021 ودليل الأرباح الرأسمالية والدمغة على الأوراق المالية",
+          "title_en": "Minister of Finance Decree 428/2021 and historical guide to securities, Treasury capital gains and stamp tax"
+        }
+      ],
+      "duplicate_source_urls": [
+        "https://eta.gov.eg/sites/default/files/2025-01/guide.for_.qarar_.no_.610.of_.2020_0.pdf"
       ]
     }
   ],

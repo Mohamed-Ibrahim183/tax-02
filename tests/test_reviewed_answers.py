@@ -8,10 +8,12 @@ import pytest
 
 from app import asr, main, tts
 from app.embeddings import HashingEmbedder
+from app.llm_adapter import OpenAIAdapter
 from app.official import document_to_package
 from app.rag import Assistant, tokenize
 from app.store import Store
 from app.tax_answers import question_key
+from test_llm_voice import _call
 
 
 BASE = "/api/reviewed-answers"
@@ -139,9 +141,50 @@ def test_excerpts_dates_duplicates_and_source_drift(client, workspace):
     assert store.published_reviewed_answer(key, date(2025, 12, 31)) is None
     assert store.published_reviewed_answer(key, date(2026, 12, 14))
     assert store.published_reviewed_answer(key, date(3000, 1, 1)) is None
+    refreshed = replace(package, summary_en="Updated catalog description")
+    store.publish_official_corpus([(refreshed, store.package_chunks(refreshed))])
+    assert store.published_reviewed_answer(key, date(2026, 12, 14))
     store.upsert_package(replace(package, details_ar="This revision of the official source removed the approved passage."))
     assert store.published_reviewed_answer(key, date(2026, 12, 14)) is None
     assert not ask(client, content["questions_en"][0], "en")["citations"]
+
+
+def test_newly_approved_answer_is_semantically_available_until_withdrawn(client, workspace, monkeypatch):
+    _, package, content = workspace
+    adapter = OpenAIAdapter("fixture", "https://example.invalid", "fixture")
+    monkeypatch.setattr(main.assistant, "adapter", adapter)
+    monkeypatch.setattr(adapter, "complete", lambda *args, **kwargs: "[1]")
+    paraphrase = "Has the December window for declaring my premises closed?"
+    draft = client.post(BASE, headers=EDITOR, json=content).json()
+    assert not ask(client, paraphrase, "en")["citations"]
+    approved = change(client, change(client, draft, "submit"), "approve", REVIEWER)
+    answer = ask(client, paraphrase, "en")
+    assert answer["answer"] == content["answer_en"] and answer["citations"][0]["id"] == package.id
+    change(client, approved, "withdraw", REVIEWER)
+    assert not ask(client, paraphrase, "en")["citations"]
+
+
+def test_withdrawn_answer_cannot_be_replayed_from_session_memory(client, workspace, monkeypatch):
+    store, _, content = workspace
+    draft = client.post(BASE, headers=EDITOR, json=content).json()
+    published = change(client, change(client, draft, "submit"), "approve", REVIEWER)
+    first = ask(client, content["questions_en"][0], "en")
+    session = first["session_id"]
+    before = client.post("/api/chat", json={"message": "Simplify that", "lang": "en", "session_id": session}).json()
+    assert before["citations"] == first["citations"] and before["citations"]
+    _, saved = store.chat_context(session)
+    assert saved["last_answer"]["reference"] == f"{published['id']}:{published['revision']}"
+
+    change(client, published, "withdraw", REVIEWER)
+    chat = client.post("/api/chat", json={"message": "Simplify that", "lang": "en", "session_id": session}).json()
+    voice = client.post("/api/voice/turn", data={"text": "Simplify that", "lang": "en", "session_id": session}).json()
+    monkeypatch.setattr(asr, "transcribe_detailed", lambda *_: {
+        "text": "Simplify that", "language": "en", "provider": "fixture", "duration": 0.5,
+    })
+    events = _call(client, [clip()], lang="en", session_id=session)
+    socket = next(event["response"] for event in events if event["type"] == "answer")
+    for reply in (chat, voice["response"], socket):
+        assert reply["intent"] == "unsupported_tax" and not reply["citations"] and not reply["evidence"]
 
 
 def test_multiple_excerpts_can_reference_one_official_document(client, workspace):

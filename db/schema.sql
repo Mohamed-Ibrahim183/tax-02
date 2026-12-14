@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS document_chunks (
     CHECK (embedding IS NULL OR embedding_model <> 'ollama:qwen3-embedding:0.6b-fp16' OR vector_dims(embedding) = 1024)
 );
 CREATE TABLE IF NOT EXISTS chat_sessions (id TEXT PRIMARY KEY, created_at TEXT, lang TEXT, mode TEXT);
+CREATE TABLE IF NOT EXISTS chat_context (
+    session_id TEXT PRIMARY KEY REFERENCES chat_sessions(id), revision INTEGER NOT NULL, state TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS chat_turns (
     id TEXT PRIMARY KEY, session_id TEXT, role TEXT, content TEXT, lang TEXT,
     matched_ids TEXT, escalated INTEGER, created_at TEXT, seq BIGINT
