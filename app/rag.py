@@ -6,14 +6,16 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from statistics import median
 from threading import RLock
 
-from .embeddings import EmbeddingProvider, cosine_many, get_provider
+from .embeddings import EmbeddingProvider, Qwen3Embedder, cosine_many, get_provider
+from .language import ARABIC_LETTER, LATIN_LETTER, detect_lang
 from .llm_adapter import LLMAdapter, NullAdapter, model_of
 from .models import DocumentChunk, FacilitationPackage
 from .store import Store
 from .tax_answers import (AMBIGUOUS_PROPERTY, ANNUAL_CHOICE, ANNUAL_PROPERTY, ANNUAL_PROPERTY_REPLY,
-                          PROPERTY_QUESTION, TRANSFER_CHOICE, question_key, reviewed_answer)
+                          PROPERTY_QUESTION, TRANSFER_CHOICE, ReviewedForm, question_key, reviewed_answer, reviewed_form_request)
 
 # --------------------------------------------------------------------------
 # Normalization
@@ -22,8 +24,6 @@ _DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 _AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 _WORD = re.compile(r"\w+", re.UNICODE)
 _HAS_AR = re.compile(r"[\u0600-\u06FF]")
-_AR_LETTER = re.compile(r"[\u0621-\u064A]")
-_LATIN_LETTER = re.compile(r"[A-Za-z]")
 
 _AR_PREFIXES = ("وال", "بال", "كال", "فال", "لل", "ال")
 _AR_SUFFIXES = ("ات", "ون", "ين")
@@ -129,19 +129,11 @@ def tokenize(text: str) -> list[str]:
     return out
 
 
-def detect_lang(text: str) -> str:
-    ar = len(_AR_LETTER.findall(text or ""))
-    en = len(_LATIN_LETTER.findall(text or ""))
-    if ar == 0 and en == 0:
-        return "en"
-    return "ar" if ar >= en * 0.5 and ar > 0 else "en"
-
-
 def resolve_voice_language(text: str, preference: str, detected: str | None, previous: str | None) -> str:
     """Honor an explicit call language and let clear speech switch an automatic call."""
     if preference in ("ar", "en"):
         return preference
-    ar, en = len(_AR_LETTER.findall(text)), len(_LATIN_LETTER.findall(text))
+    ar, en = len(ARABIC_LETTER.findall(text)), len(LATIN_LETTER.findall(text))
     if ar > en * 2:
         return "ar"
     if en > ar * 2:
@@ -283,9 +275,56 @@ OFFICIAL_MIN_COVERAGE = 0.34  # long official documents match stray words more e
 K1, B_ = 1.5, 0.75
 DENSE_WEIGHT = 4.0  # hybrid score = BM25 + phrase bonus + DENSE_WEIGHT * best passage cosine
 RETRIEVAL_BACKEND = "hybrid: dense-vector cosine + BM25 + keyword-phrase bonus"
+NORMALIZED_RETRIEVAL_BACKEND = "hybrid: dense-vector cosine + normalized BM25 + keyword-phrase bonus"
 # Ranking weight per category: the ITIDA track brief/Q&A are competition clarifications that quote law numbers a lot,
 # so they are ranked below the ETA laws/decrees/guides they point to (they still answer when nothing else matches).
 CATEGORY_WEIGHT = {"itida_track": 0.7}
+SUPPLEMENTARY_CATEGORIES = frozenset({"eta_media", "eta_public_resource", "eta_public_hub"})
+SUPPLEMENTARY_MIN_DENSE = {"ar": 0.67, "en": 0.62}
+SUPPLEMENTARY_BODY_WEIGHT = 0.80
+
+# Qwen3 similarities between English queries and Arabic passages run lower than same-language scores.
+ENGLISH_CROSS_LANGUAGE_WEIGHT = 0.95
+ENGLISH_CROSS_LANGUAGE_PEAK = 0.52
+ENGLISH_CROSS_LANGUAGE_GAP = 0.10
+ENGLISH_CROSS_LANGUAGE_FLOOR = 0.49
+
+_OFFICIAL_INSTRUMENT_ID = re.compile(r"eta-(law|decree|decision|qarar|instructions|news-mof-decree)(?:-no)?-(\d+)-of-(\d{4})")
+_ENGLISH_INSTRUMENT = re.compile(
+    r"\b(law|decree|decision|(?:executive\s+)?instructions?)\s+(?:(?:no\.?|number)\s*)?"
+    r"(\d{1,6})\s*(?:of\s+|[/\-]\s*)(\d{4})\b", re.IGNORECASE
+)
+_ARABIC_INSTRUMENT = re.compile(
+    r"\bو?(?:ب?ال|لل|ب|ل)?(قانون|قرار(?:\s+وزير\s+المالية)?)\s+(?:رقم\s+)?"
+    r"(\d{1,6})\s*(?:لسنة\s+|لعام\s+|[/\-]\s*)(\d{4})\b"
+)
+_OFFICIAL_FORM_ID = re.compile(r"eta-law(\d+)-(\d{4})-form-(\d+(?:-\d+)?)")
+_FORM_REFERENCE = re.compile(
+    r"\b(?:form|(?:ال)?نموذج)\b\s*(?:(?:no\.?|number|رقم)\s*)?[#(\[]?\s*"
+    r"(\d+(?:\s*[/\-]\s*\d+)?)(?![\w/\-]|[.,]\d)", re.IGNORECASE
+)
+
+
+def _instrument_key(kind: str, number: str, year: str) -> tuple[str, int, int]:
+    kind = kind.casefold()
+    family = "instructions" if "instruction" in kind else ("law" if kind in {"law", "قانون"} else "decree")
+    return family, int(number), int(year)
+
+
+def _instrument_references(text: str) -> frozenset[tuple[str, int, int]]:
+    text = _DIACRITICS.sub("", text.translate(_AR_DIGITS))
+    return frozenset(_instrument_key(*match.groups())
+                     for pattern in (_ENGLISH_INSTRUMENT, _ARABIC_INSTRUMENT) for match in pattern.finditer(text))
+
+
+def _form_number(text: str) -> str:
+    return re.sub(r"\s+", "", text).replace("/", "-")
+
+
+def _natural_form_reference(query: str, instruments: frozenset[tuple[str, int, int]]) -> ReviewedForm | None:
+    if instruments - {("law", 6, 2025), ("decree", 420, 2025)} or _FORM_REFERENCE.search(query):
+        return None
+    return reviewed_form_request(question_key(query))
 
 
 def is_document(p: FacilitationPackage) -> bool:
@@ -294,16 +333,28 @@ def is_document(p: FacilitationPackage) -> bool:
 
 
 class Hit:
-    __slots__ = ("pkg", "score", "coverage", "lexical", "dense")
+    __slots__ = ("pkg", "score", "coverage", "lexical", "dense", "title_matches")
 
     def __init__(self, pkg: FacilitationPackage, score: float, coverage: float,
-                 lexical: float = 0.0, dense: float = 0.0) -> None:
+                 lexical: float = 0.0, dense: float = 0.0, title_matches: int = 0) -> None:
         self.pkg, self.score, self.coverage = pkg, score, coverage
         self.lexical, self.dense = lexical, dense
+        self.title_matches = title_matches
 
 
 class SearchVerificationError(RuntimeError):
     pass
+
+
+@dataclass(frozen=True)
+class _LexicalStats:
+    count: int
+    frequencies: Counter
+    average_length: float
+
+    def idf(self, term: str) -> float:
+        df = self.frequencies.get(term, 0)
+        return math.log(1 + (self.count - df + 0.5) / (df + 0.5))
 
 
 @dataclass(frozen=True)
@@ -312,11 +363,14 @@ class _SearchIndex:
     packages: list[FacilitationPackage]
     docs: list[Counter]
     phrases: list[set[str]]
-    frequencies: Counter
-    average_length: float
+    lexical_stats: dict[bool, _LexicalStats]
     vectors: list[list[float]]
     owners: list[str]
     readiness: dict[str, dict]
+    arabic_only: frozenset[str]
+    instruments: dict[tuple[str, int, int], list[str]]
+    forms: dict[str, list[tuple[str, frozenset[tuple[str, int, int]]]]]
+    vector_ids: list[str]
 
 
 class Assistant:
@@ -328,13 +382,27 @@ class Assistant:
         self._index_lock = RLock()
         self.reload()
 
+    @property
+    def retrieval_backend(self) -> str:
+        if self.embedder.hybrid_semantic_weight is not None:
+            return NORMALIZED_RETRIEVAL_BACKEND
+        return RETRIEVAL_BACKEND
+
     def retrieval_info(self) -> dict:
         stats = self.store.embedding_stats()
-        return {"retrieval_backend": RETRIEVAL_BACKEND, "embedding_provider": self.embedder.name,
-                "embedding_dim": self.embedder.dim, "dense_weight": DENSE_WEIGHT,
+        semantic_weight = self.embedder.hybrid_semantic_weight
+        info = {"retrieval_backend": self.retrieval_backend, "embedding_provider": self.embedder.name,
+                "embedding_dim": self.embedder.dim,
+                "dense_weight": semantic_weight if semantic_weight is not None else DENSE_WEIGHT,
                 "dense_threshold": self.embedder.dense_threshold, "dense_floor": self.embedder.dense_floor,
                 "indexed_vectors": len(self._index.owners),
+                "cosine_engine": "pgvector" if self.store.backend == "postgresql" else "python",
                 "embedded_chunks": stats["embedded_chunks"], "total_chunks": stats["chunks"]}
+        if isinstance(self.embedder, Qwen3Embedder):
+            info["english_cross_language"] = {"dense_weight": ENGLISH_CROSS_LANGUAGE_WEIGHT,
+                "peak_threshold": ENGLISH_CROSS_LANGUAGE_PEAK, "min_peak_gap": ENGLISH_CROSS_LANGUAGE_GAP,
+                "candidate_floor": ENGLISH_CROSS_LANGUAGE_FLOOR}
+        return info
 
     def _valid_vector(self, vector: list[float] | None) -> bool:
         return vector is not None and len(vector) == self.embedder.dim and all(math.isfinite(x) for x in vector)
@@ -355,26 +423,55 @@ class Assistant:
         return todo
 
     def _build_index(self, version: int, packages: list[FacilitationPackage], chunks: list[DocumentChunk]) -> _SearchIndex:
+        # Starter examples are available for demo-only installs. Keep them out of both BM25
+        # and vector search once the library has official tax material. The track brief alone
+        # does not make a starter installation a tax knowledge base.
+        readiness: dict[str, dict] = {}
+        if any(pkg.source == "official" and pkg.category != "itida_track" for pkg in packages):
+            readiness = {pkg.id: {"status": "inactive"} for pkg in packages if pkg.source == "builtin"}
+            packages = [pkg for pkg in packages if pkg.id not in readiness]
+
         docs = []
         phrases = []
-        frequencies: Counter = Counter()
+        frequencies = {False: Counter(), True: Counter()}
+        doc_counts: Counter = Counter()
+        total_lengths: Counter = Counter()
+        extracted_ids = set()
         for pkg in packages:
             tf: Counter = Counter()
-            for text, weight in ((pkg.title_ar, 3), (pkg.title_en, 3), (pkg.summary_ar, 1.5), (pkg.summary_en, 1.5),
-                                 (pkg.details_ar, 1), (pkg.details_en, 1), (" ".join(pkg.keywords_ar), 2), (" ".join(pkg.keywords_en), 2)):
+            if pkg.uses_extracted_passages:
+                extracted_ids.add(pkg.id)
+                fields = ((pkg.extracted_text, 1),)
+                keywords = []
+            else:
+                fields = ((pkg.title_ar, 3), (pkg.title_en, 3), (pkg.summary_ar, 1.5), (pkg.summary_en, 1.5),
+                          (pkg.details_ar, 1), (pkg.details_en, 1), (" ".join(pkg.keywords_ar), 2), (" ".join(pkg.keywords_en), 2))
+                keywords = pkg.keywords_ar + pkg.keywords_en
+            for text, weight in fields:
                 for token in tokenize(text):
                     tf[token] += weight
             docs.append(tf)
-            phrases.append({" ".join(tokens) for kw in pkg.keywords_ar + pkg.keywords_en
+            phrases.append({" ".join(tokens) for kw in keywords
                             if len(tokens := tokenize(kw)) >= 2})
-            frequencies.update(tf.keys())
+            supplementary = pkg.category in SUPPLEMENTARY_CATEGORIES
+            frequencies[supplementary].update(tf.keys())
+            doc_counts[supplementary] += 1
+            total_lengths[supplementary] += sum(tf.values())
 
         owners = []
         vectors = []
+        vector_ids = []
         missing: set[str] = set()
         body_counts: Counter = Counter()
         searchable_counts: Counter = Counter()
+        arabic_body = set()
+        english_body = set()
         for chunk in chunks:
+            if chunk.package_id in readiness:
+                continue
+            if chunk.package_id in extracted_ids and (chunk.position < 0 or chunk.lang != detect_lang(chunk.text)):
+                # Older uploads also stored generated headers and mirrored their body into both language fields.
+                continue
             if chunk.position >= 0:
                 body_counts[chunk.package_id] += 1
             if chunk.embedding_model != self.embedder.name or not self._valid_vector(chunk.embedding):
@@ -382,17 +479,35 @@ class Assistant:
             elif any(chunk.embedding):
                 owners.append(chunk.package_id)
                 vectors.append(chunk.embedding)
+                vector_ids.append(chunk.id)
                 if chunk.position >= 0:
                     searchable_counts[chunk.package_id] += 1
+                    if chunk.package_id in extracted_ids:
+                        (arabic_body if chunk.lang == "ar" else english_body).add(chunk.package_id)
 
-        readiness = {
+        readiness.update({
             pkg.id: {"status": "ready" if searchable_counts[pkg.id] and pkg.id not in missing else "unverified",
                      "passages": body_counts[pkg.id], "indexed_passages": searchable_counts[pkg.id],
                      "provider": self.embedder.name}
             for pkg in packages
-        }
-        average_length = sum(sum(doc.values()) for doc in docs) / len(docs) if docs else 1.0
-        return _SearchIndex(version, packages, docs, phrases, frequencies, average_length, vectors, owners, readiness)
+        })
+        instruments: dict[tuple[str, int, int], list[str]] = {}
+        forms: dict[str, list[tuple[str, frozenset[tuple[str, int, int]]]]] = {}
+        for pkg in packages:
+            if pkg.source == "official" and readiness[pkg.id]["status"] == "ready":
+                match = _OFFICIAL_INSTRUMENT_ID.fullmatch(pkg.id)
+                if match:
+                    instruments.setdefault(_instrument_key(*match.groups()), []).append(pkg.id)
+                if pkg.document_type == "form" and (form := _OFFICIAL_FORM_ID.fullmatch(pkg.id)):
+                    number, year, form_number = form.groups()
+                    scope = _instrument_references(" ".join(pkg.keywords_ar + pkg.keywords_en))
+                    scope = scope | {_instrument_key("law", number, year)}
+                    forms.setdefault(form_number, []).append((pkg.id, scope))
+        lexical_stats = {group: _LexicalStats(doc_counts[group], frequencies[group],
+                                             total_lengths[group] / max(1, doc_counts[group]) or 1.0)
+                         for group in frequencies}
+        return _SearchIndex(version, packages, docs, phrases, lexical_stats, vectors, owners, readiness,
+                            frozenset(arabic_body - english_body), instruments, forms, vector_ids)
 
     def reload(self) -> None:
         with self._index_lock:
@@ -411,6 +526,16 @@ class Assistant:
     def search_readiness(self) -> tuple[int, dict[str, dict]]:
         index = self._current_index()
         return index.version, index.readiness
+
+    def indexed_source_passages(self, package_id: str) -> list[dict] | None:
+        index = self._current_index()
+        if index.readiness.get(package_id, {}).get("status") != "ready":
+            return None
+        version, rows = self.store.source_passages(package_id)
+        if version != index.version:
+            raise SearchVerificationError("The source index changed. Please retry.")
+        active = {chunk_id for chunk_id, owner in zip(index.vector_ids, index.owners) if owner == package_id}
+        return [row for row in rows if row["id"] in active]
 
     def publish(self, package_id: str) -> tuple[str, dict | None, str | None]:
         status, pkg, replaces = self.store.draft_source(package_id)
@@ -436,11 +561,6 @@ class Assistant:
             self._index = self.store.publish_knowledge(pkg, chunks, replaces, verify)
             return "published", self._index.readiness[pkg.id], replaces
 
-    @staticmethod
-    def _idf(index: _SearchIndex, term: str) -> float:
-        df = index.frequencies.get(term, 0)
-        return math.log(1 + (len(index.docs) - df + 0.5) / (df + 0.5))
-
     # ---- retrieval -----------------------------------------------------
     def retrieve(self, query: str) -> tuple[list[Hit], float]:
         return self._retrieve(self._current_index(), query)
@@ -458,7 +578,7 @@ class Assistant:
         self._embed_chunks(chunks)
         index = self._build_index(version, packages, chunks)
         try:
-            hits, _ = self._retrieve(index, query)
+            hits, _ = self._retrieve(index, query, private=True)
         except Exception as exc:
             raise SearchVerificationError("The draft query could not be searched") from exc
         draft_rank = next((rank for rank, hit in enumerate(hits, 1) if hit.pkg.id == pkg.id), None)
@@ -475,22 +595,62 @@ class Assistant:
                             "passages": [text[:850] for text in passages]})
         return {"language": lang, "draft_rank": draft_rank, "matches": matches}
 
-    def _retrieve(self, index: _SearchIndex, query: str) -> tuple[list[Hit], float]:
-        terms = list(dict.fromkeys(tokenize(query)))
+    def _retrieve(self, index: _SearchIndex, query: str, *, private: bool = False) -> tuple[list[Hit], float]:
+        hits = self._score_hits(index, query, private=True) if private else self._score_hits(index, query)
+        language = detect_lang(query)
+        qwen_search = isinstance(self.embedder, Qwen3Embedder)
+        english_search = qwen_search and language == "en"
+        references = frozenset()
+        form_references = frozenset()
+        explicit_instruments = _instrument_references(query) if qwen_search else frozenset()
+        if english_search:
+            references = frozenset(pkg_id for key in explicit_instruments for pkg_id in index.instruments.get(key, ()))
+        if qwen_search and index.forms:
+            normalized_query = _DIACRITICS.sub("", query.translate(_AR_DIGITS))
+            form_references = frozenset(
+                pkg_id for match in _FORM_REFERENCE.finditer(normalized_query)
+                for pkg_id, scope in index.forms.get(_form_number(match[1]), ())
+                if not explicit_instruments or not scope.isdisjoint(explicit_instruments)
+            )
+            if not form_references and (form := _natural_form_reference(normalized_query, explicit_instruments)):
+                if (index.readiness.get(form.source_id, {}).get("status") == "ready"
+                        and any(form.matches(hit.pkg) for hit in hits)):
+                    form_references = frozenset({form.source_id})
+        supplementary = [hit for hit in hits if hit.pkg.category in SUPPLEMENTARY_CATEGORIES]
+        primary = [hit for hit in hits if hit.pkg.category not in SUPPLEMENTARY_CATEGORIES]
+        ranked, coverage = self._rank_hits(primary, self.embedder.dense_threshold,
+                               self.embedder.dense_floor if index.vectors else 0.0,
+                               self.embedder.hybrid_semantic_weight,
+                               cross_language=index.arabic_only if english_search else frozenset(),
+                               references=references)
+        if not supplementary:
+            return ranked, coverage
+        supporting = self._rank_supplementary(supplementary, language, references=form_references)
+        return sorted(ranked + supporting, key=lambda hit: hit.score, reverse=True), coverage
+
+    def _score_hits(self, index: _SearchIndex, query: str, *, private: bool = False) -> list[Hit]:
+        tokens = tokenize(query)
+        terms = list(dict.fromkeys(tokens))
         if not terms or not index.docs:
-            return [], 0.0
-        qjoined = " " + " ".join(tokenize(query)) + " "
-        idf_by_term = {term: self._idf(index, term) for term in terms}
-        total_idf = sum(idf_by_term.values()) or 1.0
+            return []
+        qjoined = " " + " ".join(tokens) + " "
+        idf_by_group = {group: {term: stat.idf(term) for term in terms} for group, stat in index.lexical_stats.items()}
+        total_idf = {group: sum(values.values()) or 1.0 for group, values in idf_by_group.items()}
         dense_by_pkg: dict[str, float] = {}
         if index.vectors:
-            sims = cosine_many(self.embedder.embed_one(query), index.vectors)
+            try:
+                query_vector = self.embedder.embed_one(query)
+            except Exception as exc:
+                raise SearchVerificationError("The embedding provider could not search the knowledge base") from exc
+            sims = self._similarities(index, query_vector, private=private)
             for pid, sim in zip(index.owners, sims):
                 if sim > dense_by_pkg.get(pid, -1.0):
                     dense_by_pkg[pid] = sim
-        dense_min = self.embedder.dense_threshold
         hits: list[Hit] = []
         for p, tf, phrases in zip(index.packages, index.docs, index.phrases):
+            supplementary = p.category in SUPPLEMENTARY_CATEGORIES
+            stats = index.lexical_stats[supplementary]
+            idf_by_term = idf_by_group[supplementary]
             dl = sum(tf.values())
             score = 0.0
             matched_idf = 0.0
@@ -500,22 +660,85 @@ class Assistant:
                     continue
                 idf = idf_by_term[t]
                 matched_idf += idf
-                score += idf * f * (K1 + 1) / (f + K1 * (1 - B_ + B_ * dl / index.average_length))
+                score += idf * f * (K1 + 1) / (f + K1 * (1 - B_ + B_ * dl / stats.average_length))
             bonus = sum(1.5 for ph in phrases if (" " + ph + " ") in qjoined)
             if score > 0:
                 score += min(bonus, 3.0)
-            coverage = min(1.0, matched_idf / total_idf)
+            coverage = min(1.0, matched_idf / total_idf[supplementary])
             dense = max(0.0, dense_by_pkg.get(p.id, 0.0))
-            weight = CATEGORY_WEIGHT.get(p.category, 1.0)
-            hits.append(Hit(p, (score + DENSE_WEIGHT * dense) * weight, coverage, lexical=score, dense=dense))
-        hits.sort(key=lambda h: h.score, reverse=True)
-        # Gate: a lexical match with enough query coverage, OR a strong dense (semantic) match on its own.
-        floor = self.embedder.dense_floor if index.vectors else 0.0
-        confident = [h for h in hits
-                     if (h.lexical >= MIN_SCORE and h.dense >= floor
-                         and h.coverage >= (OFFICIAL_MIN_COVERAGE if is_document(h.pkg) else MIN_COVERAGE))
-                     or h.dense >= dense_min]
-        return confident, (hits[0].coverage if hits else 0.0)
+            title_matches = len(set(terms).intersection(tokenize(p.title_ar + " " + p.title_en))) if supplementary else 0
+            hits.append(Hit(p, 0.0, coverage, lexical=score, dense=dense, title_matches=title_matches))
+        return hits
+
+    def _rank_supplementary(self, hits: list[Hit], language: str, *,
+                            references: frozenset[str] = frozenset()) -> list[Hit]:
+        """Keep longer guides and media searchable without letting their vocabulary skew the core collection."""
+        if not isinstance(self.embedder, Qwen3Embedder):
+            return self._rank_hits(hits, self.embedder.dense_threshold, self.embedder.dense_floor,
+                                   self.embedder.hybrid_semantic_weight)[0]
+        lexical_peak = max((hit.lexical for hit in hits), default=0.0) or 1.0
+        supporting = []
+        for hit in hits:
+            matched_title = hit.title_matches >= 3 and hit.coverage >= OFFICIAL_MIN_COVERAGE
+            exact_form = hit.pkg.id in references
+            if exact_form or hit.dense >= SUPPLEMENTARY_MIN_DENSE[language] or (matched_title and hit.dense >= ENGLISH_CROSS_LANGUAGE_FLOOR):
+                weight = 1.0 if matched_title else SUPPLEMENTARY_BODY_WEIGHT
+                hit.score = weight * (0.95 * hit.dense + 0.05 * hit.lexical / lexical_peak)
+                if exact_form:
+                    # The requested form takes priority over the instruments that describe it.
+                    hit.score += 2.0
+                supporting.append(hit)
+        return supporting
+
+    def _similarities(self, index: _SearchIndex, query_vector: list[float], *, private: bool) -> list[float]:
+        if self.store.backend == "postgresql" and not private:
+            try:
+                scores = self.store.pgvector_similarities(index.vector_ids, query_vector)
+            except Exception as exc:
+                raise SearchVerificationError("PostgreSQL could not score the indexed passages") from exc
+            if len(scores) == len(index.vector_ids):
+                return [scores[chunk_id] for chunk_id in index.vector_ids]
+            # A concurrent publication can replace chunks after this request took its snapshot.
+            # Finish against that coherent snapshot. The next request will see the new revision.
+        return cosine_many(query_vector, index.vectors)
+
+    @staticmethod
+    def _rank_hits(hits: list[Hit], dense_min: float, floor: float,
+                   semantic_weight: float | None, *, cross_language: frozenset[str] = frozenset(),
+                   references: frozenset[str] = frozenset()) -> tuple[list[Hit], float]:
+        lexical_peak = max((hit.lexical for hit in hits), default=0.0) or 1.0
+        cross_scores = [hit.dense for hit in hits if hit.pkg.id in cross_language]
+        if len(cross_scores) < 3:
+            cross_language = frozenset()
+        cross_floor = math.inf
+        if cross_language:
+            peak = max(cross_scores)
+            if peak >= ENGLISH_CROSS_LANGUAGE_PEAK and peak - median(cross_scores) >= ENGLISH_CROSS_LANGUAGE_GAP:
+                cross_floor = ENGLISH_CROSS_LANGUAGE_FLOOR
+
+        confident = []
+        for hit in hits:
+            source_id = hit.pkg.id
+            weight = ENGLISH_CROSS_LANGUAGE_WEIGHT if source_id in cross_language else semantic_weight
+            if weight is None:
+                score = hit.lexical + DENSE_WEIGHT * hit.dense
+            else:
+                # BM25 is unbounded and varies with query length. Put both signals on the same scale.
+                score = (1 - weight) * hit.lexical / lexical_peak + weight * hit.dense
+            hit.score = score * CATEGORY_WEIGHT.get(hit.pkg.category, 1.0)
+            if source_id in references:
+                # Match the instrument's own number and year. A mention in another document is insufficient.
+                hit.score += 1.0
+                confident.append(hit)
+            elif source_id in cross_language:
+                if hit.dense >= cross_floor:
+                    confident.append(hit)
+            elif hit.dense >= dense_min or (hit.lexical >= MIN_SCORE and hit.dense >= floor
+                    and hit.coverage >= (OFFICIAL_MIN_COVERAGE if is_document(hit.pkg) else MIN_COVERAGE)):
+                confident.append(hit)
+        confident.sort(key=lambda h: h.score, reverse=True)
+        best = max(hits, key=lambda h: h.score, default=None)
+        return confident, (best.coverage if best else 0.0)
 
     def answer(self, message: str, *, mode: str = "external", lang: str = "auto",
                history: list[dict] | None = None, today: date | None = None,
@@ -577,6 +800,24 @@ class Assistant:
                 "answered_by": "verified-source",
             }
 
+        form = _natural_form_reference(message.translate(_AR_DIGITS), _instrument_references(message))
+        if form:
+            pkg = self.store.get_package(form.source_id)
+            if pkg and form.matches(pkg):
+                title = form.title_ar if lang == "ar" else form.title_en
+                text = (f"ده {title} من دليل مصلحة الضرائب المصرية [1]." if lang == "ar"
+                        else f"The Egyptian Tax Authority’s guide has {title} [1].")
+                citation = {"id": pkg.id, "title": title, "reference": title, "reference_ar": form.title_ar,
+                            "reference_en": form.title_en, "source_url": pkg.source_url, "source": pkg.source,
+                            "effective_date": None, "expiry_date": None, "is_expired": False}
+                return {
+                    **self._conversation_reply(lang, mode, f"{opening} {text}".strip(), "tax_query"),
+                    "greeting_ack": opening or None, "topic_id": pkg.id,
+                    "matched": [{"id": pkg.id, "source": pkg.source,
+                                 "title_ar": form.title_ar, "title_en": form.title_en}],
+                    "citations": [citation], "evidence": [form.excerpt], "answered_by": "verified-source",
+                }
+
         if _VAGUE_QUESTION.fullmatch(_social_phrase(message)):
             return self._recovery("needs_clarification", lang, mode, opening)
         word_count = len(key.split())
@@ -609,7 +850,7 @@ class Assistant:
                 "structured": None, "smalltalk": intent in ("greeting", "smalltalk"), "intent": intent,
                 "llm_used": False, "model": None, "llm_provider": None, "answered_by": "conversation",
                 "llm_fallback_reason": None, "llm_notice": None,
-                "retrieval": {"backend": RETRIEVAL_BACKEND, "embedding_provider": self.embedder.name,
+                "retrieval": {"backend": self.retrieval_backend, "embedding_provider": self.embedder.name,
                               "embedding_dim": self.embedder.dim}}
 
     def _escalation(self, message: str, history: list[dict], lang: str, mode: str, opening: str) -> dict:

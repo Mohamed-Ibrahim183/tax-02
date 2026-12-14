@@ -112,15 +112,15 @@ flowchart LR
   POLICY --> ANS[Cited guidance, clarification, or referral]
   POLICY -->|explicit support request| SUPPORT[Customer Support inbox]
   API --> SEARCH[Hybrid source search]
-  SEARCH --> KB[(SQLite store.py<br/>packages · chunks)]
+  SEARCH --> KB[(PostgreSQL / pgvector or SQLite<br/>packages · chunks)]
   API --> DB[(chat_sessions · chat_turns zero-PII · analytics events)]
   ADMIN[Admin Console] -->|POST /api/knowledge| KB
   ADMIN -->|GET /api/analytics| DB
 ```
 
 ### 4. Data model (`app/models.py`, `app/store.py`, `db/schema.sql`)
-`FacilitationPackage` · `LegalCitation` · `DocumentChunk` (one bullet per chunk; `embedding vector(1024)` in the PostgreSQL/pgvector schema) · `ChatSession` · `ChatTurn` (**zero-PII**, stored only after masking) · `EscalationTicket` · `FaqAnalyticsEvent`.
-MVP persists to **SQLite** (stdlib, zero setup, file `data/tax02.db`, git-ignored); `db/schema.sql` is the PostgreSQL + pgvector migration for the full version.
+`FacilitationPackage` · `LegalCitation` · `DocumentChunk` (one passage per chunk; pgvector with a 1,024-dimension constraint for Qwen3) · `ChatSession` · `ChatTurn` (stored after masking) · `EscalationTicket` · `FaqAnalyticsEvent`.
+The store uses PostgreSQL with pgvector when `TAX_AI_DATABASE_URL` is set. SQLite (`data/tax02.db` by default) remains available for standalone use and testing.
 
 ### 5. Tech stack
 Python 3.10+ · FastAPI · Pydantic · SQLite · NumPy · `pypdf` · Tesseract OCR + poppler · optional sentence-transformers & faster-whisper (`requirements-ml.txt`) · vanilla JS/CSS (no build step) · MediaRecorder + Web Speech API · optional OpenAI-compatible LLM/embeddings/Whisper · Playwright · Docker. **No API key required.**
@@ -128,7 +128,7 @@ Python 3.10+ · FastAPI · Pydantic · SQLite · NumPy · `pypdf` · Tesseract O
 ### 6. MVP vs full version
 | Area | MVP (this repo) | Full MoF production version |
 |---|---|---|
-| Retrieval | **Hybrid dense vectors + BM25** (embeddings stored per chunk in SQLite) | Same hybrid in **pgvector** (db/schema.sql) + reranker |
+| Retrieval | **Hybrid dense vectors + BM25**, with exact cosine scoring in pgvector on PostgreSQL | Same retrieval with legally reviewed coverage and production scaling |
 | LLM | Deterministic templates; optional OpenAI-compatible adapter | Sovereign / in-country LLM with guardrails & eval set |
 | Speech | **Server Whisper** (faster-whisper `tiny` by default, or Whisper API) + Web Speech fallback | Larger sovereign Whisper models, telephony/IVR |
 | Documents | .txt, text-layer PDF, **scanned PDF + image OCR** (ara+eng) | Table extraction, handwriting |
@@ -155,7 +155,8 @@ pip install -r requirements-dev.txt && python -m playwright install chromium
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `EMBEDDING_PROVIDER` | `auto` | `auto` · `openai` · `sentence-transformers` · `hashing` (auto = OpenAI if key, else cached sentence-transformers model, else offline hashing) |
+| `EMBEDDING_PROVIDER` | `auto` | `auto` · `qwen3` · `openai` · `sentence-transformers` · `hashing` (auto = OpenAI if key, else cached sentence-transformers model, else offline hashing) |
+| `QWEN_EMBEDDING_URL` | `http://127.0.0.1:11434` | Ollama server URL for `qwen3-embedding:0.6b-fp16` |
 | `EMBEDDING_MODEL` / `EMBEDDING_BASE_URL` | `paraphrase-multilingual-MiniLM-L12-v2` / OpenAI | embedding model / OpenAI-compatible base URL |
 | `ASR_PROVIDER` | `auto` | `auto` (Groq Whisper when `GROQ_API_KEY` is set) · `groq` · `faster-whisper` · `openai` · `none` |
 | `ASR_GROQ_MODEL` | `whisper-large-v3-turbo` | Groq Whisper model (`whisper-large-v3` = most accurate Arabic) |
@@ -169,9 +170,27 @@ pip install -r requirements-dev.txt && python -m playwright install chromium
 | `ADMIN_TOKEN` / `SUPERADMIN_TOKEN` | (unset = dev mode) | tokens for the Admin and Super Admin roles (`X-Role-Token` header); when both are unset every role is open and the UI shows a dev-mode banner |
 | `OPENAI_API_KEY` (+ `OPENAI_BASE_URL`, `OPENAI_MODEL`) | (unset) | optional OpenAI-compatible LLM / embeddings / Whisper API |
 | `TAX_AI_DB` | `data/tax02.db` | SQLite path |
-| `TAX_AI_DOTENV` | `1` | load `.env` at start-up (python-dotenv; real environment variables win) |
+| `TAX_AI_DATABASE_URL` | (unset) | PostgreSQL connection string for the live store and SQLite migration command |
+| `TAX_AI_DOTENV` | `1` | load `.env.local` and `.env` at start-up, in that order. Process environment variables take precedence |
+
+For Qwen3 search, start Ollama, run `ollama pull qwen3-embedding:0.6b-fp16`, and set `EMBEDDING_PROVIDER=qwen3` in `.env.local`. The app creates 1,024-dimensional vectors for new passages and reuses existing Qwen3 vectors. Same-language search uses a 90% cosine / 10% normalized keyword blend. Vector-only matches require 0.57 cosine. Matches with enough keyword evidence can qualify at 0.38. If Ollama cannot embed new content, indexing stops before replacing its stored vectors. Search returns HTTP 503 if it cannot embed the query.
+
+When the library contains official tax material, keyword and vector search exclude the built-in demo examples in both languages. The examples remain in the library marked **Outside search**, and are searchable in demo-only setups. Published custom sources remain eligible for search. The ITIDA track brief and Q&A alone do not activate this rule.
+
+Qwen3 embeds extracted Arabic and English passages in their original language. Uploaded files, imported pages, and official documents use this same path, and `/api/search` returns the original source URL. Display labels and date-verification notes stay with the source record outside the search index for extracted documents.
+
+For English queries against Arabic-only sources, Qwen3 uses a retrieval instruction that allows evidence in either language. This path uses 95% cosine and 5% normalized BM25. It requires a best cosine of at least 0.52 and a gap of at least 0.10 from the median Arabic-source score. Eligible candidates need a cosine of at least 0.49. An explicit instrument type, number, and year can also locate the corresponding indexed official source. The health endpoint reports this profile under `english_cross_language`. Search scores are used for finding sources. Chat and voice use separately reviewed evidence for tax claims.
 
 **Tests.** `pytest` runs API, embeddings/hybrid retrieval, OCR (real Tesseract when installed, mocked fallback test otherwise), ASR (real faster-whisper transcription of `tests/fixtures/sample_en.wav` when installed; OpenAI path mocked) and the Playwright UI suite (skipped if no Chromium). CI needs no paid keys: tests force the offline hashing embedder.
+
+#### Local PostgreSQL and migration
+
+1. Set `POSTGRES_PASSWORD` in the git-ignored `.env.postgres.local` file and run `docker compose --profile postgres up -d --wait postgres`. This starts PostgreSQL on `127.0.0.1:55432` and stores the data in a Docker volume.
+2. Stop the SQLite-backed app and use SQLite's backup API to make a snapshot, or use the existing database while the app is stopped. Set `TAX_AI_DATABASE_URL` in your shell to the new database, for example `postgresql://yosr:YOUR_LOCAL_PASSWORD@127.0.0.1:55432/yosr`.
+3. Run `python -m app.migrate_sqlite data/tax02.db` before starting the app against the new database. The copy verifies every migrated table in a transaction. You can rerun it against the same contents. It rejects a target whose rows differ and keeps the SQLite source intact.
+4. Save the PostgreSQL URL in `.env.local` and start the app as usual. `/api/health` reports `database` as `postgresql` and `retrieval.cosine_engine` as `pgvector`. `YOSR_TEST_POSTGRES_URL` enables the integration test in an isolated PostgreSQL schema.
+
+To publish a prepared official-source corpus into the running PostgreSQL store, run `python data/ingest_eta.py load --corpus PATH` with `EMBEDDING_PROVIDER=qwen3`. The importer prepares the vectors before writing the batch, stores each original source URL as its citation, and refreshes the search index through the shared database revision. The corpus can contain original source text, OCR, native-language captions, and explicitly labelled publisher metadata for media.
 
 ### 8. Project layout
 ```
@@ -182,7 +201,7 @@ data/           tax_packages.json (starter sample, 8 entries) · official_corpus
                 official/manifest.json · ingest_eta.py · OFFICIAL_SOURCES.md
 docs/           STAGE1_PROPOSAL.md · TAX-02_Pitch_Deck.pptx · ROLES_AND_LLM.md
 scripts/        generate_pitch_deck.py
-db/schema.sql   PostgreSQL + pgvector schema (full version)
+db/schema.sql   PostgreSQL + pgvector schema
 static/         index.html · styles.css · app.js · embed.js
 tests/          conftest.py · test_api.py · test_features.py · test_roles_groq.py · test_ui_playwright.py · fixtures/sample_en.wav
 Dockerfile · docker-compose.yml · requirements.txt · LICENSE (MIT)
@@ -262,7 +281,7 @@ Interactive docs: `/docs`.
 | التكامل المستقبلي مع الموقع ومركز الاتصال | `embed.js` وواجهة REST وDocker |
 
 ### ٣. البنية ونموذج البيانات
-المخطط في القسم الإنجليزي (Mermaid). الكيانات: `FacilitationPackage`، `LegalCitation`، `DocumentChunk`، `ChatSession`، `ChatTurn` (بدون أي بيانات شخصية)، `EscalationTicket`، `FaqAnalyticsEvent`. النسخة التجريبية على SQLite، ومخطط PostgreSQL + pgvector للنسخة الكاملة في `db/schema.sql`.
+المخطط في القسم الإنجليزي (Mermaid). الكيانات: `FacilitationPackage`، `LegalCitation`، `DocumentChunk`، `ChatSession`، `ChatTurn`، `EscalationTicket`، `FaqAnalyticsEvent`. يدعم التطبيق PostgreSQL وpgvector، ويستخدم SQLite عند عدم تحديد عنوان PostgreSQL. مخطط PostgreSQL في `db/schema.sql`.
 
 ### ٤. التشغيل السريع
 ```bash

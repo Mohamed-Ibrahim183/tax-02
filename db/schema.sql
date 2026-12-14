@@ -1,101 +1,82 @@
--- PostgreSQL + pgvector schema for the FULL (production) version of TAX-02.
--- The MVP in this repo persists the same entities in SQLite (app/store.py).
--- Run:  psql "$DATABASE_URL" -f db/schema.sql
--- NOTE: starter sample data only; load official, legally reviewed content in production.
-
+-- PostgreSQL schema used by the Yosr application.
+-- Text dates preserve source precision, including unknown dates and month-only dates.
+-- Embeddings use pgvector, with an enforced 1,024 dimensions for the Qwen3 model.
 CREATE EXTENSION IF NOT EXISTS vector;
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE TABLE IF NOT EXISTS facilitation_packages (
-    id                    TEXT PRIMARY KEY,
-    category              TEXT NOT NULL,
-    title_ar              TEXT NOT NULL,
-    title_en              TEXT NOT NULL,
-    source_reference_ar   TEXT NOT NULL,
-    source_reference_en   TEXT NOT NULL,
-    source_url            TEXT NOT NULL,
-    effective_date        DATE NOT NULL,
-    expiry_date           DATE,
-    summary_ar            TEXT NOT NULL,
-    summary_en            TEXT NOT NULL,
-    details_ar            TEXT NOT NULL,
-    details_en            TEXT NOT NULL,
-    keywords_ar           TEXT[] NOT NULL DEFAULT '{}',
-    keywords_en           TEXT[] NOT NULL DEFAULT '{}',
-    follow_ups_ar         TEXT[] NOT NULL DEFAULT '{}',
-    follow_ups_en         TEXT[] NOT NULL DEFAULT '{}',
-    source                TEXT NOT NULL DEFAULT 'builtin',
-    document_type         TEXT NOT NULL DEFAULT '',
-    updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+    id TEXT PRIMARY KEY, category TEXT, title_ar TEXT, title_en TEXT,
+    source_reference_ar TEXT, source_reference_en TEXT, source_url TEXT,
+    effective_date TEXT, expiry_date TEXT, summary_ar TEXT, summary_en TEXT,
+    details_ar TEXT, details_en TEXT, keywords_ar TEXT, keywords_en TEXT,
+    follow_ups_ar TEXT, follow_ups_en TEXT, source TEXT, position INTEGER, document_type TEXT NOT NULL DEFAULT '',
+    source_pages INTEGER, source_coverage TEXT NOT NULL DEFAULT ''
 );
-
+ALTER TABLE facilitation_packages ADD COLUMN IF NOT EXISTS source_pages INTEGER;
+ALTER TABLE facilitation_packages ADD COLUMN IF NOT EXISTS source_coverage TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS legal_citations (
-    id             TEXT PRIMARY KEY,
-    package_id     TEXT NOT NULL REFERENCES facilitation_packages(id) ON DELETE CASCADE,
-    reference_ar   TEXT NOT NULL,
-    reference_en   TEXT NOT NULL,
-    source_url     TEXT NOT NULL,
-    effective_date DATE NOT NULL,
-    expiry_date    DATE
+    id TEXT PRIMARY KEY, package_id TEXT, reference_ar TEXT, reference_en TEXT,
+    source_url TEXT, effective_date TEXT, expiry_date TEXT
 );
-
--- Retrieval unit (position -1 = title/summary/keywords header passage). embedding dimension must match the
--- embedding model: 384 for paraphrase-multilingual-MiniLM-L12-v2 (MVP default), 1024 for multilingual-e5-large.
 CREATE TABLE IF NOT EXISTS document_chunks (
-    id         TEXT PRIMARY KEY,
-    package_id TEXT NOT NULL REFERENCES facilitation_packages(id) ON DELETE CASCADE,
-    lang       TEXT NOT NULL CHECK (lang IN ('ar','en')),
-    position   INT  NOT NULL,
-    text       TEXT NOT NULL,
-    embedding  vector(1024),
-    embedding_model TEXT
+    id TEXT PRIMARY KEY, package_id TEXT, lang TEXT, position INTEGER, text TEXT,
+    embedding vector, embedding_model TEXT,
+    CHECK (embedding IS NULL OR embedding_model <> 'ollama:qwen3-embedding:0.6b-fp16' OR vector_dims(embedding) = 1024)
 );
-CREATE INDEX IF NOT EXISTS document_chunks_embedding_idx
-    ON document_chunks USING hnsw (embedding vector_cosine_ops);
-CREATE INDEX IF NOT EXISTS document_chunks_text_trgm
-    ON document_chunks USING gin (text gin_trgm_ops);
-
-CREATE TABLE IF NOT EXISTS chat_sessions (
-    id         TEXT PRIMARY KEY,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    lang       TEXT NOT NULL DEFAULT 'auto',
-    mode       TEXT NOT NULL DEFAULT 'external'
-);
-
--- Zero-PII: content is stored only after the PII guard masked national IDs / tax registration numbers.
+CREATE TABLE IF NOT EXISTS chat_sessions (id TEXT PRIMARY KEY, created_at TEXT, lang TEXT, mode TEXT);
 CREATE TABLE IF NOT EXISTS chat_turns (
-    id          TEXT PRIMARY KEY,
-    session_id  TEXT NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
-    role        TEXT NOT NULL CHECK (role IN ('user','assistant')),
-    content     TEXT NOT NULL,
-    lang        TEXT NOT NULL,
-    matched_ids TEXT[] NOT NULL DEFAULT '{}',
-    escalated   BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    id TEXT PRIMARY KEY, session_id TEXT, role TEXT, content TEXT, lang TEXT,
+    matched_ids TEXT, escalated INTEGER, created_at TEXT, seq BIGINT
 );
-
 CREATE TABLE IF NOT EXISTS escalation_tickets (
-    id            TEXT PRIMARY KEY,
-    session_id    TEXT NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    status        TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','handed_off','closed')),
-    reason        TEXT NOT NULL,
-    lang          TEXT NOT NULL,
-    mode          TEXT NOT NULL,
-    question      TEXT NOT NULL,
-    summary       TEXT NOT NULL,
-    crm_reference TEXT
+    id TEXT PRIMARY KEY, session_id TEXT, created_at TEXT, status TEXT, reason TEXT,
+    lang TEXT, mode TEXT, question TEXT, summary TEXT, crm_reference TEXT, seq BIGINT,
+    owner TEXT NOT NULL DEFAULT '', owner_id TEXT, channel TEXT NOT NULL DEFAULT 'unknown',
+    request_hash TEXT, receipt_hash TEXT, first_action_at TEXT, updated_at TEXT, version INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS faq_analytics_events (
+    id TEXT PRIMARY KEY, created_at TEXT, session_id TEXT, lang TEXT, mode TEXT,
+    topic_id TEXT, question TEXT, escalated INTEGER, expired_hit INTEGER, channel TEXT DEFAULT 'qa'
+);
+CREATE TABLE IF NOT EXISTS nav_events (
+    id TEXT PRIMARY KEY, created_at TEXT, session_id TEXT, role TEXT, event TEXT, target TEXT
+);
+CREATE TABLE IF NOT EXISTS admin_sources (
+    package_id TEXT PRIMARY KEY, created_at TEXT, kind TEXT, title TEXT, source_url TEXT, filename TEXT,
+    method TEXT, ocr_used INTEGER, chars INTEGER, chunks INTEGER, status TEXT
+);
+CREATE TABLE IF NOT EXISTS knowledge_workflow (
+    package_id TEXT PRIMARY KEY, status TEXT NOT NULL, snapshot TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS knowledge_replacements (
+    previous_id TEXT PRIMARY KEY NOT NULL, replacement_id TEXT UNIQUE NOT NULL,
+    created_at TEXT NOT NULL, published_at TEXT
+);
+CREATE TABLE IF NOT EXISTS knowledge_source_keys (
+    package_id TEXT NOT NULL, kind TEXT NOT NULL, fingerprint TEXT NOT NULL,
+    PRIMARY KEY (package_id, kind, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS knowledge_source_key_match ON knowledge_source_keys(kind, fingerprint);
+CREATE TABLE IF NOT EXISTS ticket_activity (
+    seq BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, ticket_id TEXT NOT NULL, changed_at TEXT NOT NULL,
+    status TEXT NOT NULL, owner TEXT NOT NULL, actor_id TEXT, actor TEXT, action TEXT, note TEXT
+);
+CREATE TABLE IF NOT EXISTS staff_accounts (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+    active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, created_by TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ticket_knowledge_gaps (
+    ticket_id TEXT NOT NULL, category TEXT NOT NULL, PRIMARY KEY (ticket_id, category)
 );
 
-CREATE TABLE IF NOT EXISTS faq_analytics_events (
-    id         TEXT PRIMARY KEY,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    session_id TEXT,
-    lang       TEXT NOT NULL,
-    mode       TEXT NOT NULL,
-    topic_id   TEXT REFERENCES facilitation_packages(id) ON DELETE SET NULL,
-    question   TEXT NOT NULL,
-    escalated  BOOLEAN NOT NULL DEFAULT FALSE,
-    expired_hit BOOLEAN NOT NULL DEFAULT FALSE
+CREATE UNIQUE INDEX IF NOT EXISTS ticket_request ON escalation_tickets(request_hash);
+CREATE INDEX IF NOT EXISTS ticket_queue ON escalation_tickets(owner_id, status, created_at);
+CREATE INDEX IF NOT EXISTS document_chunks_package ON document_chunks(package_id, lang, position);
+CREATE INDEX IF NOT EXISTS legal_citations_package ON legal_citations(package_id);
+CREATE INDEX IF NOT EXISTS chat_turns_session ON chat_turns(session_id, seq);
+CREATE INDEX IF NOT EXISTS ticket_activity_ticket ON ticket_activity(ticket_id, seq);
+
+CREATE TABLE IF NOT EXISTS knowledge_revision (
+    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+    revision BIGINT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS faq_events_topic_idx ON faq_analytics_events(topic_id);
+INSERT INTO knowledge_revision VALUES (1, 0) ON CONFLICT DO NOTHING;

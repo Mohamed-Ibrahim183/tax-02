@@ -7,6 +7,9 @@ __pycache__/
 .DS_Store
 node_modules/
 .env
+.env.local
+.env.postgres.local
+.env.postgres.local.*
 
 
 # official ETA PDFs are re-downloadable (python data/ingest_eta.py download); the extracted text is committed

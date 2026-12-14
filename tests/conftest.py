@@ -6,6 +6,7 @@ from pathlib import Path
 # Isolated database + deterministic offline mode BEFORE the app is imported.
 _tmp = tempfile.mkdtemp(prefix="tax02-test-")
 os.environ["TAX_AI_DB"] = str(Path(_tmp) / "test.db")
+os.environ.pop("TAX_AI_DATABASE_URL", None)
 os.environ.pop("OPENAI_API_KEY", None)
 os.environ["TAX_AI_DOTENV"] = "0"             # never read the developer's .env (Groq key) in tests
 os.environ["LLM_PROVIDER"] = "none"           # deterministic answers; the Groq adapter is tested with mocked HTTP

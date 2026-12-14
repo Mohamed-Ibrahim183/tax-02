@@ -1,6 +1,6 @@
 """Pluggable dense embedding providers for hybrid (vector + BM25) retrieval.
 
-Providers (selected by EMBEDDING_PROVIDER = auto | openai | sentence-transformers | hashing):
+Providers (selected by EMBEDDING_PROVIDER = auto | qwen3 | openai | sentence-transformers | hashing):
 
 1. "openai"                - any OpenAI-compatible /v1/embeddings API (OPENAI_API_KEY,
                              optional EMBEDDING_BASE_URL, EMBEDDING_MODEL).
@@ -11,10 +11,12 @@ Providers (selected by EMBEDDING_PROVIDER = auto | openai | sentence-transformer
                              word unigrams/bigrams + character n-grams with the signed hashing
                              trick (L2-normalized). Works 100% offline, so vector retrieval is
                              exercised in tests / CI with zero downloads.
+4. "qwen3"                 - local Qwen3-Embedding-0.6B FP16 through Ollama's /api/embed.
 
 "auto" (default): OpenAI if OPENAI_API_KEY is set, otherwise sentence-transformers if it is
 installed AND its model is already in the local Hugging Face cache, otherwise hashing.
-Any provider error at start-up falls back to hashing so the app never fails to boot.
+An explicitly selected Qwen3 provider fails indexing if Ollama is unavailable. This preserves existing
+vectors and avoids silently switching models. The older provider choices retain their hashing fallback.
 Embeddings never see personal data: only knowledge-base text and PII-masked queries are embedded.
 """
 from __future__ import annotations
@@ -26,6 +28,8 @@ import os
 import re
 from pathlib import Path
 from typing import Callable, Sequence
+
+from .language import detect_lang
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +43,12 @@ except ImportError:  # pragma: no cover - exercised only without numpy
 
 DEFAULT_ST_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
 DEFAULT_OPENAI_MODEL = "text-embedding-3-small"
+QWEN3_MODEL = "qwen3-embedding:0.6b-fp16"
+QWEN3_QUERY_INSTRUCTION = "Given a question about Egyptian tax, retrieve relevant passages that answer the question"
+QWEN3_ENGLISH_QUERY_INSTRUCTION = (
+    "Given an English question about Egyptian taxation, retrieve the official passage relevant to the question, "
+    "regardless of the language of the passage"
+)
 
 _DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 _WORD = re.compile(r"\w+", re.UNICODE)
@@ -79,6 +89,7 @@ def cosine_many(q: Sequence[float], matrix: Sequence[Sequence[float]]) -> list[f
 class EmbeddingProvider:
     name = "base"
     dim = 0
+    hybrid_semantic_weight: float | None = None  # None keeps the original raw-BM25 blend.
     #: cosine above which a dense match alone is trusted enough to answer (provider-specific scale)
     dense_threshold = 0.6
     #: semantic veto: a lexical match whose best passage cosine is below this is treated as a false
@@ -188,6 +199,45 @@ class OpenAIEmbedder(EmbeddingProvider):
         return out
 
 
+class Qwen3Embedder(EmbeddingProvider):
+    """Encode passages as written and apply Qwen's retrieval instruction only to queries."""
+
+    name = f"ollama:{QWEN3_MODEL}"
+    dim = 1024
+    hybrid_semantic_weight = 0.90
+    dense_threshold = 0.57
+    dense_floor = 0.38
+
+    def __init__(self, base_url: str | None = None) -> None:
+        import httpx
+
+        self.url = (base_url or os.environ.get("QWEN_EMBEDDING_URL") or "http://127.0.0.1:11434").rstrip("/")
+        self._client = httpx.Client(timeout=httpx.Timeout(90, connect=3), trust_env=False)
+
+    def embed(self, texts: Sequence[str]) -> list[Vector]:
+        vectors = []
+        for start in range(0, len(texts), 16):
+            batch = list(texts[start:start + 16])
+            response = self._client.post(self.url + "/api/embed", json={
+                "model": QWEN3_MODEL, "input": batch, "truncate": False,
+                "keep_alive": "10m", "options": {"num_ctx": 8192},
+            })
+            response.raise_for_status()
+            result = response.json()
+            rows = result["embeddings"]
+            if result.get("model") != QWEN3_MODEL or len(rows) != len(batch):
+                raise ValueError("Ollama returned an unexpected model or embedding count")
+            for row in rows:
+                if len(row) != self.dim or not all(math.isfinite(value) for value in row) or not any(row):
+                    raise ValueError("Ollama returned an invalid Qwen3 embedding")
+                vectors.append(l2_normalize(row))
+        return vectors
+
+    def embed_one(self, text: str) -> Vector:
+        instruction = QWEN3_ENGLISH_QUERY_INSTRUCTION if detect_lang(text) == "en" else QWEN3_QUERY_INSTRUCTION
+        return self.embed([f"Instruct: {instruction}\nQuery:{text}"])[0]
+
+
 def st_model_cached(model_name: str) -> bool:
     if Path(model_name).exists():
         return True
@@ -209,6 +259,8 @@ def get_provider(tokenizer: Tokenizer | None = None) -> EmbeddingProvider:
     choice = (os.environ.get("EMBEDDING_PROVIDER") or "auto").strip().lower()
     if choice == "hashing":
         return HashingEmbedder(tokenizer=tokenizer)
+    if choice == "qwen3":
+        return Qwen3Embedder()
     try:
         if choice == "openai" or (choice == "auto" and os.environ.get("OPENAI_API_KEY")):
             return OpenAIEmbedder()

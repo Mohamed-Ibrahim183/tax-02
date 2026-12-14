@@ -1,5 +1,24 @@
 # One-command deployment:  docker compose up --build   ->  http://localhost:8000
 services:
+  postgres:
+    image: pgvector/pgvector:0.8.2-pg17
+    profiles: [postgres]
+    env_file:
+      - path: .env.postgres.local
+        required: false
+    environment:
+      POSTGRES_USER: yosr
+      POSTGRES_DB: yosr
+    ports:
+      - "127.0.0.1:${YOSR_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - yosr-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, yosr, -d, yosr]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
   tax02:
     build: .
     ports:
@@ -20,3 +39,4 @@ services:
     restart: unless-stopped
 volumes:
   tax02-data:
+  yosr-postgres:

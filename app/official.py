@@ -7,18 +7,18 @@ URL, and its text split into retrievable passages (embedded for vector search li
 Besides the PDFs, the corpus holds ETA portal news pages (publisher "eta_news", category "eta_news") and the ITIDA
 TAX-02 track brief + Q&A (publisher "itida", category "itida_track"), both extracted from saved snapshots; they carry
 their page's published_date but no effective_date (none is stated on the page, so none is guessed).
-No legal text is invented: passages are what pypdf / OCR extracted from the official PDFs (after the digit /
-OCR cleanup in data/ingest_eta.py). effective_date / expiry_date come from data/official/manifest.json, where each
-date was read from the PDF itself and is documented in date_source_note (+ _ar); the note is also stored as the
-first passage so the assistant can cite where a date came from. Dates are ISO YYYY-MM-DD, or YYYY-MM when the PDF
-prints only the month (date_precision == "month").
+Search uses original headings and passages from the source. Effective and expiry dates come from
+data/official/manifest.json. The verification notes are display metadata. Dates are ISO YYYY-MM-DD or
+YYYY-MM for a source that prints only the month.
 """
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
+from .language import detect_lang, group_passages
 from .models import FacilitationPackage
 
 PORTAL_URL = "https://www.eta.gov.eg/ar/content/aladlt-altryfyt-lmbadrt-alhwafz-w-altshylat-aldrybyt"
@@ -83,6 +83,11 @@ def _source_texts(doc: dict, title_ar: str, title_en: str) -> tuple[str, str, st
                 "Public Finance Impact Hackathon site (ITIDA) — TAX-02 track page%s — %s" % (on_en, title_en),
                 "%s (نص صفحة المسار الرسمية على موقع الهاكاثون؛ توضيحات للمسابقة وليست نصًا تشريعيًا)." % title_ar,
                 "%s (official track page text on the hackathon site; competition clarifications, not legal text)." % title_en)
+    if pub == "eta_public_resource":
+        return ("مورد عام منشور أو مشار إليه لدى مصلحة الضرائب المصرية — %s" % title_ar,
+                "Public resource published or linked by the Egyptian Tax Authority — %s" % title_en,
+                "%s (طريقة الاستخراج: %s)." % (title_ar, method),
+                "%s (extraction method: %s)." % (title_en, method))
     return ("وثيقة رسمية منشورة على بوابة مصلحة الضرائب المصرية — %s" % title_ar,
             "Official document published on the Egyptian Tax Authority portal — %s" % title_en,
             ("%s (نص مستخرج آليًا من ملف PDF الرسمي؛ طريقة الاستخراج: %s). %s" % (title_ar, method, _date_summary(doc, "ar"))).strip(),
@@ -90,20 +95,31 @@ def _source_texts(doc: dict, title_ar: str, title_en: str) -> tuple[str, str, st
 
 
 def document_to_package(doc: dict) -> FacilitationPackage:
-    passages = split_passages(doc.get("text", ""))
+    text = doc.get("text", "")
+    native = group_passages(split_passages(text))
+    source_lang = detect_lang(text)
+    source_title = doc["title_ar"] if source_lang == "ar" else (doc.get("title_en") or "")
+    if source_lang == "en" and doc.get("title_en_is_translation"):
+        source_title = ""
+    if source_title and not any(source_title in passage for passage in native[source_lang]):
+        native[source_lang].insert(0, source_title)
     note_ar, note_en = (doc.get("date_source_note_ar") or "").strip(), (doc.get("date_source_note") or "").strip()
-    if note_ar:
-        passages.insert(0, "مصدر التحقق من تاريخ السريان: " + note_ar)
     title_ar, title_en = doc["title_ar"], doc.get("title_en") or doc["title_ar"]
     ref_ar, ref_en, sum_ar, sum_en = _source_texts(doc, title_ar, title_en)
+    if note_ar:
+        sum_ar += "\nمصدر التحقق من تاريخ السريان: " + note_ar
+    if note_en:
+        sum_en += "\nEffective-date source: " + note_en
     return FacilitationPackage(
         id=doc["id"], category=doc.get("category") or "official_document", title_ar=title_ar, title_en=title_en,
         source_reference_ar=ref_ar, source_reference_en=ref_en,
         source_url=doc["url"], effective_date=doc.get("effective_date") or "", expiry_date=doc.get("expiry_date") or None,
         summary_ar=sum_ar, summary_en=sum_en,
-        details_ar="\n".join(passages), details_en=("Effective-date source: " + note_en) if note_en else "",
+        details_ar="\n".join(native["ar"]), details_en="\n".join(native["en"]),
         keywords_ar=[title_ar] + list(doc.get("keywords_ar", [])), keywords_en=[title_en] + list(doc.get("keywords_en", [])),
-        follow_ups_ar=[], follow_ups_en=[], source="official")
+        follow_ups_ar=[], follow_ups_en=[], source="official", document_type=doc.get("document_type", ""),
+        source_pages=pages if type(pages := doc.get("pages")) is int and pages > 0 else None,
+        source_coverage=doc.get("coverage_mode") or "")
 
 
 def load_corpus(store, path: str | Path) -> int:
@@ -118,3 +134,31 @@ def load_corpus(store, path: str | Path) -> int:
         store.upsert_package(document_to_package(doc))
         n += 1
     return n
+
+
+def index_public_corpus(store, path: str | Path, embedder) -> dict[str, int]:
+    """Prepare every source vector before publishing the batch to the shared index."""
+    rows = json.loads(Path(path).read_text(encoding="utf-8"))["documents"]
+    ids = set()
+    pending = []
+    for doc in rows:
+        pkg = document_to_package(doc)
+        if pkg.id in ids:
+            raise ValueError(f"Duplicate source id in this corpus: {pkg.id}")
+        ids.add(pkg.id)
+        chunks = store.package_chunks(pkg)
+        if not chunks:
+            raise ValueError(f"No extractable text for {pkg.id}")
+        pending.append((pkg, chunks))
+
+    written = {}
+    for pkg, chunks in pending:
+        vectors = embedder.embed([chunk.text for chunk in chunks])
+        if len(vectors) != len(chunks) or any(len(vector) != embedder.dim or not any(vector)
+                or not all(math.isfinite(value) for value in vector) for vector in vectors):
+            raise ValueError(f"Invalid embeddings for source {pkg.id}")
+        for chunk, vector in zip(chunks, vectors):
+            chunk.embedding, chunk.embedding_model = vector, embedder.name
+        written[pkg.id] = len(chunks)
+    store.publish_official_corpus(pending)
+    return written

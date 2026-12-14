@@ -8,7 +8,7 @@ Usage (from the repo root, inside the virtualenv):
     python data/ingest_eta.py fetch-html # snapshot the ETA news pages (manifest html_sources), the ETA portal page and the
                                          # ITIDA TAX-02 track API into data/official/html/ and data/official/itida/
     python data/ingest_eta.py extract    # pypdf text layer, OCR fallback (ara+eng) -> data/official_corpus.json
-    python data/ingest_eta.py load       # upsert the corpus into the SQLite knowledge base (TAX_AI_DB)
+    python data/ingest_eta.py load       # upsert into the configured knowledge base
     python data/ingest_eta.py all        # discover + download + fetch-html + extract + load
     python data/ingest_eta.py extract --files path/to/manual.pdf --title-ar "..." --url "https://..."
 
@@ -620,11 +620,25 @@ def cmd_extract(args) -> int:
 def cmd_load(args) -> int:
     import os
 
+    from dotenv import load_dotenv
+    from app.embeddings import Qwen3Embedder
+    from app.official import index_public_corpus
     from app.store import Store
 
+    if os.environ.get("TAX_AI_DOTENV", "1") == "1":
+        load_dotenv(ROOT / ".env.local", override=False)
+        load_dotenv(ROOT / ".env", override=False)
     db = args.db or os.environ.get("TAX_AI_DB", str(ROOT / "data" / "tax02.db"))
-    n = load_corpus(Store(db), CORPUS)
-    print("loaded %d official documents into %s" % (n, db))
+    corpus = Path(args.corpus) if args.corpus else CORPUS
+    database_url = None if args.db else os.environ.get("TAX_AI_DATABASE_URL")
+    store = Store(db, database_url=database_url)
+    if database_url:
+        if os.environ.get("EMBEDDING_PROVIDER", "").casefold() != "qwen3":
+            raise ValueError("Set EMBEDDING_PROVIDER=qwen3 for the PostgreSQL corpus import")
+        indexed = index_public_corpus(store, corpus, Qwen3Embedder())
+        print(f"Indexed {len(indexed)} official sources and {sum(indexed.values())} Qwen3 passages in PostgreSQL")
+    else:
+        print(f"Loaded {load_corpus(store, corpus)} official documents into SQLite")
     return 0
 
 
@@ -637,6 +651,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--title-en")
     ap.add_argument("--url")
     ap.add_argument("--db")
+    ap.add_argument("--corpus", help="load: use a prepared official corpus JSON file")
     ap.add_argument("--max-ocr-pages", type=int, default=60)
     args = ap.parse_args(argv)
     if args.command == "all":

@@ -1,8 +1,4 @@
-"""SQLite persistence for the MVP (stdlib only, zero setup).
-
-Production swap: replace this module with a PostgreSQL + pgvector implementation
-(schema in db/schema.sql); the rest of the app only talks to the Store interface.
-"""
+"""Yosr persistence with SQLite and PostgreSQL/pgvector backends."""
 from __future__ import annotations
 
 import hashlib
@@ -12,9 +8,11 @@ import secrets
 import sqlite3
 import threading
 import uuid
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Callable, TypeVar
 
+from .language import group_passages
 from .models import (ChatSession, ChatTurn, DocumentChunk, EscalationTicket, FacilitationPackage,
                      FaqAnalyticsEvent, LegalCitation, now_iso, parse_date)
 from .source_identity import SourceIdentity, text_identity, url_identity
@@ -25,7 +23,8 @@ CREATE TABLE IF NOT EXISTS facilitation_packages (
     source_reference_ar TEXT, source_reference_en TEXT, source_url TEXT,
     effective_date TEXT, expiry_date TEXT, summary_ar TEXT, summary_en TEXT,
     details_ar TEXT, details_en TEXT, keywords_ar TEXT, keywords_en TEXT,
-    follow_ups_ar TEXT, follow_ups_en TEXT, source TEXT, position INTEGER, document_type TEXT NOT NULL DEFAULT ''
+    follow_ups_ar TEXT, follow_ups_en TEXT, source TEXT, position INTEGER, document_type TEXT NOT NULL DEFAULT '',
+    source_pages INTEGER, source_coverage TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS legal_citations (
     id TEXT PRIMARY KEY, package_id TEXT, reference_ar TEXT, reference_en TEXT,
@@ -121,11 +120,19 @@ def bullets(text: str) -> list[str]:
 
 
 class Store:
-    def __init__(self, db_path: str | Path = ":memory:") -> None:
+    def __init__(self, db_path: str | Path = ":memory:", *, database_url: str | None = None) -> None:
+        self._lock = threading.RLock()
+        self.backend = "postgresql" if database_url else "sqlite"
+        self._version = 0
+        self._vector_bind = "?::vector" if database_url else "?"
         self.db_path = str(db_path)
+        if database_url:
+            from .postgres import PostgresConnection
+
+            self._db = PostgresConnection(database_url)
+            return
         if self.db_path != ":memory:":
             Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.RLock()
         self._db = sqlite3.connect(self.db_path, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         with self._lock:
@@ -133,6 +140,10 @@ class Store:
             package_cols = {r[1] for r in self._db.execute("PRAGMA table_info(facilitation_packages)")}
             if "document_type" not in package_cols:
                 self._db.execute("ALTER TABLE facilitation_packages ADD COLUMN document_type TEXT NOT NULL DEFAULT ''")
+            if "source_pages" not in package_cols:
+                self._db.execute("ALTER TABLE facilitation_packages ADD COLUMN source_pages INTEGER")
+            if "source_coverage" not in package_cols:
+                self._db.execute("ALTER TABLE facilitation_packages ADD COLUMN source_coverage TEXT NOT NULL DEFAULT ''")
             cols = {r[1] for r in self._db.execute("PRAGMA table_info(document_chunks)").fetchall()}
             for col in ("embedding", "embedding_model"):  # migrate databases created by v1.0
                 if col not in cols:
@@ -160,11 +171,34 @@ class Store:
             self._db.execute("UPDATE escalation_tickets SET status='new' WHERE status IN ('open','handed_off')")
             self._backfill_source_keys()
             self._db.commit()
-        self.version = 0  # bumped on every knowledge change so the RAG index can reload
+
+    @property
+    def version(self) -> int:
+        with self._lock:
+            if self.backend == "postgresql":
+                return self._db.execute("SELECT revision FROM knowledge_revision WHERE singleton=1").fetchone()["revision"]
+            return self._version
+
+    def _bump_version(self) -> None:
+        if self.backend == "postgresql":
+            self._db.execute("UPDATE knowledge_revision SET revision=revision+1 WHERE singleton=1")
+        else:
+            self._version += 1
+
+    @contextmanager
+    def _write(self, *, immediate: bool = False):
+        if self.backend == "postgresql":
+            with self._db.write():
+                yield
+        else:
+            with self._db:
+                if immediate:
+                    self._db.execute("BEGIN IMMEDIATE")
+                yield
 
     # ---- knowledge -----------------------------------------------------
     def _write_source_keys(self, package_id: str, identities: list[SourceIdentity]) -> None:
-        self._db.executemany("INSERT OR IGNORE INTO knowledge_source_keys VALUES (?, ?, ?)",
+        self._db.executemany("INSERT INTO knowledge_source_keys VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
                              [(package_id, kind, fingerprint) for kind, fingerprint in identities])
 
     def _backfill_source_keys(self) -> None:
@@ -217,6 +251,10 @@ class Store:
 
     @staticmethod
     def package_chunks(pkg: FacilitationPackage) -> list[DocumentChunk]:
+        if pkg.uses_extracted_passages:
+            return [DocumentChunk(_uid("chk"), pkg.id, lang, position, text)
+                    for lang, passages in group_passages(bullets(pkg.extracted_text)).items()
+                    for position, text in enumerate(passages)]
         chunks = []
         for lang in ("ar", "en"):
             keywords = pkg.keywords_ar if lang == "ar" else pkg.keywords_en
@@ -228,7 +266,7 @@ class Store:
 
     def upsert_package(self, pkg: FacilitationPackage, *, commit: bool = True,
                        chunks: list[DocumentChunk] | None = None) -> None:
-        with self._lock:
+        with self._lock, (self._write() if commit else nullcontext()):
             d = pkg.to_dict()
             for f in _LIST_FIELDS:
                 d[f] = json.dumps(d[f], ensure_ascii=False)
@@ -236,11 +274,13 @@ class Store:
             if row:
                 d["position"] = row["position"]
             else:
-                n = self._db.execute("SELECT COALESCE(MAX(position),-1)+1 FROM facilitation_packages").fetchone()[0]
+                n = self._db.execute("SELECT COALESCE(MAX(position),-1)+1 AS position FROM facilitation_packages").fetchone()["position"]
                 d["position"] = n
             cols = ",".join(d.keys())
             marks = ",".join("?" for _ in d)
-            self._db.execute("INSERT OR REPLACE INTO facilitation_packages (%s) VALUES (%s)" % (cols, marks), list(d.values()))
+            updates = ",".join(f"{col}=excluded.{col}" for col in d if col != "id")
+            self._db.execute(f"INSERT INTO facilitation_packages ({cols}) VALUES ({marks}) ON CONFLICT(id) DO UPDATE SET {updates}",
+                             list(d.values()))
             if pkg.source == "official":
                 self._db.execute("DELETE FROM knowledge_source_keys WHERE package_id=? AND kind='url'", (pkg.id,))
                 if key := url_identity(pkg.source_url):
@@ -260,14 +300,13 @@ class Store:
                 vec, model = prev.get((chunk.lang, chunk.text), (None, None))
                 if chunk.embedding is not None:
                     vec, model = _stored_vector(chunk.embedding), chunk.embedding_model
-                self._db.execute("INSERT INTO document_chunks VALUES (?,?,?,?,?,?,?)",
+                self._db.execute(f"INSERT INTO document_chunks VALUES (?,?,?,?,?,{self._vector_bind},?)",
                                  (chunk.id, chunk.package_id, chunk.lang, chunk.position, chunk.text, vec, model))
             if commit:
-                self._db.commit()
-                self.version += 1
+                self._bump_version()
 
     def delete_package(self, package_id: str, *, archive: bool = False) -> bool:
-        with self._lock:
+        with self._lock, (self._write() if not archive else nullcontext()):
             if not archive and self._db.execute("SELECT 1 FROM knowledge_replacements WHERE previous_id=? OR replacement_id=?",
                                                 (package_id, package_id)).fetchone():
                 raise ReplacementConflict("Sources in replacement history cannot be deleted")
@@ -279,18 +318,25 @@ class Store:
                     self._db.execute("DELETE FROM admin_sources WHERE package_id=?", (package_id,))
                     self._db.execute("DELETE FROM knowledge_workflow WHERE package_id=?", (package_id,))
                     self._db.execute("DELETE FROM knowledge_source_keys WHERE package_id=?", (package_id,))
-            if not archive:
-                self._db.commit()
-                self.version += 1
+                    self._bump_version()
             return bool(cur.rowcount)
+
+    def publish_official_corpus(self, packages: list[tuple[FacilitationPackage, list[DocumentChunk]]]) -> None:
+        with self._lock, self._write(immediate=True):
+            for pkg, chunks in packages:
+                previous = self.get_package(pkg.id)
+                if pkg.source != "official" or (previous and
+                        (previous.source != pkg.source or previous.source_url != pkg.source_url)):
+                    raise ValueError(f"Source identity conflict for {pkg.id}")
+                self.upsert_package(pkg, commit=False, chunks=chunks)
+            if packages:
+                self._bump_version()
 
     def create_knowledge(self, pkg: FacilitationPackage, *, draft: bool, source: dict | None = None,
                          replaces: str | None = None, identities: list[SourceIdentity] | None = None,
                          acknowledged: list[str] | None = None) -> bool:
         with self._lock:
-            with self._db:
-                if replaces or identities:
-                    self._db.execute("BEGIN IMMEDIATE")
+            with self._write(immediate=bool(replaces or identities)):
                 if identities:
                     self.check_source_duplicates(identities, acknowledged or [])
                 if replaces:
@@ -314,8 +360,8 @@ class Store:
                 if replaces:
                     self._db.execute("INSERT INTO knowledge_replacements (previous_id, replacement_id, created_at) VALUES (?, ?, ?)",
                                      (replaces, pkg.id, now_iso()))
-            if not draft:
-                self.version += 1
+                if not draft:
+                    self._bump_version()
             return True
 
     def knowledge_entries(self) -> list[tuple[FacilitationPackage, str]]:
@@ -325,7 +371,7 @@ class Store:
                 (pkg, 'published') for pkg in self.list_packages()]
 
     def edit_knowledge_draft(self, package_id: str, fields: dict) -> tuple[str, FacilitationPackage | None]:
-        with self._lock, self._db:
+        with self._lock, self._write():
             row = self._db.execute("SELECT status, snapshot FROM knowledge_workflow WHERE package_id=?", (package_id,)).fetchone()
             if not row:
                 return ("invalid" if self.get_package(package_id) else "missing"), None
@@ -362,24 +408,33 @@ class Store:
         return [dict(row) for row in rows]
 
     def knowledge_library(self) -> tuple[int, list[tuple[FacilitationPackage, str]], list[dict], list[dict]]:
-        with self._lock:
+        with self._lock, (self._db.snapshot() if self.backend == "postgresql" else nullcontext()):
             return self.version, self.knowledge_entries(), self.list_admin_sources(), self.knowledge_replacements()
 
+    def source_passages(self, package_id: str) -> tuple[int, list[dict]]:
+        with self._lock, (self._db.snapshot() if self.backend == "postgresql" else nullcontext()):
+            version = self.version
+            rows = self._db.execute(
+                """SELECT id, lang, position, text FROM document_chunks
+                   WHERE package_id=? AND position>=0 ORDER BY lang, position, id""", (package_id,)
+            ).fetchall()
+        return version, [dict(row) for row in rows]
+
     def unlink_replacement(self, replacement_id: str) -> bool:
-        with self._lock, self._db:
+        with self._lock, self._write():
             return bool(self._db.execute("DELETE FROM knowledge_replacements WHERE replacement_id=? AND published_at IS NULL",
                                          (replacement_id,)).rowcount)
 
     def _set_workflow_status(self, pkg: FacilitationPackage, target: str) -> None:
-        self._db.execute("INSERT OR REPLACE INTO knowledge_workflow VALUES (?, ?, ?)",
+        self._db.execute("""INSERT INTO knowledge_workflow VALUES (?, ?, ?) ON CONFLICT(package_id)
+                            DO UPDATE SET status=excluded.status, snapshot=excluded.snapshot""",
                          (pkg.id, target, json.dumps(pkg.to_dict(), ensure_ascii=False)))
         self._db.execute("UPDATE admin_sources SET status=? WHERE package_id=?", (target, pkg.id))
 
     def transition_knowledge(self, package_id: str, target: str) -> str:
         transitions = {"draft": {"review"}, "review": {"draft"}, "published": {"superseded"}}
         with self._lock:
-            with self._db:
-                self._db.execute("BEGIN IMMEDIATE")
+            with self._write(immediate=True):
                 row = self._db.execute("SELECT status, snapshot FROM knowledge_workflow WHERE package_id=?", (package_id,)).fetchone()
                 pkg = FacilitationPackage.from_dict(json.loads(row['snapshot'])) if row else self.get_package(package_id)
                 if not pkg:
@@ -393,8 +448,8 @@ class Store:
                         raise ReplacementConflict("Publish or unlink the replacement before superseding this source")
                     self.delete_package(package_id, archive=True)
                 self._set_workflow_status(pkg, target)
-            if target == 'superseded':
-                self.version += 1
+                if target == 'superseded':
+                    self._bump_version()
             return target
 
     def draft_source(self, package_id: str) -> tuple[str, FacilitationPackage | None, str | None]:
@@ -414,8 +469,7 @@ class Store:
     def publish_knowledge(self, pkg: FacilitationPackage, chunks: list[DocumentChunk], replaces: str | None,
                           verify_index: Callable[[int, list[FacilitationPackage], list[DocumentChunk]], _Index]) -> _Index:
         with self._lock:
-            with self._db:
-                self._db.execute("BEGIN IMMEDIATE")
+            with self._write(immediate=True):
                 if self.draft_source(pkg.id) != ("review", pkg, replaces):
                     raise ReplacementConflict("The source or replacement link changed during verification. Reload and retry.")
                 if replaces:
@@ -430,7 +484,7 @@ class Store:
                     self._db.execute("UPDATE knowledge_replacements SET published_at=? WHERE replacement_id=?",
                                      (now_iso(), pkg.id))
                 index = verify_index(self.version + 1, self.list_packages(), self.list_chunks())
-            self.version += 1
+                self._bump_version()
             return index
 
     def _row_to_pkg(self, row: sqlite3.Row) -> FacilitationPackage:
@@ -461,21 +515,27 @@ class Store:
         return out
 
     def search_snapshot(self) -> tuple[int, list[FacilitationPackage], list[DocumentChunk]]:
-        with self._lock:
+        with self._lock, (self._db.snapshot() if self.backend == "postgresql" else nullcontext()):
             return self.version, self.list_packages(), self.list_chunks()
+
+    def pgvector_similarities(self, chunk_ids: list[str], query_vector: list[float]) -> dict[str, float]:
+        with self._lock:
+            rows = self._db.execute("""SELECT id, 1 - (embedding <=> ?::vector) AS similarity
+                                        FROM document_chunks WHERE id = ANY(?::text[]) AND embedding IS NOT NULL""",
+                                    (json.dumps(query_vector), chunk_ids)).fetchall()
+        return {row["id"]: row["similarity"] for row in rows}
 
     def set_chunk_embeddings(self, items: list[tuple[str, list[float]]], model: str) -> None:
         """Persist dense vectors for chunks (does not bump the knowledge version)."""
-        with self._lock:
-            self._db.executemany("UPDATE document_chunks SET embedding=?, embedding_model=? WHERE id=?",
+        with self._lock, self._write():
+            self._db.executemany(f"UPDATE document_chunks SET embedding={self._vector_bind}, embedding_model=? WHERE id=?",
                                  [(_stored_vector(vec), model, cid) for cid, vec in items])
-            self._db.commit()
 
     def embedding_stats(self) -> dict:
         with self._lock:
-            total = self._db.execute("SELECT COUNT(*) FROM document_chunks").fetchone()[0]
-            done = self._db.execute("SELECT COUNT(*) FROM document_chunks WHERE embedding IS NOT NULL").fetchone()[0]
-            models = [r[0] for r in self._db.execute(
+            total = self._db.execute("SELECT COUNT(*) AS n FROM document_chunks").fetchone()["n"]
+            done = self._db.execute("SELECT COUNT(*) AS n FROM document_chunks WHERE embedding IS NOT NULL").fetchone()["n"]
+            models = [r["embedding_model"] for r in self._db.execute(
                 "SELECT DISTINCT embedding_model FROM document_chunks WHERE embedding_model IS NOT NULL").fetchall()]
         return {"chunks": total, "embedded_chunks": done, "models": models}
 
@@ -486,28 +546,26 @@ class Store:
 
     # ---- sessions & turns ----------------------------------------------
     def ensure_session(self, session_id: str | None, lang: str, mode: str) -> ChatSession:
-        with self._lock:
+        with self._lock, self._write():
             if session_id:
                 row = self._db.execute("SELECT * FROM chat_sessions WHERE id=?", (session_id,)).fetchone()
                 if row:
                     return ChatSession(**dict(row))
             s = ChatSession(session_id or _uid("ses"), now_iso(), lang, mode)
             self._db.execute("INSERT INTO chat_sessions VALUES (?,?,?,?)", (s.id, s.created_at, s.lang, s.mode))
-            self._db.commit()
             return s
 
     def add_turn(self, turn: ChatTurn) -> None:
-        with self._lock:
-            seq = self._db.execute("SELECT COALESCE(MAX(seq),0)+1 FROM chat_turns").fetchone()[0]
+        with self._lock, self._write():
+            seq = self._db.execute("SELECT COALESCE(MAX(seq),0)+1 AS seq FROM chat_turns").fetchone()["seq"]
             self._db.execute("INSERT INTO chat_turns VALUES (?,?,?,?,?,?,?,?,?)",
                              (turn.id, turn.session_id, turn.role, turn.content, turn.lang,
                               json.dumps(turn.matched_ids), int(turn.escalated), turn.created_at, seq))
-            self._db.commit()
 
     def get_turns(self, session_id: str, limit: int = 20) -> list[ChatTurn]:
         with self._lock:
             rows = self._db.execute(
-                "SELECT * FROM (SELECT * FROM chat_turns WHERE session_id=? ORDER BY seq DESC LIMIT ?) ORDER BY seq",
+                "SELECT * FROM (SELECT * FROM chat_turns WHERE session_id=? ORDER BY seq DESC LIMIT ?) AS recent ORDER BY seq",
                 (session_id, limit)).fetchall()
         out = []
         for r in rows:
@@ -531,8 +589,7 @@ class Store:
         receipt = _digest("receipt:" + request_key) if request_key else secrets.token_urlsafe(32)
         ticket = EscalationTicket(_uid("esc"), session_id, now_iso(), "new", reason, lang, mode, question,
                                   summary, channel=channel)
-        with self._lock, self._db:
-            self._db.execute("BEGIN IMMEDIATE")
+        with self._lock, self._write(immediate=True):
             if request_hash:
                 row = self._db.execute("SELECT * FROM escalation_tickets WHERE request_hash=?", (request_hash,)).fetchone()
                 if row:
@@ -572,7 +629,7 @@ class Store:
                               actor_id: str, actor: str, action: str, note: str = "") -> None:
         now = now_iso()
         self._db.execute("""UPDATE escalation_tickets SET status=?, owner_id=?, owner=?, updated_at=?,
-            first_action_at=CASE WHEN ? IS NULL THEN first_action_at ELSE COALESCE(first_action_at,?) END,
+            first_action_at=CASE WHEN CAST(? AS TEXT) IS NULL THEN first_action_at ELSE COALESCE(first_action_at,?) END,
             version=version+1 WHERE id=?""", (status, owner_id, owner, now, owner_id, now, ticket.id))
         self._db.execute("""INSERT INTO ticket_activity (ticket_id, changed_at, status, owner, actor_id, actor, action, note)
             VALUES (?,?,?,?,?,?,?,?)""", (ticket.id, now, status, owner, actor_id, actor, action, note))
@@ -580,8 +637,7 @@ class Store:
     def act_on_ticket(self, ticket_id: str, *, actor_id: str, actor: str, supervisor: bool,
                       action: str, version: int, assignee: str | None, note: str, category: str | None,
                       allow_demo: bool, allow_waiting: bool) -> EscalationTicket | None:
-        with self._lock, self._db:
-            self._db.execute("BEGIN IMMEDIATE")
+        with self._lock, self._write(immediate=True):
             ticket = self.get_ticket(ticket_id)
             if actor_id.startswith("staff-"):
                 account = self.staff_account(actor_id)
@@ -614,7 +670,8 @@ class Store:
                 elif action == "resume" and status == "waiting":
                     status = "in_progress"
                 elif action == "flag" and category:
-                    result = self._db.execute("INSERT OR IGNORE INTO ticket_knowledge_gaps VALUES (?,?)", (ticket.id, category))
+                    result = self._db.execute("INSERT INTO ticket_knowledge_gaps VALUES (?,?) ON CONFLICT DO NOTHING",
+                                              (ticket.id, category))
                     if not result.rowcount:
                         return ticket
                     note = category
@@ -634,7 +691,7 @@ class Store:
 
     def create_staff(self, name: str, role: str, created_by: str) -> tuple[dict, str]:
         staff_id, token = _uid("staff"), "yosr_" + secrets.token_urlsafe(32)
-        with self._lock, self._db:
+        with self._lock, self._write():
             self._db.execute("INSERT INTO staff_accounts VALUES (?,?,?,?,?,?,?)",
                              (staff_id, name, role, _digest(token), 1, now_iso(), created_by))
             return self.staff_account(staff_id), token
@@ -653,12 +710,12 @@ class Store:
     def list_staff(self, role: str | None = None, *, active_only: bool = False) -> list[dict]:
         with self._lock:
             rows = self._db.execute("""SELECT id, name, role, active FROM staff_accounts
-                WHERE (? IS NULL OR role=?) AND (?=0 OR active=1) ORDER BY name, id""", (role, role, active_only)).fetchall()
+                WHERE (CAST(? AS TEXT) IS NULL OR role=?) AND (?=0 OR active=1) ORDER BY name, id""",
+                                    (role, role, int(active_only))).fetchall()
         return list(map(dict, rows))
 
     def disable_staff(self, staff_id: str, *, actor_id: str, actor: str) -> bool:
-        with self._lock, self._db:
-            self._db.execute("BEGIN IMMEDIATE")
+        with self._lock, self._write(immediate=True):
             result = self._db.execute("UPDATE staff_accounts SET active=0 WHERE id=?", (staff_id,))
             if not result.rowcount:
                 return False
@@ -728,11 +785,13 @@ class Store:
     def add_admin_source(self, *, commit: bool = True, **kw) -> None:
         cols = ("package_id", "created_at", "kind", "title", "source_url", "filename", "method", "ocr_used", "chars", "chunks", "status")
         kw.setdefault("created_at", now_iso())
-        with self._lock:
-            self._db.execute("INSERT OR REPLACE INTO admin_sources (%s) VALUES (%s)" % (",".join(cols), ",".join("?" for _ in cols)),
+        if kw.get("ocr_used") is not None:
+            kw["ocr_used"] = int(kw["ocr_used"])
+        names, marks = ",".join(cols), ",".join("?" for _ in cols)
+        updates = ",".join(f"{col}=excluded.{col}" for col in cols[1:])
+        with self._lock, (self._write() if commit else nullcontext()):
+            self._db.execute(f"INSERT INTO admin_sources ({names}) VALUES ({marks}) ON CONFLICT(package_id) DO UPDATE SET {updates}",
                              [kw.get(c) for c in cols])
-            if commit:
-                self._db.commit()
 
     def list_admin_sources(self) -> list[dict]:
         with self._lock:
@@ -746,8 +805,8 @@ class Store:
 
     def count_chunks(self, package_id: str) -> int:
         with self._lock:
-            return self._db.execute("SELECT COUNT(*) FROM document_chunks WHERE package_id=? AND position >= 0",
-                                    (package_id,)).fetchone()[0]
+            return self._db.execute("SELECT COUNT(*) AS n FROM document_chunks WHERE package_id=? AND position >= 0",
+                                    (package_id,)).fetchone()["n"]
 
     def reset_events(self) -> None:
         with self._lock:

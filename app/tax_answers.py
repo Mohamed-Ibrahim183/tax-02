@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
+from .models import FacilitationPackage
+
 
 def question_key(text: str) -> str:
     text = re.sub(r"[\u064b-\u065f\u0670\u0640]", "", text.casefold())
@@ -118,3 +120,78 @@ _ANSWERS_BY_QUESTION = {question_key(q): entry for entry in (_TRANSFER, _SME, _D
 def reviewed_answer(key: str, today: date) -> ReviewedAnswer | None:
     entry = _ANSWERS_BY_QUESTION.get(key)
     return entry if entry and entry.applies(today) else None
+
+
+_FORMS_GUIDE = "https://eta.gov.eg/sites/default/files/2025-08/guide.of_.the_.egyptian.tax_.authority.services.second_edition.pdf"
+
+
+@dataclass(frozen=True)
+class ReviewedForm:
+    number: str
+    page: int
+    title_ar: str
+    title_en: str
+    excerpt: str
+
+    @property
+    def source_id(self) -> str:
+        return f"eta-law6-2025-form-{self.number.replace('/', '-')}"
+
+    @property
+    def url(self) -> str:
+        return f"{_FORMS_GUIDE}#page={self.page}"
+
+    def matches(self, package: FacilitationPackage) -> bool:
+        return (package.id == self.source_id and package.source == "official" and package.document_type == "form"
+                and package.source_url == self.url and self.excerpt in package.details_ar)
+
+
+_SIMPLIFIED_FORM_SCOPE = re.compile(
+    r"\b(?:simplified (?:small business )?(?:(?:tax|taxation) )?(?:regime|scheme|system)|simplified taxation|"
+    r"و?(?:ب?ال|لل|ل|ب)?نظام (?:الضريبي |الضرايب |الضرائب |المحاسبه )?المبسط|"
+    r"(?:ال)?محاسبه (?:الضريبيه )?المبسطه|(?:ال)?معامله (?:الضريبيه )?المبسطه)\b"
+)
+_FORM_LOOKUP = re.compile(
+    r"\b(?:where|which (?:tax |annual |income )*(?:form|application|return)|"
+    r"what (?:tax |annual |income )*(?:form|application|return)|(?:send|show|share|give) (?:me|us)|"
+    r"download|link to|point me to|(?:i need|looking for) (?:a |the )?(?:tax |annual |income )*(?:form|application|return)|"
+    r"how (?:do|can) (?:i|we) (?:apply|join|opt|sign up|register|leave|withdraw|file|submit)|"
+    r"فين|اين|منين|(?:انهي|اي) (?:نموذج|استماره|طلب|اقرار)|(?:ممكن )?(?:تبعتلي|ابعتلي|توريني|وريني)|"
+    r"(?:عايز|عاوز|محتاج|ممكن) (?:ال)?(?:نموذج|استماره|طلب|اقرار)|"
+    r"(?:ازاي|كيف) (?:اقدم|اتقدم|انضم|اشترك|اسجل|اطلع|انسحب|الغي|اقدم الاقرار))\b"
+)
+_OTHER_FORM_CONTEXT = re.compile(
+    r"\b(?:vat|value added tax|(?:ال)?قيمه المضافه|quarterly (?:tax )?return|"
+    r"irs|hmrc|united states|united kingdom|france|canada|australia|"
+    r"امريكا|فرنسا|كندا|بريطانيا|السعوديه|الامارات)\b"
+)
+_FORM_PURPOSES = (
+    (re.compile(r"\b(?:join(?:ing)?|apply (?:for|to join)|applying (?:for|to join)|opt(?:ing)? in(?:to)?|"
+                r"enrol(?:l|ment)?|sign up|(?:ال)?انضمام|انضم|اشترك|الاشتراك|التسجيل|اسجل|"
+                r"اقدم (?:بيها )?علي (?:ال)?نظام|اتحاسب بالنظام (?:الضريبي )?المبسط|طلب الاستفاده)\b"),
+     ReviewedForm("1/10", 253, "نموذج 1/10 لطلب الانضمام للنظام الضريبي المبسط",
+                  "Form 1/10, the application to join the simplified tax regime",
+                  "طلب المحاسبة الضريبية وفقًا لنظام المحاسبة المبسط")),
+    (re.compile(r"\b(?:withdraw(?:al|ing)?|opt(?:ing)? out|leav(?:e|ing)|exit(?:ing)?|"
+                r"(?:go|switch|return) back to the (?:regular|standard) tax (?:system|regime)|"
+                r"(?:ال)?عدول|انسحب|الانسحاب|(?:ال)?خروج|اطلع من|"
+                r"(?:ارجع|الرجوع|العوده) (?:\w+ ){0,5}(?:العاديه?|الاصليه?))\b"),
+     ReviewedForm("1/11", 255, "نموذج 1/11 لطلب العدول عن النظام المبسط والعودة للنظام الأصلي",
+                  "Form 1/11, the request to leave the simplified tax regime and return to the standard regime",
+                  "طلب المحاسبة الضريبية وفقًا للنظام الأصلي")),
+    (re.compile(r"\b(?:(?:annual|yearly) (?:income |business |tax )*(?:return|declaration)|income tax return|"
+                r"return (?:\w+ ){0,7}(?:end of the (?:tax )?year|year end)|"
+                r"(?:ال)?اقرار (?:الضريبي )?السنوي|اقرار ضريبه (?:ال)?دخل|"
+                r"اقرار (?:\w+ ){0,5}(?:اخر السنه|نهايه السنه))\b"),
+     ReviewedForm("20", 254, "نموذج 20 للإقرار الضريبي السنوي للمشروعات الخاضعة للنظام المبسط",
+                  "Form 20, the annual tax return for businesses under the simplified tax regime",
+                  "الإقرار الضريبي للمشروعات الخاضعة للقانون رقم 6 لسنة 2025")),
+)
+
+
+def reviewed_form_request(key: str) -> ReviewedForm | None:
+    """Identify an unambiguous request for one of the three reviewed ETA documents."""
+    if not (_SIMPLIFIED_FORM_SCOPE.search(key) and _FORM_LOOKUP.search(key)) or _OTHER_FORM_CONTEXT.search(key):
+        return None
+    matches = [form for purpose, form in _FORM_PURPOSES if purpose.search(key)]
+    return matches[0] if len(matches) == 1 else None

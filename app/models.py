@@ -44,6 +44,8 @@ class FacilitationPackage:
     follow_ups_en: list[str] = field(default_factory=list)
     source: str = "builtin"  # builtin | custom (hot-added through the admin console)
     document_type: DocumentType = ""
+    source_pages: int | None = None
+    source_coverage: str = ""
 
     @classmethod
     def from_dict(cls, d: dict) -> "FacilitationPackage":
@@ -61,6 +63,16 @@ class FacilitationPackage:
 
     def details(self, lang: str) -> str:
         return self.details_ar if lang == "ar" else self.details_en
+
+    @property
+    def uses_extracted_passages(self) -> bool:
+        return self.source == "official" or self.category in ("admin_upload", "admin_url")
+
+    @property
+    def extracted_text(self) -> str:
+        # Older uploads stored the same extracted text under both UI languages.
+        fields = dict.fromkeys((self.details_ar, self.details_en))
+        return "\n".join(field for field in fields if field)
 
     def reference(self, lang: str) -> str:
         return self.source_reference_ar if lang == "ar" else self.source_reference_en

@@ -16,7 +16,7 @@ from statistics import median
 from typing import Literal
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if os.environ.get("TAX_AI_DOTENV", "1") == "1":  # .env settings (GROQ_*, LLM_PROVIDER, tokens); real env vars win
     try:
         from dotenv import load_dotenv
+        load_dotenv(ROOT / ".env.local", override=False)
         load_dotenv(ROOT / ".env", override=False)
     except ImportError:  # python-dotenv is in requirements.txt; tolerate a bare install
         pass
@@ -39,6 +40,7 @@ from .privacy import mask_pii, redact_ticket_text  # noqa: E402
 from .rag import (DEFAULT_FOLLOW_UPS, DISCLAIMER, VOICE_REPEAT, Assistant, SearchVerificationError,  # noqa: E402
                   detect_lang, resolve_voice_language, tokenize)
 from .source_identity import SourceIdentity, file_identity, text_identity, url_identity  # noqa: E402
+from .source_library import index_totals, source_details  # noqa: E402
 from .source_metadata import suggest_metadata  # noqa: E402
 from .store import DuplicateSource, ReplacementConflict, Store, TicketConflict  # noqa: E402
 
@@ -49,10 +51,12 @@ MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 _REDACTED = re.compile(r"\[[A-Z_]+_REDACTED\]")
 
-store = Store(DB_PATH)
+store = Store(DB_PATH, database_url=os.environ.get("TAX_AI_DATABASE_URL"))
 auth.account_lookup = store.staff_for_token
-store.seed_from_json(SEED_PATH)
-OFFICIAL_LOADED = load_corpus(store, OFFICIAL_CORPUS) if os.environ.get("TAX_AI_LOAD_OFFICIAL", "1") == "1" else 0
+if store.backend == "sqlite" or not store.list_packages():
+    store.seed_from_json(SEED_PATH)
+    if os.environ.get("TAX_AI_LOAD_OFFICIAL", "1") == "1":
+        load_corpus(store, OFFICIAL_CORPUS)
 assistant = Assistant(store, get_adapter())  # embeds every passage (startup indexing) for hybrid retrieval
 
 app = FastAPI(title="TAX-02 Tax Facilitation AI Assistant",
@@ -294,7 +298,7 @@ def health() -> dict:
     pkgs = store.list_packages()
     info = assistant.retrieval_info()
     return {"status": "ok", "packages": len(pkgs), "official_documents": sum(1 for p in pkgs if p.source == "official"),
-            "llm": assistant.adapter.name, "llm_status": assistant.adapter.status(), "auth": auth.status(), "database": "sqlite", "today": date.today().isoformat(),
+            "llm": assistant.adapter.name, "llm_status": assistant.adapter.status(), "auth": auth.status(), "database": store.backend, "today": date.today().isoformat(),
             "retrieval_backend": info["retrieval_backend"], "embedding_provider": info["embedding_provider"],
             "retrieval": info, "asr_enabled": asr.is_enabled(), "asr": asr.status(), "ocr": ocr.status(),
             "tts": tts.status(), "voice_call": {"websocket": "/api/voice/ws", "websocket_supported": ws_supported(),
@@ -302,12 +306,16 @@ def health() -> dict:
 
 
 @app.get("/api/search")
-def search(q: str, k: int = 5) -> dict:
+def search(q: str = Query(max_length=4000), k: int = 5) -> dict:
     """Retrieval debug view for judges: hybrid scores (dense cosine + BM25) per entry. Query is PII-masked."""
     masked = _REDACTED.sub(" ", mask_pii(q).text)
-    hits, best_cov = assistant.retrieve(masked)
+    try:
+        hits, best_cov = assistant.retrieve(masked)
+    except SearchVerificationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {"query": masked, "retrieval": assistant.retrieval_info(), "best_coverage": round(best_cov, 3),
             "hits": [{"id": h.pkg.id, "title_ar": h.pkg.title_ar, "title_en": h.pkg.title_en, "source": h.pkg.source,
+                      "source_url": h.pkg.source_url,
                       "score": round(h.score, 3), "bm25": round(h.lexical, 3), "dense": round(h.dense, 3),
                       "coverage": round(h.coverage, 3)} for h in hits[:max(1, min(k, 20))]]}
 
@@ -646,7 +654,7 @@ def knowledge_list(workflow: bool = False) -> dict:
     if workflow:
         version, packages, source_imports, replacements = store.knowledge_library()
         imports = {source["package_id"]: source for source in source_imports}
-        verified = {}
+        verified = None
         try:
             index_version, readiness = assistant.search_readiness()
             if index_version == version:
@@ -654,11 +662,30 @@ def knowledge_list(workflow: bool = False) -> dict:
         except SearchVerificationError as exc:
             log.warning("Could not verify the active source index: %s", exc)
         entries = [{**_pkg_view(pkg, today), "status": status, "import": imports.get(pkg.id),
-                    "search": verified.get(pkg.id, {"status": "unverified"}) if status == "published" else {"status": "inactive"}}
+                    "resource": source_details(pkg, imports.get(pkg.id)),
+                    "search": (verified or {}).get(pkg.id, {"status": "unverified"}) if status == "published" else {"status": "inactive"}}
                    for pkg, status in packages]
-        return {"meta": meta, "count": len(entries), "entries": entries, "replacements": replacements}
+        inventory = index_totals(entries, provider=assistant.embedder.name, backend=store.backend) if verified is not None else None
+        return {"meta": meta, "count": len(entries), "entries": entries, "replacements": replacements, "inventory": inventory}
     entries = [_pkg_view(pkg, today) for pkg in store.list_packages()]
     return {"meta": meta, "count": len(entries), "entries": entries}
+
+
+@app.get("/api/knowledge/{package_id}/passages", dependencies=[Depends(auth.require_admin)])
+def knowledge_passages(package_id: str, page: int = Query(1, ge=1),
+                      language: Literal["ar", "en"] | None = None) -> dict:
+    try:
+        passages = assistant.indexed_source_passages(package_id)
+    except SearchVerificationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    if passages is None:
+        raise HTTPException(status_code=404, detail="No active indexed source")
+    counts = {lang: sum(row["lang"] == lang for row in passages) for lang in ("ar", "en")}
+    matching = [row for row in passages if not language or row["lang"] == language]
+    size = 10
+    start = (page - 1) * size
+    return {"page": page, "page_size": size, "count": len(matching), "languages": counts,
+            "passages": matching[start:start + size]}
 
 
 @app.post("/api/knowledge", status_code=201, dependencies=[Depends(auth.require_admin)])
@@ -1043,7 +1070,7 @@ def _delete_unlinked_source(package_id: str) -> bool:
 
 def _ingest(*, title: str, text: str, source_url: str, kind: str, method: str, filename: str | None,
             effective_date: str | None, expiry_date: str | None, draft: bool, replaces: str | None,
-            identities: list[SourceIdentity], acknowledged: list[str]) -> dict:
+            identities: list[SourceIdentity], acknowledged: list[str], source_pages: int | None = None) -> dict:
     if draft:
         _check_knowledge_dates(effective_date, expiry_date)
     try:
@@ -1051,6 +1078,7 @@ def _ingest(*, title: str, text: str, source_url: str, kind: str, method: str, f
                                              effective_date=effective_date or "", expiry_date=expiry_date)
     except ingest.IngestError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    pkg.source_pages = source_pages
     stats = {"package_id": pkg.id, "kind": kind, "title": pkg.title_en, "source_url": source_url, "filename": filename,
              "method": method, "ocr_used": method == "ocr", "chars": len(text.strip()), "chunks": passages,
              "status": "draft" if draft else "indexed"}
@@ -1058,7 +1086,7 @@ def _ingest(*, title: str, text: str, source_url: str, kind: str, method: str, f
     _save_knowledge(pkg, draft=draft, replaces=replaces, source=stats, identities=keys, acknowledged=acknowledged)
     if draft:
         return {**stats, "indexed_vectors": 0}
-    assistant.reload()  # embeds the new passages into document_chunks (persisted in SQLite)
+    assistant.reload()  # embeds and persists the new passages
     stats["indexed_vectors"] = store.count_chunks(pkg.id)
     return stats
 
@@ -1077,13 +1105,13 @@ async def admin_upload(file: UploadFile = File(...), title: str = Form(""), effe
         identities.append(file_identity(data))
         _check_source_duplicates(identities, acknowledged)
     try:
-        text, method = await run_in_threadpool(ingest.extract_file, name, data)
+        text, method, pages = await run_in_threadpool(ingest.extract_file_source, name, data)
     except ingest.IngestError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
     safe_name = re.sub(r"[^\w.\- ]+", "_", Path(name).name)[:120]
     return _ingest(title=title or Path(safe_name).stem, text=text, source_url="upload://" + safe_name, kind="upload",
                    method=method, filename=safe_name, effective_date=eff, expiry_date=exp, draft=draft, replaces=replaces,
-                   identities=identities, acknowledged=acknowledged)
+                   identities=identities, acknowledged=acknowledged, source_pages=pages)
 
 
 @app.post("/api/admin/url", status_code=201, dependencies=[Depends(auth.require_admin)])
@@ -1092,12 +1120,12 @@ def admin_url(body: UrlIngestIn) -> dict:
     identities = [key] if (key := url_identity(body.url)) else []
     _check_source_duplicates(identities, body.acknowledged_duplicates)
     try:
-        title, text, method, final = ingest.extract_url(body.url, transport=URL_TRANSPORT)
+        title, text, method, final, pages = ingest.extract_url_source(body.url, transport=URL_TRANSPORT)
     except ingest.IngestError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
     return _ingest(title=body.title or title or final, text=text, source_url=final, kind="url", method=method,
                    filename=None, effective_date=eff, expiry_date=exp, draft=body.draft, replaces=body.replaces,
-                   identities=identities, acknowledged=body.acknowledged_duplicates)
+                   identities=identities, acknowledged=body.acknowledged_duplicates, source_pages=pages)
 
 
 @app.get("/api/admin/sources", dependencies=[Depends(auth.require_admin)])

@@ -3,16 +3,20 @@ official ETA corpus ingestion. Offline by default; real OCR / Whisper run when a
 import io
 import json
 import shutil
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
+import httpx
 import pytest
 
 from app import asr, ocr
-from app.embeddings import HashingEmbedder, cosine, get_provider
+from app.embeddings import (QWEN3_ENGLISH_QUERY_INSTRUCTION, QWEN3_MODEL, QWEN3_QUERY_INSTRUCTION, HashingEmbedder,
+                            Qwen3Embedder, cosine, get_provider)
 from app.official import document_to_package, load_corpus, split_passages
-from app.rag import Assistant, tokenize
+from app.rag import Assistant, Hit, SearchVerificationError, tokenize
 from app.store import Store
+from app.tax_answers import question_key, reviewed_form_request
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -63,6 +67,205 @@ def test_provider_selection_falls_back_to_hashing_offline(monkeypatch):
     assert get_provider().name == "hashing"
 
 
+def test_qwen3_uses_retrieval_instruction_for_queries_only(monkeypatch):
+    requests = []
+
+    def ollama(request):
+        assert request.url.path == "/api/embed"
+        body = json.loads(request.content)
+        requests.append(body)
+        assert body["model"] == QWEN3_MODEL and body["truncate"] is False
+        return httpx.Response(200, json={"model": QWEN3_MODEL, "embeddings": [
+            [2.0] + [0.0] * 1023 for _ in body["input"]
+        ]})
+
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "qwen3")
+    provider = get_provider()
+    assert isinstance(provider, Qwen3Embedder)
+    provider._client.close()
+    with httpx.Client(transport=httpx.MockTransport(ollama)) as mocked:
+        provider._client = mocked
+        assert len(provider.embed(["نص القانون"] * 17)) == 17
+        query = "إيه شروط التيسير؟"
+        assert provider.embed_one(query) == [1.0] + [0.0] * 1023
+        english_query = "What are the conditions for the simplified scheme?"
+        assert provider.embed_one(english_query) == [1.0] + [0.0] * 1023
+    assert [len(r["input"]) for r in requests] == [16, 1, 1, 1]
+    assert requests[0]["input"][0] == "نص القانون"
+    assert requests[2]["input"][0] == f"Instruct: {QWEN3_QUERY_INSTRUCTION}\nQuery:{query}"
+    assert requests[3]["input"][0] == f"Instruct: {QWEN3_ENGLISH_QUERY_INSTRUCTION}\nQuery:{english_query}"
+
+
+def test_failed_qwen3_reindex_preserves_stored_vectors():
+    store = Store(":memory:")
+    store.seed_from_json(SEED)
+    Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
+    old_vectors = [(c.id, c.embedding_model, c.embedding) for c in store.list_chunks()]
+    provider = Qwen3Embedder()
+    provider._client.close()
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(503))) as mocked:
+        provider._client = mocked
+        with pytest.raises(SearchVerificationError):
+            Assistant(store, embedder=provider)
+    assert [(c.id, c.embedding_model, c.embedding) for c in store.list_chunks()] == old_vectors
+
+
+def test_qwen3_hybrid_balances_rank_and_applies_confidence_filter():
+    store = Store(":memory:")
+    store.seed_from_json(SEED)
+    lexical, semantic, weak = store.list_packages()[:3]
+    hits = [Hit(lexical, 0, .45, lexical=50, dense=.40),
+            Hit(semantic, 0, .08, lexical=0, dense=.64),
+            Hit(weak, 0, .90, lexical=49, dense=.35)]
+    ranked, _ = Assistant._rank_hits(hits, Qwen3Embedder.dense_threshold,
+                                     Qwen3Embedder.dense_floor, Qwen3Embedder.hybrid_semantic_weight)
+    assert [hit.pkg.id for hit in ranked] == [semantic.id, lexical.id]
+
+
+@pytest.mark.parametrize(("scores", "matches"), [
+    ((.54, .50, .40, .39, .37), 2),
+    ((.54, .50, .47, .46, .44), 0),
+    ((.51, .49, .39, .37, .36), 0),
+])
+def test_english_arabic_passage_admission_requires_a_strong_query_peak(scores, matches):
+    store = Store(":memory:")
+    store.seed_from_json(SEED)
+    packages = store.list_packages()[:5]
+    hits = [Hit(pkg, 0, 0, dense=score) for pkg, score in zip(packages, scores)]
+    ranked, _ = Assistant._rank_hits(hits, .57, .38, .90, cross_language=frozenset(pkg.id for pkg in packages))
+    assert [hit.pkg.id for hit in ranked] == [pkg.id for pkg in packages[:matches]]
+
+
+def test_english_search_matches_exact_instrument_number_year_and_type(monkeypatch):
+    store = Store(":memory:")
+    for source_id in ("eta-law-no-7-of-2025", "eta-law-no-7-of-2026", "eta-qarar-no-7-of-2025"):
+        store.upsert_package(document_to_package({"id": source_id, "title_ar": "مستند رسمي",
+            "text": "نص المستند الرسمي والمادة الأولى", "url": f"https://example.test/{source_id}.pdf"}))
+    provider = Qwen3Embedder()
+    monkeypatch.setattr(provider, "embed", lambda texts: [[1.0] + [0.0] * 1023 for _ in texts])
+    assistant = Assistant(store, embedder=provider)
+    packages = store.list_packages()
+    assert len(assistant._current_index().arabic_only) == 3
+    monkeypatch.setattr(assistant, "_score_hits", lambda index, query: [Hit(pkg, 0, .1, dense=.47) for pkg in packages])
+
+    assert [hit.pkg.id for hit in assistant.retrieve("Find LAW No. 7/2025")[0]] == ["eta-law-no-7-of-2025"]
+    assert [hit.pkg.id for hit in assistant.retrieve("Decision 7 of 2025")[0]] == ["eta-qarar-no-7-of-2025"]
+    assert assistant.retrieve("Find Law 7 of 2024")[0] == []
+
+
+def test_numbered_official_forms_rank_above_documents_that_mention_them(monkeypatch):
+    store = Store(":memory:")
+    for form in ("1-10", "1-11", "20"):
+        source_id = f"eta-law6-2025-form-{form}"
+        title = f"نموذج رقم {form.replace('-', '/')}"
+        store.upsert_package(document_to_package({
+            "id": source_id, "title_ar": title, "text": f"{title} للمشروعات الخاضعة للنظام المبسط",
+            "category": "eta_public_resource", "document_type": "form",
+            "url": f"https://example.test/forms.pdf#page={form}",
+            "keywords_ar": ["قرار وزير المالية رقم 420 لسنة 2025"],
+        }))
+    store.upsert_package(document_to_package({
+        "id": "eta-law-no-6-of-2025", "title_ar": "قانون النظام المبسط",
+        "text": "القانون يشير إلى نموذج رقم 20", "url": "https://example.test/law.pdf",
+    }))
+    provider = Qwen3Embedder()
+    monkeypatch.setattr(provider, "embed", lambda texts: [[1.0] + [0.0] * 1023 for _ in texts])
+    assistant = Assistant(store, embedder=provider)
+    packages = store.list_packages()
+    monkeypatch.setattr(assistant, "_score_hits", lambda index, query: [
+        Hit(pkg, 0, .1, dense=.72 if pkg.document_type != "form" else .47) for pkg in packages
+    ])
+
+    for query, form in (
+        ("Find Form No. 20 for Law 6 of 2025", "20"),
+        ("Find Form 1-11 under Decree 420 of 2025", "1-11"),
+        ("Show me Form #20", "20"),
+        ("فين النموذج رقم (١ / ١٠) حسب قرار ٤٢٠ لسنة ٢٠٢٥؟", "1-10"),
+    ):
+        first = assistant.retrieve(query)[0][0]
+        assert first.pkg.id == f"eta-law6-2025-form-{form}"
+        assert first.pkg.source_url == f"https://example.test/forms.pdf#page={form}"
+    for query in ("Find Form 20 under Law 6 of 2026", "Form 20 under Decree 777 of 2025",
+                  "عايز نموذج ٢٠ الخاص بالقانون رقم ٩١ لسنة ٢٠٠٥",
+                  "Find Form 201", "Find Form 20/2025", "Find Law 6 of 2025"):
+        assert all(hit.pkg.document_type != "form" for hit in assistant.retrieve(query)[0])
+
+
+def test_natural_form_lookup_ranks_and_cites_only_the_reviewed_eta_page(monkeypatch):
+    cases = (
+        ("Where do I apply for the simplified tax scheme for my shop?", "1/10", 253),
+        ("فين ألاقي طلب الانضمام للنظام الضريبي المبسط؟", "1/10", 253),
+        ("Can you send me the application for withdrawing from the simplified tax regime?", "1/11", 255),
+        ("عايز أطلع من نظام الضرايب المبسط. أقدم أنهي طلب؟", "1/11", 255),
+        ("Where can I get the yearly tax return for a business in the simplified tax regime?", "20", 254),
+        ("أنهي إقرار ضريبة دخل أستخدمه لو بتحاسب بالنظام المبسط؟", "20", 254),
+    )
+    store = Store(":memory:")
+    for query, number, page in cases[::2]:
+        form = reviewed_form_request(question_key(query))
+        assert form and form.number == number and form.page == page
+        store.upsert_package(document_to_package({
+            "id": form.source_id, "title_ar": form.title_ar, "text": form.excerpt,
+            "category": "eta_public_resource", "document_type": "form", "url": form.url,
+        }))
+    provider = Qwen3Embedder()
+    monkeypatch.setattr(provider, "embed", lambda texts: [[1.0] + [0.0] * 1023 for _ in texts])
+    assistant = Assistant(store, embedder=provider)
+    packages = store.list_packages()
+    monkeypatch.setattr(assistant, "_score_hits", lambda index, query: [Hit(pkg, 0, .1, dense=.47) for pkg in packages])
+
+    for query, number, page in cases:
+        first = assistant.retrieve(query)[0][0].pkg
+        reply = assistant.answer(query)
+        assert first.id == reply["topic_id"] and number in reply["answer"]
+        assert reply["answered_by"] == "verified-source" and reply["evidence"]
+        assert reply["citations"][0]["source_url"] == first.source_url
+        assert first.source_url.endswith(f".pdf#page={page}")
+
+    for query in ("Can I leave the simplified tax regime early?", "فين إقرار القيمة المضافة للنظام المبسط؟",
+                  "فين ألاقي الإقرار السنوي للنظام المبسط الخاص بالقانون رقم ٩١ لسنة ٢٠٠٥؟",
+                  "Where can I find the annual tax return for the simplified regime in France?"):
+        assert not assistant.answer(query)["citations"]
+        assert assistant.retrieve(query)[0] == []
+
+    form = reviewed_form_request(question_key(cases[0][0]))
+    pkg = store.get_package(form.source_id)
+    store.upsert_package(replace(pkg, source_url="https://example.test/forms.pdf"))
+    assert not assistant.answer(cases[0][0])["citations"]
+
+
+def test_public_media_remains_searchable_without_displacing_the_law(monkeypatch):
+    store = Store(":memory:")
+    provider = Qwen3Embedder()
+    monkeypatch.setattr(provider, "embed", lambda texts: [[1.0] + [0.0] * 1023 for _ in texts])
+    assistant = Assistant(store, embedder=provider)
+    law = document_to_package({"id": "eta-law-no-6-of-2025", "title_ar": "قانون تيسيرات المشروعات الصغيرة",
+        "text": "هذا هو النص الرسمي للتيسيرات الضريبية للمشروعات الصغيرة", "url": "https://example.test/law.pdf"})
+    media = replace(law, id="eta-media-video", category="eta_media", source_url="https://example.test/video")
+    monkeypatch.setattr(assistant, "_score_hits", lambda index, query: [
+        Hit(law, 0, .5, lexical=2, dense=.65),
+        Hit(media, 0, .5, lexical=2, dense=.71),
+    ])
+    assert [h.pkg.id for h in assistant.retrieve("ما هي تيسيرات المشروعات الصغيرة؟")[0]] == [law.id, media.id]
+    monkeypatch.setattr(assistant, "_score_hits", lambda index, query: [
+        Hit(law, 0, .1, lexical=0, dense=.40),
+        Hit(media, 0, .6, lexical=4, dense=.57, title_matches=3),
+    ])
+    assert [h.pkg.id for h in assistant.retrieve("ندوة تيسيرات المشروعات الصغيرة")[0]] == [media.id]
+
+
+def test_search_returns_unavailable_if_query_embedding_fails(client, monkeypatch):
+    from app.main import assistant
+
+    def unavailable(_query):
+        raise httpx.ConnectError("embedding server offline")
+
+    monkeypatch.setattr(assistant.embedder, "embed_one", unavailable)
+    response = client.get("/api/search", params={"q": "تسوية النزاع الضريبي"})
+    assert response.status_code == 503
+    assert "embedding provider" in response.json()["detail"]
+
+
 def test_health_exposes_vector_retrieval(client):
     j = client.get("/api/health").json()
     assert j["embedding_provider"] == "hashing" and "dense-vector" in j["retrieval_backend"]
@@ -86,6 +289,41 @@ def test_search_endpoint_ranks_by_hybrid_score(client):
     assert all(h["dense"] >= 0 for h in j["hits"])
     scores = [h["score"] for h in j["hits"]]
     assert scores == sorted(scores, reverse=True)
+
+
+def test_official_tax_material_excludes_demo_sources_from_bilingual_search():
+    store = Store(":memory:")
+    store.seed_from_json(SEED)
+    assistant = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
+    demo = store.get_package("simplified-regime-sme")
+    demo_only = store.get_package("early-settlement-window-sample")
+    contest = document_to_package({"id": "track-brief", "publisher": "itida", "category": "itida_track",
+                                  "url": "https://impacthackathon.itida.gov.eg/tracks/TAX-02",
+                                  "title_ar": "قواعد المسابقة", "text": "هذه المادة تصف قواعد المسابقة ولا تفسر التشريعات."})
+    store.upsert_package(contest)
+    queries = [demo.title_en, demo.title_ar]
+    for query in queries:
+        assert assistant.retrieve(query)[0][0].pkg.id == demo.id
+    assert assistant.retrieve(demo_only.title_en)[0][0].pkg.id == demo_only.id
+
+    official = document_to_package({"id": "eta-law-6", "url": "https://www.eta.gov.eg/law-6.pdf",
+                                   "title_ar": demo.title_ar, "title_en": demo.title_en,
+                                   "text": "يحدد المستند الرسمي شروط النظام الضريبي المبسط للمشروعات الصغيرة."})
+    store.upsert_package(official)
+    for query in queries:
+        hits, _ = assistant.retrieve(query)
+        assert all(hit.pkg.source != "builtin" for hit in hits)
+    assert assistant.retrieve(demo.title_ar)[0][0].pkg.id == official.id
+    assert all(hit.pkg.source != "builtin" for hit in assistant.retrieve(demo_only.title_en)[0])
+    _, readiness = assistant.search_readiness()
+    assert readiness[demo.id] == {"status": "inactive"}
+    assert readiness[official.id]["status"] == "ready"
+    assert store.get_package(demo.id) is not None
+
+    custom = replace(official, id="staff-checklist", source="custom", category="admin_link",
+                     title_en="Contractor record checklist", details_en="Contractor record checklist and invoices.")
+    store.upsert_package(custom)
+    assert any(hit.pkg.id == custom.id for hit in assistant.retrieve(custom.title_en)[0])
 
 
 def test_dense_retrieval_rescues_query_with_no_lexical_overlap():
@@ -122,6 +360,19 @@ def test_embeddings_persist_and_are_reused(tmp_path):
     s2.seed_from_json(SEED)  # restart: re-seeding keeps vectors of unchanged passages
     assert all(c.embedding is not None for c in s2.list_chunks())
     assert len(first) == len(s2.list_chunks())
+
+
+@pytest.mark.parametrize(("text", "lang"), [
+    ("Keep the original expense ledger and receipts for the project.", "en"),
+    ("احتفظ بدفتر المصروفات الأصلي وإيصالات المشروع عند المراجعة.", "ar"),
+])
+def test_uploaded_source_creates_one_native_passage(text, lang):
+    from app.ingest import build_package, extract_file
+
+    original, method = extract_file("audit.txt", text.encode("utf-8"))
+    package, count = build_package(title="Audit source", text=original, source_url="", kind="upload", method=method)
+    assert count == 1
+    assert [(chunk.lang, chunk.text) for chunk in Store.package_chunks(package)] == [(lang, text)]
 
 
 @pytest.mark.skipif(not __import__("app.embeddings", fromlist=["x"]).sentence_transformers_installed(),
@@ -502,7 +753,8 @@ def test_official_packages_and_citations_show_verified_dates_not_placeholder():
     for did, (eff, exp) in VERIFIED_DATES.items():
         pkg = store.get_package(did)
         assert pkg.source == "official" and pkg.effective_date == eff and pkg.expiry_date == exp, did
-        assert pkg.details_ar.startswith("مصدر التحقق من تاريخ السريان") and pkg.details_en.startswith("Effective-date source"), did
+        assert "مصدر التحقق من تاريخ السريان" in pkg.summary_ar and "Effective-date source" in pkg.summary_en, did
+        assert not pkg.details_en, did
     assert "inherited" in store.get_package("eta-instructions-no-17-of-2025").summary_en
     assert "month" in store.get_package("eta-decision-no-90-of-2025").summary_en
     a = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))

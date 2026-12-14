@@ -126,15 +126,21 @@ def ocr_pdf_bytes(data: bytes, max_pages: int | None = None, dpi: int | None = N
 
 def extract_pdf(data: bytes, min_chars: int | None = None, max_pages: int | None = None) -> tuple[str, str]:
     """Return (text, method) where method is "text-layer" or "ocr"."""
-    text, _ = pdf_text_layer(data)
+    text, method, _ = extract_pdf_source(data, min_chars, max_pages)
+    return text, method
+
+
+def extract_pdf_source(data: bytes, min_chars: int | None = None,
+                       max_pages: int | None = None) -> tuple[str, str, int]:
+    text, pages = pdf_text_layer(data)
     if len(text.replace("\n", "").strip()) >= (OCR_MIN_CHARS if min_chars is None else min_chars):
-        return text, "text-layer"
+        return text, "text-layer", pages
     try:
-        return ocr_pdf_bytes(data, max_pages=max_pages), "ocr"
+        return ocr_pdf_bytes(data, max_pages=max_pages), "ocr", pages
     except OCRUnavailable:
         if text:
-            return text, "text-layer"
-        return "", "text-layer (ocr-unavailable)"
+            return text, "text-layer", pages
+        return "", "text-layer (ocr-unavailable)", pages
 
 
 def extract_document(filename: str, data: bytes) -> tuple[str, str]:

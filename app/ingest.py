@@ -24,6 +24,7 @@ from urllib.parse import urljoin, urlparse
 import httpx
 
 from . import ocr
+from .language import group_passages
 from .models import FacilitationPackage
 from .official import split_passages
 
@@ -131,6 +132,11 @@ def html_text(html: str) -> tuple[str, str]:
 
 def extract_file(filename: str, data: bytes) -> tuple[str, str]:
     """Return (text, method) for an uploaded file. method: plain-text | text-layer | ocr | docx | html."""
+    text, method, _ = extract_file_source(filename, data)
+    return text, method
+
+
+def extract_file_source(filename: str, data: bytes) -> tuple[str, str, int | None]:
     name = (filename or "").lower().strip()
     if not name.endswith(FILE_TYPES):
         raise IngestError("Unsupported file type. Allowed: " + ", ".join(FILE_TYPES), status=415)
@@ -139,13 +145,16 @@ def extract_file(filename: str, data: bytes) -> tuple[str, str]:
     if not data:
         raise IngestError("Empty file")
     if name.endswith(".docx"):
-        return docx_text(data), "docx"
+        return docx_text(data), "docx", None
     if name.endswith((".html", ".htm")):
-        return html_text(data.decode("utf-8", errors="replace"))[1], "html"
+        return html_text(data.decode("utf-8", errors="replace"))[1], "html", None
     try:
+        if name.endswith(".pdf"):
+            return ocr.extract_pdf_source(data)
         if name.endswith(".md"):
             name = name[:-3] + ".txt"
-        return ocr.extract_document(name, data)
+        text, method = ocr.extract_document(name, data)
+        return text, method, None
     except ocr.OCRUnavailable as exc:
         raise IngestError("OCR unavailable: %s" % exc, status=501) from exc
     except ocr.ExtractionError as exc:
@@ -227,20 +236,25 @@ def fetch_url(url: str, transport: httpx.BaseTransport | None = None) -> tuple[b
 
 def extract_url(url: str, transport: httpx.BaseTransport | None = None) -> tuple[str, str, str, str]:
     """Return (title, text, method, final_url)."""
+    title, text, method, final, _ = extract_url_source(url, transport)
+    return title, text, method, final
+
+
+def extract_url_source(url: str, transport: httpx.BaseTransport | None = None) -> tuple[str, str, str, str, int | None]:
     try:
         body, ctype, final = fetch_url(url, transport=transport)
     except httpx.HTTPError as exc:
         raise IngestError("Could not fetch the URL: %s" % type(exc).__name__, status=502) from exc
     path = urlparse(final).path.lower()
     if "pdf" in ctype or path.endswith(".pdf") or body[:5] == b"%PDF-":
-        text, method = extract_file("remote.pdf", body)
+        text, method, pages = extract_file_source("remote.pdf", body)
         title = re.sub(r"[_\-]+", " ", path.rsplit("/", 1)[-1].rsplit(".", 1)[0]).strip()
-        return title, text, method, final
+        return title, text, method, final, pages
     if "html" in ctype or body.lstrip()[:1] == b"<":
         title, text = html_text(body.decode("utf-8", errors="replace"))
-        return title, text, "html", final
+        return title, text, "html", final, None
     if ctype.startswith("text/"):
-        return "", body.decode("utf-8", errors="replace"), "plain-text", final
+        return "", body.decode("utf-8", errors="replace"), "plain-text", final, None
     raise IngestError("Unsupported content type: %s" % (ctype or "unknown"), status=415)
 
 
@@ -252,7 +266,7 @@ def build_package(*, title: str, text: str, source_url: str, kind: str, effectiv
     if not passages:
         raise IngestError("No readable text was extracted (%s)" % (method or "extraction"))
     title = (title or "").strip()[:200] or passages[0][:80]
-    body = "\n".join(passages)  # same passages under both languages so AR and EN questions retrieve them
+    native = group_passages(passages)
     is_url = kind == "url"
     ref_ar = ("رابط أضافه مسؤول النظام — %s" if is_url else "مستند رفعه مسؤول النظام — %s") % title
     ref_en = ("Admin-added link — %s" if is_url else "Admin-uploaded document — %s") % title
@@ -263,6 +277,6 @@ def build_package(*, title: str, text: str, source_url: str, kind: str, effectiv
         source_url=source_url, effective_date=effective_date or "", expiry_date=expiry_date or None,
         summary_ar="%s — نص مستخرج آليًا%s، أضافه مسؤول النظام بتاريخ %s." % (title, method_txt, date.today().isoformat()),
         summary_en="%s — text extracted automatically%s, added by an administrator on %s." % (title, method_txt, date.today().isoformat()),
-        details_ar=body, details_en=body,
+        details_ar="\n".join(native["ar"]), details_en="\n".join(native["en"]),
         keywords_ar=[title], keywords_en=[title], follow_ups_ar=[], follow_ups_en=[], source="custom")
     return pkg, len(passages)

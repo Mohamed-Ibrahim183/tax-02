@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from app.embeddings import HashingEmbedder
-from app.official import document_to_package, load_corpus
+from app.official import document_to_package, index_public_corpus, load_corpus
 from app.rag import Assistant, tokenize
 from app.store import Store
 
@@ -32,6 +32,40 @@ def _manifest():
 
 def _corpus():
     return {d["id"]: d for d in json.loads(CORPUS.read_text(encoding="utf-8"))["documents"]}
+
+
+def test_public_corpus_publishes_with_source_vectors_and_citations(tmp_path):
+    path = tmp_path / "public.json"
+    sources = [
+        {"id": "public-hub", "url": "https://example.test/eta-hub", "publisher": "eta_public_resource",
+         "extraction_method": "original-html", "title_ar": "مبادرة التسهيلات الضريبية",
+         "text": "مبادرة التسهيلات الضريبية تشمل أدلة ونماذج رسمية باللغة العربية."},
+        {"id": "public-guide", "url": "https://example.test/eta-guide.pdf", "title_ar": "",
+         "title_en": "Payroll guide", "text": "This official guide contains payroll registration documentation."},
+    ]
+    path.write_text(json.dumps({"documents": sources}, ensure_ascii=False), encoding="utf-8")
+    store = Store()
+    embedder = HashingEmbedder(tokenizer=tokenize)
+    written = index_public_corpus(store, path, embedder)
+    assert set(written) == {doc["id"] for doc in sources}
+    assert store.version == 1
+    assert {c.lang for c in store.list_chunks()} == {"en", "ar"}
+    assert all(c.embedding_model == embedder.name and c.embedding for c in store.list_chunks())
+    assert {c.source_url for c in store.list_citations()} == {doc["url"] for doc in sources}
+    assert "PDF" not in store.get_package("public-hub").summary_en
+
+
+def test_public_corpus_does_not_publish_incomplete_embeddings(tmp_path, monkeypatch):
+    path = tmp_path / "public.json"
+    path.write_text(json.dumps({"documents": [{"id": "public-guide", "url": "https://example.test/guide.pdf",
+        "title_ar": "", "title_en": "Payroll guide", "text": "This official guide contains payroll documentation."}]}),
+        encoding="utf-8")
+    store = Store()
+    embedder = HashingEmbedder(tokenizer=tokenize)
+    monkeypatch.setattr(embedder, "embed", lambda texts: [])
+    with pytest.raises(ValueError, match="Invalid embeddings"):
+        index_public_corpus(store, path, embedder)
+    assert store.list_packages() == store.list_chunks() == [] and store.version == 0
 
 
 def test_parse_eta_news_reads_title_date_and_body_from_the_saved_snapshot():
@@ -140,6 +174,30 @@ def test_guide_was_reocred_page_by_page_and_grew():
     assert g["chars"] > c["chars_before_reocr"] == 24485
     assert all(p["chars"] > 0 for p in c["pages_ocr"])  # no page came out empty
     assert c["page_chars_avg"] == round(sum(p["chars"] for p in c["pages_ocr"]) / 48)
+
+
+def test_official_search_indexes_native_passages_and_keeps_citations(tmp_path):
+    arabic = "يوضح المصدر كيفية الاحتفاظ بدفتر خاص بنفقات المشروع."
+    english = "Keep a dedicated expense ledger for the project."
+    ar = {"id": "eta-original-ar", "url": "https://www.eta.gov.eg/original-ar.pdf",
+          "title_ar": "سجلات المشروع", "title_en": "Translated project title", "text": arabic,
+          "date_source_note_ar": "التاريخ من المستند الأصلي", "date_source_note": "Date from the original"}
+    en = {"id": "eta-original-en", "url": "https://www.eta.gov.eg/original-en.pdf",
+          "title_ar": "عنوان العرض بالعربية", "title_en": "Original English guidance", "text": english}
+    corpus = tmp_path / "official_corpus.json"
+    corpus.write_text(json.dumps({"documents": [ar, en]}, ensure_ascii=False), encoding="utf-8")
+    store = Store(":memory:")
+    assert load_corpus(store, corpus) == 2
+    package = store.get_package(ar["id"])
+    assert not package.details_en and "Date from the original" in package.summary_en
+    assistant = Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize))
+    assert {(chunk.package_id, chunk.lang, chunk.text) for chunk in store.list_chunks() if chunk.embedding} == {
+        (ar["id"], "ar", ar["title_ar"]), (ar["id"], "ar", arabic),
+        (en["id"], "en", en["title_en"]), (en["id"], "en", english),
+    }
+    assert {citation.source_url for citation in store.list_citations()} == {ar["url"], en["url"]}
+    hits, _ = assistant.retrieve("dedicated expense ledger")
+    assert hits and hits[0].pkg.source_url == en["url"]
 
 
 @pytest.fixture(scope="module")

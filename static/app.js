@@ -160,7 +160,7 @@
       field_follow_ar: "Arabic follow-ups (one per line)", field_follow_en: "English follow-ups (one per line)",
       add_source: "Add source", source_upload_file: "Upload a file", source_import_link: "Import a link", source_enter_manually: "Enter manually",
       source_type: "Source type", source_all_types: "All types", source_file: "File upload", source_link: "Imported link", source_manual: "Manual entry",
-      source_search: "Search sources", source_search_hint: "Title, reference, or filename", source_clear: "Clear filters", review_queue: "Review queue",
+      source_search: "Search sources", source_search_hint: "Title, filename, or source URL", source_clear: "Clear filters", review_queue: "Review queue",
       source_results: "Results", source_empty: "No sources to display.", source_no_match: "No sources match your search or filters.",
       source_loading: "Loading sources…", source_load_error: "Could not load sources.", source_retry: "Retry",
       source_dates: "Dates", source_no_dates: "No dates added", source_open: "Open", source_close: "Close", source_cancel: "Cancel",
@@ -174,6 +174,20 @@
       source_method_plain: "Plain text", source_method_pdf: "PDF text layer", source_method_ocr: "Optical character recognition (OCR)",
       search_readiness: "Search readiness", search_ready: "Search ready", search_unverified: "Unverified", search_inactive: "Outside search",
       search_indexed_passages: "Searchable passages", search_provider: "Embedding model", search_publishing: "Verifying the search index…",
+      index_title: "Search index", index_sources: "Indexed sources", index_passages: "Embedded passages",
+      index_pdfs: "PDF files", index_pdf_pages: "PDF pages", index_forms: "Forms", index_forms_note: "Includes forms in PDFs",
+      index_pdf_records: "{n} source records", index_page_coverage: "Page counts for {known} of {total} PDFs",
+      index_video_transcripts: "{n} transcripts", index_video_descriptions: "{n} descriptions",
+      index_video_metadata: "{n} title only", index_video_unknown: "{n} other",
+      format_pdf: "PDF", format_web: "Web pages", format_video: "Videos", format_playlist: "Playlists",
+      format_image: "Images", format_spreadsheet: "Spreadsheets", format_document: "Document", format_data: "Data file",
+      format_audio: "Audio", format_record: "Record", format_other: "Other formats", resource_format: "Format",
+      resource_open: "View source", source_citation_page: "Cited page", source_total_pages: "Pages in PDF",
+      coverage_body: "Transcript", coverage_publisher_description: "Publisher description", coverage_metadata_only: "Title only",
+      source_pagination: "Pagination", source_previous: "Previous", source_next: "Next",
+      source_page: "Page {page} of {total}", source_range: "{first}–{last} of {total} sources",
+      passage_all_languages: "All languages", passage_ar: "Arabic", passage_en: "English",
+      passage_heading: "Passage {n} · {language}", passage_empty: "No passages in this language.", passage_total: "{n} passages",
       search_publish_failed: "Search verification failed. Check this source’s status and try publishing again.",
       search_published: "Published and verified in search.", replacement_published: "Replacement published and verified in search.",
       source_replace: "Replace source", source_replacement_title: "Add replacement draft", replacement_history: "Replacement history",
@@ -214,7 +228,7 @@
       field_follow_ar: "أسئلة المتابعة بالعربية (سؤال في كل سطر)", field_follow_en: "أسئلة المتابعة بالإنجليزية (سؤال في كل سطر)",
       add_source: "إضافة مصدر", source_upload_file: "رفع ملف", source_import_link: "استيراد رابط", source_enter_manually: "إدخال يدوي",
       source_type: "نوع المصدر", source_all_types: "كل الأنواع", source_file: "ملف مرفوع", source_link: "رابط مستورد", source_manual: "مدخل يدوي",
-      source_search: "البحث في المصادر", source_search_hint: "العنوان أو المرجع أو اسم الملف", source_clear: "مسح الفلاتر", review_queue: "قائمة المراجعة",
+      source_search: "البحث في المصادر", source_search_hint: "العنوان أو اسم الملف أو رابط المصدر", source_clear: "مسح الفلاتر", review_queue: "قائمة المراجعة",
       source_results: "النتائج", source_empty: "لا توجد مصادر لعرضها.", source_no_match: "لا توجد مصادر تطابق البحث أو الفلاتر.",
       source_loading: "جارٍ تحميل المصادر…", source_load_error: "تعذّر تحميل المصادر.", source_retry: "إعادة المحاولة",
       source_dates: "التواريخ", source_no_dates: "لم تُضف تواريخ", source_open: "فتح", source_close: "إغلاق", source_cancel: "إلغاء",
@@ -228,6 +242,19 @@
       source_method_plain: "نص عادي", source_method_pdf: "طبقة النص في ملف PDF", source_method_ocr: "التعرّف الضوئي على الحروف (OCR)",
       search_readiness: "جاهزية البحث", search_ready: "جاهز للبحث", search_unverified: "غير متحقق منه", search_inactive: "خارج البحث",
       search_indexed_passages: "المقاطع المتاحة للبحث", search_provider: "نموذج التضمين", search_publishing: "جارٍ التحقق من فهرس البحث…",
+      index_title: "فهرس البحث", index_sources: "المصادر المفهرسة", index_passages: "المقاطع المضمَّنة",
+      index_pdfs: "ملفات PDF", index_pdf_pages: "صفحات ملفات PDF", index_forms: "النماذج", index_forms_note: "تشمل النماذج داخل ملفات PDF",
+      index_pdf_records: "{n} سجل في المكتبة", index_page_coverage: "عدد الصفحات معروف في {known} من {total} ملف",
+      index_video_transcripts: "{n} نص مفرّغ", index_video_descriptions: "{n} وصف", index_video_metadata: "{n} عنوان فقط", index_video_unknown: "{n} أخرى",
+      format_pdf: "PDF", format_web: "صفحات ويب", format_video: "فيديوهات", format_playlist: "قوائم تشغيل",
+      format_image: "صور", format_spreadsheet: "جداول البيانات", format_document: "مستند", format_data: "ملف بيانات",
+      format_audio: "صوت", format_record: "سجل", format_other: "أنواع أخرى", resource_format: "الصيغة",
+      resource_open: "عرض المصدر", source_citation_page: "صفحة المرجع", source_total_pages: "عدد صفحات PDF",
+      coverage_body: "نص مفرّغ", coverage_publisher_description: "وصف الناشر", coverage_metadata_only: "العنوان فقط",
+      source_pagination: "التنقّل بين الصفحات", source_previous: "السابق", source_next: "التالي",
+      source_page: "الصفحة {page} من {total}", source_range: "{first}–{last} من {total} مصدر",
+      passage_all_languages: "كل اللغات", passage_ar: "العربية", passage_en: "الإنجليزية",
+      passage_heading: "المقطع {n} · {language}", passage_empty: "لا توجد مقاطع بهذه اللغة.", passage_total: "{n} مقطع",
       search_publish_failed: "تعذّر التحقق من فهرس البحث. تحقّق من حالة المصدر ثم أعد محاولة النشر.",
       search_published: "تم النشر والتحقق من جاهزية البحث.", replacement_published: "تم نشر المصدر البديل والتحقق من جاهزيته للبحث.",
       source_replace: "استبدال المصدر", source_replacement_title: "إضافة مسودة بديلة", replacement_history: "سجل الاستبدال",
@@ -348,6 +375,7 @@
 
   var state = { ui: "ar", mode: "external", session: null, file: null, busy: false, tickets: [], health: null,
     sources: [], replacements: [], replacementTarget: null, sourceId: null, sourceLoad: "idle", sourceRequest: 0, statsRequest: 0,
+    inventory: null, sourcePage: 1, passagePage: 1, passageRequest: 0, passages: null, passageLoad: "idle",
     role: "customer", token: "", devMode: false, period: "week", embed: false, staff: false, receipt: false,
     activeTab: null, ticketId: null, ticketFilter: "unassigned", ticketRequest: 0 };
   var SS_ROLE = "tax02.staff.role", SS_TOKEN = "tax02.token";
@@ -414,6 +442,7 @@
     if (state.staffIdentity) {
       $("#roleName").textContent = t("role_" + state.role);
       if (state.activeTab) showTab(state.activeTab, true);
+      if ($("#indexedPassages").open) renderPassages();
     }
   }
   function renderPresets() {
@@ -1228,9 +1257,70 @@
       return (digit.charCodeAt(0) & 15).toString();
     }).toLowerCase();
   }
+  var sourcePageSize = 20;
+  function libraryNumber(value) { return Number(value).toLocaleString(state.ui); }
+  function libraryText(key, values) {
+    return t(key).replace(/\{(\w+)\}/g, function (_, name) { return values[name]; });
+  }
+  function renderInventory() {
+    var inventory = state.sourceLoad === "ready" ? state.inventory : null;
+    var format = inventory ? inventory.formats : {};
+    var counts = {
+      indexSources: inventory?.sources, indexPassages: inventory?.passages,
+      indexPdfs: inventory?.pdf_files, indexPdfPages: inventory && (!inventory.pdf_files || inventory.pdfs_with_page_count) ?
+        inventory.pdf_pages : undefined,
+      indexWeb: inventory?.web_pages, indexVideos: inventory?.videos,
+      indexForms: inventory?.forms
+    };
+    Object.keys(counts).forEach(function (id) { $("#" + id).textContent = counts[id] == null ? "—" : libraryNumber(counts[id]); });
+    var engine = $("#indexEngine");
+    var model = inventory && inventory.provider;
+    engine.hidden = !model;
+    engine.textContent = model ? (model.startsWith("ollama:qwen3-embedding") ? "Qwen3" : model) +
+      " · " + (inventory.backend === "postgresql" ? "PostgreSQL" : "SQLite") : "";
+    function hint(id, text) {
+      var node = $("#" + id);
+      node.textContent = text || "";
+      node.hidden = !text;
+    }
+    hint("indexPdfNote", inventory && (format.pdf || 0) > inventory.pdf_files ?
+      libraryText("index_pdf_records", { n: libraryNumber(format.pdf) }) : "");
+    hint("indexPageNote", inventory && inventory.pdf_files ?
+      libraryText("index_page_coverage", { known: libraryNumber(inventory.pdfs_with_page_count), total: libraryNumber(inventory.pdf_files) }) : "");
+    var video = inventory ? inventory.video_coverage : {};
+    hint("indexVideoNote", [["body", "index_video_transcripts"], ["publisher-description", "index_video_descriptions"],
+      ["metadata_only", "index_video_metadata"], ["unknown", "index_video_unknown"]].filter(function (item) {
+      return video[item[0]] > 0;
+    }).map(function (item) {
+      return libraryText(item[1], { n: libraryNumber(video[item[0]]) });
+    }).join(" · "));
+    var extra = 0;
+    $$("[data-format-total]").forEach(function (button) {
+      var key = button.dataset.formatTotal;
+      var count = key === "other" ? (format.data || 0) + (format.document || 0) + (format.audio || 0) + (format.record || 0) :
+        format[key] || 0;
+      extra += count;
+      button.hidden = !count;
+      button.querySelector("strong").textContent = libraryNumber(count);
+    });
+    $("#indexSecondary").hidden = !extra;
+    $$("[data-inventory-filter]").forEach(function (button) {
+      var value = button.dataset.inventoryFilter;
+      button.disabled = !inventory;
+      button.setAttribute("aria-pressed", String($("#kbFilter").value === "indexed" &&
+        $("#kbType").value === (value === "indexed" ? "all" : value)));
+    });
+  }
+  function sourceTypeMatches(entry, kind) {
+    if (kind === "all") return true;
+    if (kind === "form") return entry.document_type === "form";
+    if (kind === "other") return ["data", "document", "audio", "record"].includes(entry.resource?.format);
+    return kind === entry.resource?.format || kind === sourceKind(entry);
+  }
   function renderKb() {
     var list = $("#kbList"), query = $("#kbSearch").value.trim(), status = $("#kbFilter").value, kind = $("#kbType").value;
     var filtersActive = !!query || status !== "all" || kind !== "all";
+    renderInventory();
     $("#kbReviewQueue").setAttribute("aria-pressed", String(status === "review"));
     $("#kbClear").hidden = !filtersActive;
     $("#kbRetry").hidden = state.sourceLoad !== "error";
@@ -1239,28 +1329,48 @@
 
     var terms = sourceSearchText(query).split(/\s+/).filter(Boolean);
     var results = state.sources.filter(function (entry) {
-      if ((status !== "all" && status !== entry.status) || (kind !== "all" && kind !== sourceKind(entry))) return false;
+      if (status === "indexed" ? entry.search?.status !== "ready" : (status !== "all" && status !== entry.status)) return false;
+      if (!sourceTypeMatches(entry, kind)) return false;
       if (!terms.length) return true;
       var text = sourceSearchText([entry.title_ar, entry.title_en, entry.source_reference_ar, entry.source_reference_en,
-        entry.source_url, entry.id, entry.import && entry.import.filename].join(" "));
+        entry.source_url, entry.id, entry.import?.filename, entry.resource?.filename, entry.resource?.host].join(" "));
       return terms.every(function (term) { return text.includes(term); });
     });
+    results.sort(function (a, b) {
+      return Number(b.search?.status === "ready") - Number(a.search?.status === "ready");
+    });
+    var lastPage = Math.max(1, Math.ceil(results.length / sourcePageSize));
+    state.sourcePage = Math.min(state.sourcePage, lastPage);
+    var offset = (state.sourcePage - 1) * sourcePageSize;
     $("#kbColumns").hidden = !results.length;
+    $("#kbPager").hidden = lastPage === 1;
+    $("#kbPrev").disabled = state.sourcePage === 1;
+    $("#kbNext").disabled = state.sourcePage === lastPage;
+    $("#kbPage").textContent = libraryText("source_page", { page: libraryNumber(state.sourcePage), total: libraryNumber(lastPage) });
     $("#kbMeta").textContent = state.sourceLoad === "loading" ? t("source_loading") :
       state.sourceLoad === "error" ? t("source_load_error") :
-      results.length ? t("source_results") + " " + results.length.toLocaleString(state.ui) :
+      results.length ? libraryText("source_range", { first: libraryNumber(offset + 1),
+        last: libraryNumber(Math.min(offset + sourcePageSize, results.length)), total: libraryNumber(results.length) }) :
       t(filtersActive ? "source_no_match" : "source_empty");
 
     list.replaceChildren();
-    results.forEach(function (entry) {
+    results.slice(offset, offset + sourcePageSize).forEach(function (entry) {
       var row = el("li", "source-row");
       row.dataset.id = entry.id;
       var identity = el("div", "source-identity");
       var title = el("strong", "source-name", sourceTitle(entry));
       title.dir = "auto";
-      var reference = entry["source_reference_" + state.ui] || entry.source_reference_ar || entry.source_reference_en;
-      var line = el("span", "source-secondary", t(sourceKinds[sourceKind(entry)]));
-      if (entry.source !== "builtin" && reference && reference !== title.textContent) line.append(" · ", el("bdi", null, reference));
+      var resource = entry.resource || {};
+      var line = el("div", "source-identity-meta");
+      var format = el("span", "source-format", t(resource.format ? "format_" + resource.format : sourceKinds[sourceKind(entry)]));
+      line.appendChild(format);
+      if (entry.document_type === "form") line.appendChild(el("span", "source-form-tag", t("document_form")));
+      var provenance = [resource.host, resource.filename].filter(Boolean).join(" / ");
+      if (provenance) {
+        var location = el("bdi", "source-location", provenance);
+        location.title = provenance;
+        line.appendChild(location);
+      }
       identity.append(title, line);
 
       var dates = el("div", "source-dates");
@@ -1278,9 +1388,19 @@
       open.type = "button";
       open.setAttribute("aria-label", t("source_open") + " · " + title.textContent);
       open.onclick = function () { openSource(entry.id); };
+      var actions = el("div", "source-row-actions");
+      actions.appendChild(open);
+      var original = sourceLink(entry.source_url, t("resource_open"));
+      if (original) {
+        original.className = "source-original";
+        original.setAttribute("aria-label", t("resource_open") + " · " + title.textContent);
+        actions.appendChild(original);
+      }
       var statuses = el("div", "source-states");
       statuses.append(sourceStatus(entry), searchStatus(entry));
-      row.append(identity, statuses, dates, open);
+      var count = el("span", "source-count", entry.search?.indexed_passages ? libraryNumber(entry.search.indexed_passages) : "—");
+      count.setAttribute("aria-label", t("index_passages") + " " + count.textContent);
+      row.append(identity, statuses, count, dates, actions);
       list.appendChild(row);
     });
   }
@@ -1291,6 +1411,7 @@
     return api("/api/knowledge?workflow=true").then(function (result) {
       if (request !== state.sourceRequest) return;
       state.sources = result.entries;
+      state.inventory = result.inventory || null;
       state.replacements = result.replacements || [];
       state.sourceLoad = "ready";
     }).catch(function () {
@@ -1300,18 +1421,19 @@
     });
   }
   function resetKbFilters() {
+    state.sourcePage = 1;
     $("#kbSearch").value = "";
     $("#kbFilter").value = "all";
     $("#kbType").value = "all";
   }
 
-  function sourceLink(url) {
+  function sourceLink(url, label) {
     if (!/^https?:\/\//i.test(url || "")) return null;
-    var link = el("a", null, url);
+    var link = el("a", null, label || url);
     link.href = url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.dir = "ltr";
+    if (!label) link.dir = "ltr";
     return link;
   }
   function historySource(id, currentId) {
@@ -1364,11 +1486,18 @@
       ["field_source", sourceLink(entry.source_url)]
     ];
     if (entry.document_type) details.push(["document_type", t("document_" + entry.document_type)]);
+    var resource = entry.resource || {};
+    if (resource.format) details.push(["resource_format", t("format_" + resource.format)]);
+    if (resource.pages) details.push(["source_total_pages", libraryNumber(resource.pages)]);
+    if (resource.citation_page) details.push(["source_citation_page", libraryNumber(resource.citation_page)]);
+    if (resource.coverage && resource.format === "video") details.push(["search_readiness",
+      t("coverage_" + resource.coverage.replace("-", "_"))]);
     $("#draftRetrieval").hidden = entry.source !== "custom" || !["draft", "review"].includes(entry.status);
     if (entry.status === "published" && entry.search && entry.search.provider) {
       details.push(["search_indexed_passages", entry.search.indexed_passages.toLocaleString(state.ui)], ["search_provider", entry.search.provider]);
     }
     var info = entry.import;
+    if (resource.filename && (!info || !info.filename)) details.push(["source_filename", resource.filename]);
     if (info) {
       details.push(["source_filename", info.filename], ["th_method", sourceMethods[info.method] ? t(sourceMethods[info.method]) : info.method],
         ["th_chunks", info.chunks == null ? "" : info.chunks.toLocaleString(state.ui)]);
@@ -1390,6 +1519,8 @@
     $("#sourceExcerpt").hidden = !text;
     $("#sourceExcerptTitle").textContent = t(info ? "source_extracted" : "source_content");
     $("#sourceText").textContent = text;
+    $("#indexedPassages").hidden = entry.search?.status !== "ready";
+    if ($("#indexedPassages").hidden) $("#indexedPassages").open = false;
 
     var links = renderSourceHistory(entry.id);
     var actions = $("#sourceActions");
@@ -1428,6 +1559,51 @@
     node.textContent = message;
     node.classList.toggle("source-error", !!error);
   }
+  function renderPassages() {
+    var list = $("#passageList"), data = state.passages, status = state.passageLoad;
+    var pages = data ? Math.max(1, Math.ceil(data.count / data.page_size)) : 1;
+    list.replaceChildren();
+    $("#passagePager").hidden = pages === 1;
+    $("#passagePrev").disabled = !data || data.page <= 1;
+    $("#passageNext").disabled = !data || data.page >= pages;
+    $("#passagePage").textContent = data ? libraryText("source_page", {
+      page: libraryNumber(data.page), total: libraryNumber(pages) }) : "";
+    $("#passageRetry").hidden = status !== "error";
+    $("#passageStatus").textContent = status === "loading" ? t("source_loading") :
+      status === "error" ? t("source_load_error") : !data ? "" :
+      data.count ? libraryText("passage_total", { n: libraryNumber(data.count) }) : t("passage_empty");
+    if (!data) return;
+    data.passages.forEach(function (passage) {
+      var item = el("li");
+      item.append(el("strong", null, libraryText("passage_heading", {
+        n: libraryNumber(passage.position + 1), language: t("passage_" + passage.lang)
+      })));
+      var body = el("p", null, passage.text);
+      body.lang = passage.lang;
+      body.dir = "auto";
+      item.appendChild(body);
+      list.appendChild(item);
+    });
+  }
+  function loadPassages() {
+    if (!state.sourceId || !$("#indexedPassages").open || $("#indexedPassages").hidden) return;
+    var request = ++state.passageRequest;
+    var url = new URLSearchParams({ page: state.passagePage });
+    var language = $("#passageLanguage").value;
+    if (language) url.set("language", language);
+    state.passages = null;
+    state.passageLoad = "loading";
+    renderPassages();
+    return api("/api/knowledge/" + encodeURIComponent(state.sourceId) + "/passages?" + url).then(function (data) {
+      if (request !== state.passageRequest) return;
+      state.passages = data;
+      state.passageLoad = "ready";
+    }).catch(function () {
+      if (request === state.passageRequest) state.passageLoad = "error";
+    }).then(function () {
+      if (request === state.passageRequest) renderPassages();
+    });
+  }
   function showSourceOverview(entry) {
     $("#sourceOverview").hidden = false;
     $("#sourceEditForm").hidden = true;
@@ -1437,6 +1613,13 @@
     var entry = state.sources.find(function (item) { return item.id === id; });
     if (!entry) return;
     if (state.sourceId !== id) {
+      state.passageRequest += 1;
+      state.passages = null;
+      state.passageLoad = "idle";
+      state.passagePage = 1;
+      $("#passageLanguage").value = "";
+      $("#indexedPassages").open = false;
+      renderPassages();
       $("#draftRetrieval").open = false;
       $("#draftRetrievalForm").reset();
       $("#draftRetrievalResults").replaceChildren();
@@ -1501,7 +1684,7 @@
       var updated = await api("/api/knowledge/" + encodeURIComponent(entry.id) + "/status", {
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: status })
       });
-      if (status === "published") await loadKb();
+      if (status === "published" || status === "superseded") await loadKb();
       refreshOpenSource(updated);
       sourceFeedback(message, t(updated.replacement ? "replacement_published" : updated.search ? "search_published" : "refresh_sources"));
     } catch (error) {
@@ -2185,9 +2368,29 @@
     $("#signOut").onclick = function () { store(SS_ROLE, null, true); store(SS_TOKEN, null, true); location.replace(staffPath + location.search); };
     $("#attachBtn").onclick = function () { $("#fileInput").click(); };
     $("#audioBtn").onclick = function () { $("#audioInput").click(); };
-    $("#kbFilter").onchange = renderKb;
-    $("#kbType").onchange = renderKb;
-    $("#kbSearch").addEventListener("input", renderKb);
+    function resetSourcePage() { state.sourcePage = 1; renderKb(); }
+    $("#kbFilter").onchange = resetSourcePage;
+    $("#kbType").onchange = resetSourcePage;
+    $("#kbSearch").addEventListener("input", resetSourcePage);
+    function changeSourcePage(delta) {
+      state.sourcePage += delta;
+      renderKb();
+      $(".source-list-toolbar").scrollIntoView({ block: "nearest" });
+    }
+    $("#kbPrev").onclick = function () { changeSourcePage(-1); };
+    $("#kbNext").onclick = function () { changeSourcePage(1); };
+    $$("[data-inventory-filter]").forEach(function (button) {
+      button.onclick = function () {
+        var active = button.getAttribute("aria-pressed") === "true";
+        var filter = button.dataset.inventoryFilter;
+        resetKbFilters();
+        if (!active) {
+          $("#kbFilter").value = "indexed";
+          $("#kbType").value = filter === "indexed" ? "all" : filter;
+        }
+        renderKb();
+      };
+    });
     $("#kbReviewQueue").onclick = function () {
       var filter = $("#kbFilter");
       var openQueue = filter.value !== "review";
@@ -2207,7 +2410,15 @@
       var row = $$("#kbList li").find(function (item) { return item.dataset.id === state.sourceId; });
       (row ? row.querySelector(".source-open") : $("#kbReviewQueue")).focus({ preventScroll: true });
       state.sourceId = null;
+      state.passageRequest += 1;
     });
+    $("#indexedPassages").addEventListener("toggle", function () {
+      if (state.passageLoad === "idle" || state.passageLoad === "error") loadPassages();
+    });
+    $("#passageLanguage").onchange = function () { state.passagePage = 1; loadPassages(); };
+    $("#passagePrev").onclick = function () { state.passagePage -= 1; loadPassages(); };
+    $("#passageNext").onclick = function () { state.passagePage += 1; loadPassages(); };
+    $("#passageRetry").onclick = loadPassages;
     $("#sourceEditForm").addEventListener("submit", submitSourceEdit);
     $("#suggestSourceMetadata").onclick = suggestSourceMetadata;
     $("#draftRetrievalForm").addEventListener("submit", testDraftRetrieval);

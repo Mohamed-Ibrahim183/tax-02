@@ -84,7 +84,7 @@ def test_admin_upload_txt_is_indexed_and_deletable_without_authorizing_claims(cl
     assert r.status_code == 201, r.text
     j = r.json()
     assert j["method"] == "plain-text" and j["ocr_used"] is False and j["chars"] == len(text) and j["chunks"] == 1
-    assert j["indexed_vectors"] >= 2 and j["package_id"].startswith("admin-")
+    assert j["indexed_vectors"] == 1 and j["package_id"].startswith("admin-")
     src = client.get("/api/admin/sources").json()["sources"]
     assert any(s["package_id"] == j["package_id"] and s["status"] == "indexed" for s in src)
     d = client.post("/api/chat", json={"message": "Is there an export incentive for zeta widgets?"}).json()
@@ -165,7 +165,7 @@ def test_replacement_preserves_the_active_source_until_verified(client, tokens, 
     embed = assistant.embedder.embed
 
     def slow_embed(texts):
-        if len(texts) > 1:
+        if texts == ["Basalt pump exporters qualify for a revised cobalt stamp exemption."]:
             started.set()
             assert resume.wait(timeout=10)
         return embed(texts)
@@ -296,9 +296,10 @@ def test_metadata_suggestions_validate_evidence_and_retrieval_preview_is_private
 
 
 def test_admin_upload_scanned_pdf_routes_to_ocr(client, monkeypatch):
-    monkeypatch.setattr(main.ocr, "extract_pdf", lambda data, **kw: ("قرار تجريبي بشأن حافز الطاقة الشمسية للمصانع الصغيرة " * 3, "ocr"))
+    monkeypatch.setattr(main.ocr, "extract_pdf_source", lambda data, **kw: ("قرار تجريبي بشأن حافز الطاقة الشمسية للمصانع الصغيرة " * 3, "ocr", 2))
     r = client.post("/api/admin/upload", files={"file": ("scan.pdf", b"%PDF-1.4 fake", "application/pdf")})
     assert r.status_code == 201 and r.json()["ocr_used"] is True and r.json()["method"] == "ocr"
+    assert main.store.get_package(r.json()["package_id"]).source_pages == 2
     client.delete("/api/admin/sources/" + r.json()["package_id"])
 
 
@@ -348,9 +349,10 @@ def test_admin_url_ingest_html_main_text_with_source_url(client, fake_net):
 
 
 def test_admin_url_pdf_link_is_extracted_like_a_pdf(client, fake_net, monkeypatch):
-    monkeypatch.setattr(main.ocr, "extract_pdf", lambda data, **kw: ("Official circular about walrus shipping duty relief and its conditions.", "text-layer"))
+    monkeypatch.setattr(main.ocr, "extract_pdf_source", lambda data, **kw: ("Official circular about walrus shipping duty relief and its conditions.", "text-layer", 4))
     r = client.post("/api/admin/url", json={"url": "https://portal.example.gov/doc.pdf", "title": "Walrus circular"})
     assert r.status_code == 201 and r.json()["method"] == "text-layer" and r.json()["title"] == "Walrus circular"
+    assert main.store.get_package(r.json()["package_id"]).source_pages == 4
     client.delete("/api/admin/sources/" + r.json()["package_id"])
 
 

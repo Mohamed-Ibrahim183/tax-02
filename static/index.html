@@ -156,15 +156,46 @@
         <h2 id="sourceLibraryTitle" data-i18n="tab_admin">مكتبة المصادر</h2>
         <button type="button" class="send source-add" id="addSource" data-i18n="add_source">إضافة مصدر</button>
       </header>
+      <section class="index-overview" aria-labelledby="indexOverviewTitle">
+        <div class="index-banner">
+          <div class="index-banner-title">
+            <h2 id="indexOverviewTitle" data-i18n="index_title">فهرس البحث</h2>
+            <span id="indexEngine" class="index-engine" dir="ltr" hidden></span>
+          </div>
+          <div class="index-totals">
+            <button type="button" data-inventory-filter="indexed" aria-controls="kbList" aria-pressed="false">
+              <strong id="indexSources" class="index-number">—</strong><span data-i18n="index_sources">المصادر المفهرسة</span>
+            </button>
+            <div><strong id="indexPassages" class="index-number">—</strong><span data-i18n="index_passages">المقاطع المضمَّنة</span></div>
+          </div>
+        </div>
+        <div class="index-breakdown">
+          <button type="button" data-inventory-filter="pdf" aria-controls="kbList" aria-pressed="false">
+            <span data-i18n="index_pdfs">ملفات PDF</span><strong id="indexPdfs" class="index-number">—</strong><small id="indexPdfNote" hidden></small>
+          </button>
+          <div><span data-i18n="index_pdf_pages">صفحات ملفات PDF</span><strong id="indexPdfPages" class="index-number">—</strong><small id="indexPageNote" hidden></small></div>
+          <button type="button" data-inventory-filter="web" aria-controls="kbList" aria-pressed="false">
+            <span data-i18n="format_web">صفحات ويب</span><strong id="indexWeb" class="index-number">—</strong>
+          </button>
+          <button type="button" data-inventory-filter="video" aria-controls="kbList" aria-pressed="false">
+            <span data-i18n="format_video">فيديوهات</span><strong id="indexVideos" class="index-number">—</strong><small id="indexVideoNote" hidden></small>
+          </button>
+          <button type="button" data-inventory-filter="form" aria-controls="kbList" aria-pressed="false">
+            <span data-i18n="index_forms">النماذج</span><strong id="indexForms" class="index-number">—</strong><small data-i18n="index_forms_note">تشمل النماذج داخل ملفات PDF</small>
+          </button>
+        </div>
+        <div class="index-secondary" id="indexSecondary" hidden>
+          <button type="button" data-inventory-filter="spreadsheet" data-format-total="spreadsheet" aria-controls="kbList" aria-pressed="false" hidden><span data-i18n="format_spreadsheet">جداول البيانات</span><strong></strong></button>
+          <button type="button" data-inventory-filter="image" data-format-total="image" aria-controls="kbList" aria-pressed="false" hidden><span data-i18n="format_image">صور</span><strong></strong></button>
+          <button type="button" data-inventory-filter="playlist" data-format-total="playlist" aria-controls="kbList" aria-pressed="false" hidden><span data-i18n="format_playlist">قوائم تشغيل</span><strong></strong></button>
+          <button type="button" data-inventory-filter="other" data-format-total="other" aria-controls="kbList" aria-pressed="false" hidden><span data-i18n="format_other">أنواع أخرى</span><strong></strong></button>
+        </div>
+      </section>
       <div class="card source-library">
-        <details class="source-advanced" id="knowledgeGaps" hidden>
-          <summary data-i18n="knowledge_gaps">فجوات المحتوى التي أبلغ عنها الدعم</summary>
-          <ul id="knowledgeGapCounts" class="list"></ul>
-        </details>
         <div class="source-toolbar">
           <label class="source-search"><span data-i18n="source_search">البحث في المصادر</span><input id="kbSearch" type="search" dir="auto" data-i18n-ph="source_search_hint"></label>
-          <label><span data-i18n="th_status">الحالة</span><select id="kbFilter"><option value="all" data-i18n="status_all">كل الحالات</option><option value="draft" data-i18n="status_draft">مسودة</option><option value="review" data-i18n="status_review">قيد المراجعة</option><option value="published" data-i18n="status_published">منشور</option><option value="superseded" data-i18n="status_superseded">تم استبداله</option></select></label>
-          <label><span data-i18n="source_type">نوع المصدر</span><select id="kbType"><option value="all" data-i18n="source_all_types">كل الأنواع</option><option value="upload" data-i18n="source_file">ملف</option><option value="url" data-i18n="source_link">رابط</option><option value="manual" data-i18n="source_manual">مدخل يدوي</option><option value="official" data-i18n="official">رسمي</option><option value="builtin" data-i18n="builtin">أساسي</option></select></label>
+          <label><span data-i18n="th_status">الحالة</span><select id="kbFilter"><option value="all" data-i18n="status_all">كل الحالات</option><option value="indexed" data-i18n="index_sources">المصادر المفهرسة</option><option value="draft" data-i18n="status_draft">مسودة</option><option value="review" data-i18n="status_review">قيد المراجعة</option><option value="published" data-i18n="status_published">منشور</option><option value="superseded" data-i18n="status_superseded">تم استبداله</option></select></label>
+          <label><span data-i18n="source_type">نوع المصدر</span><select id="kbType"><option value="all" data-i18n="source_all_types">كل الأنواع</option><option value="pdf" data-i18n="index_pdfs">ملفات PDF</option><option value="web" data-i18n="format_web">صفحات ويب</option><option value="video" data-i18n="format_video">فيديوهات</option><option value="form" data-i18n="index_forms">النماذج</option><option value="spreadsheet" data-i18n="format_spreadsheet">جداول البيانات</option><option value="image" data-i18n="format_image">صور</option><option value="playlist" data-i18n="format_playlist">قوائم تشغيل</option><option value="other" data-i18n="format_other">أنواع أخرى</option><option value="upload" data-i18n="source_file">ملف</option><option value="url" data-i18n="source_link">رابط</option><option value="manual" data-i18n="source_manual">مدخل يدوي</option><option value="official" data-i18n="official">رسمي</option><option value="builtin" data-i18n="builtin">أساسي</option></select></label>
         </div>
         <div class="source-list-toolbar">
           <button type="button" class="ghost source-queue" id="kbReviewQueue" aria-pressed="false"><span data-i18n="review_queue">قائمة المراجعة</span> <b id="kbReviewCount" hidden></b></button>
@@ -173,9 +204,18 @@
           <button type="button" class="text-action" id="kbRetry" hidden data-i18n="source_retry">إعادة المحاولة</button>
         </div>
         <div id="kbColumns" class="source-row source-columns" aria-hidden="true" hidden>
-          <span data-i18n="th_title">العنوان</span><span data-i18n="th_status">الحالة</span><span data-i18n="search_readiness">جاهزية البحث</span><span data-i18n="source_dates">التواريخ</span><span></span>
+          <span data-i18n="th_title">العنوان</span><span data-i18n="th_status">الحالة</span><span data-i18n="index_passages">المقاطع المضمَّنة</span><span data-i18n="source_dates">التواريخ</span><span data-i18n="actions">الإجراءات</span>
         </div>
         <ul id="kbList" class="source-list" role="list" aria-labelledby="sourceLibraryTitle"></ul>
+        <nav id="kbPager" class="library-pager" data-i18n-label="source_pagination" hidden>
+          <button type="button" class="ghost" id="kbPrev" data-i18n="source_previous">السابق</button>
+          <span id="kbPage" role="status"></span>
+          <button type="button" class="ghost" id="kbNext" data-i18n="source_next">التالي</button>
+        </nav>
+        <details class="source-advanced" id="knowledgeGaps" hidden>
+          <summary data-i18n="knowledge_gaps">فجوات المحتوى التي أبلغ عنها الدعم</summary>
+          <ul id="knowledgeGapCounts" class="list"></ul>
+        </details>
       </div>
 
       <dialog id="addSourceDialog" class="source-dialog" aria-labelledby="addSourceTitle">
@@ -223,6 +263,20 @@
         <div class="source-dialog-body">
           <div id="sourceOverview">
             <div id="sourceFacts"></div>
+            <details id="indexedPassages" class="source-quality indexed-passages" hidden>
+              <summary data-i18n="index_passages">المقاطع المضمَّنة</summary>
+              <div class="passage-toolbar">
+                <label><span data-i18n="language">اللغة</span><select id="passageLanguage"><option value="" data-i18n="passage_all_languages">كل اللغات</option><option value="ar">العربية</option><option value="en">English</option></select></label>
+                <p id="passageStatus" class="hint" role="status"></p>
+                <button type="button" class="text-action" id="passageRetry" data-i18n="source_retry" hidden>إعادة المحاولة</button>
+              </div>
+              <ol id="passageList" class="passage-list"></ol>
+              <nav id="passagePager" class="library-pager" data-i18n-label="source_pagination" hidden>
+                <button type="button" class="ghost" id="passagePrev" data-i18n="source_previous">السابق</button>
+                <span id="passagePage" role="status"></span>
+                <button type="button" class="ghost" id="passageNext" data-i18n="source_next">التالي</button>
+              </nav>
+            </details>
             <section id="sourceExcerpt" class="source-excerpt" aria-labelledby="sourceExcerptTitle" hidden>
               <h3 id="sourceExcerptTitle"></h3><p id="sourceText" dir="auto" tabindex="0"></p>
             </section>
