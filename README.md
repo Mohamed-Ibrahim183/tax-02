@@ -23,7 +23,7 @@ With Groq or an OpenAI-compatible provider configured, chat and voice also match
 
 Chat and calls share an anonymous server-owned conversation. The store keeps masked conversation turns, the active topic, relevant user-provided facts, pending choices, and a reference to the last reviewed reply. Routing uses a bounded window of recent turns and those references. The semantic router distinguishes a complete reviewed match, a request that needs clarification, and a request the catalog cannot cover. Clarification uses server-written prompts and can offer verified choices from the current catalog. For follow-up intent classification, the configured model receives only the current masked message. The server checks approval, effective dates, and official excerpts before publishing a reviewed answer. Common requests can still work when the model is unavailable. A correction updates the relevant fact for the current topic. Choosing **New conversation** starts a fresh session. Treat the conversation ID as private.
 
-Select a chat title to return to its text and voice messages, citations, and follow-up options. The public assistant remembers saved chats in the same browser profile. Staff conversations are remembered in the current browser tab. Keep the browser profile private when using it for tax questions.
+Select a chat title to return to its text and voice messages, citations, and follow-up options. Right-click a chat title or focus it and press Shift+F10 to open **Delete chat**. Confirm to permanently delete its messages and context. Submitted support tickets remain available. The public assistant remembers saved chats in the same browser profile. Staff conversations are remembered in the current browser tab. Keep the browser profile private when using it for tax questions.
 
 To update an imported answer, withdraw it, reopen it as a draft, and submit the revision for approval. The same record retains its approval history and topic routing. On another PostgreSQL installation with the same official passages indexed, run `python -m app.migrate_property_answers` for the reviewed real estate answers and `python -m app.migrate_eta_answers` for the remaining reviewed ETA answers. Re-running either import preserves edits and withdrawals.
 
@@ -38,6 +38,8 @@ Look for `conversation_shadow` in the server's INFO log. Events report the langu
 Set `TAX_AI_CONVERSATION_PILOT_PERCENT=5` before starting Yosr to enroll approximately 5% of new public conversations. Enrollment stays with the server-issued conversation ID across chat and both voice transports. The pilot stores typed topic frames with the existing session state and passes restored facts through the same reviewed-answer and evidence checks.
 
 Create an empty `.conversation-pilot-off` file in the project root to roll back immediately for subsequent turns on that checkout. `/api/health` reports an effective `conversation_pilot_percent` of zero while the marker is present. A pilot conversation that sends a turn during rollback continues on the existing resolver. Remove the marker to reopen enrollment. Setting the percentage to zero also disables the pilot when the server starts.
+
+Set `TAX_AI_FEEDBACK_ENABLED=1` to collect optional feedback on eligible replies in enrolled public conversations. Users can rate chat replies or individual replies in the collapsed call recap. A negative vote is saved before the user selects an optional reason. The Data Editor’s **Answer feedback** section shows the reason, suggested owner, answer route, review reference and cited source IDs. It stores no extra transcript or audio and leaves publication in the existing review workflow. Set the flag back to `0` and restart to stop accepting feedback while retaining the staff review queue.
 
 ### Production-like local staging
 
@@ -251,6 +253,7 @@ Dockerfile · docker-compose.yml · requirements.txt · LICENSE (MIT)
 | `GET /api/search?q=` | Retrieval debug: hybrid / dense / BM25 scores per entry (PII-masked query) |
 | `POST /api/chat` | `{message, mode: external\|internal, lang: auto\|ar\|en, history?, session_id?}` → answer, `citations`, `is_expired`/`expiry_warning`, `disclaimer`, `follow_ups[3]`, `escalate`/`escalation_summary`/`ticket`, `structured` (internal), `pii`, `session_id` |
 | `GET /api/chat/history` | Use `X-Chat-Session` with the conversation ID. Returns masked messages and answer details. Pass `before` from the response to load earlier messages. `mode=internal` requires staff credentials. |
+| `DELETE /api/chat/history` | Permanently deletes the conversation with the same `X-Chat-Session` and mode requirements as history retrieval. Returns `204` on success. |
 | `POST /api/chat/upload` | multipart: `file` (.txt, .pdf, scanned .pdf, .png/.jpg/.jpeg/.webp/.tiff), `question`, `mode`, `lang`, `session_id` → `attachment.extraction` = plain-text / text-layer / ocr |
 | `POST /api/asr` | multipart `file` (.webm/.wav/.mp3/.m4a/.ogg), `lang` → `{text (PII-masked), provider, model, duration}`; 503 + setup hint if no ASR backend |
 | `POST /api/ai-chat` | Deprecated alias of `/api/chat` (same pipeline; `channel: "ai_chat"`) |

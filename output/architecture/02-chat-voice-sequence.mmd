@@ -1,0 +1,97 @@
+---
+title: "One conversation across chat and voice"
+config:
+  theme: base
+  themeVariables:
+    fontFamily: "Arial"
+    fontSize: "16px"
+    actorBkg: "#eaf0f5"
+    actorBorder: "#60768a"
+    signalColor: "#384c5d"
+    signalTextColor: "#172531"
+    noteBkgColor: "#f0f6f3"
+    noteBorderColor: "#6c8b80"
+  sequence:
+    actorMargin: 38
+    messageMargin: 12
+    mirrorActors: true
+    actorFontFamily: "Arial"
+    noteFontFamily: "Arial"
+    messageFontFamily: "Arial"
+    wrap: false
+---
+sequenceDiagram
+    participant B as Public browser
+    participant E as FastAPI transport
+    participant C as Shared turn and routing
+    participant S as Store and evidence
+    participant P as Configured providers
+
+    Note over B,P: Synthetic Arabic example · AR or EN per turn · Solid: standard · Dashed: configured or fallback
+    B->>E: POST /api/chat · HTTPS JSON · no session yet<br/>«الضريبة العقارية»
+    E->>C: run_chat · text
+    C->>C: Mask PII · resolve Arabic
+    C->>S: Resolve or issue server session · load context revision
+    C->>C: Ask annual built-property tax or tax on property transfers?<br/>«تقصد الضريبة السنوية على العقارات المبنية، ولا ضريبة التصرفات العقارية عند بيع عقار أو التصرف فيه؟»
+    C->>S: Commit masked user turn + clarification + pending choices
+    C->>E: Final clarification + server-issued session
+    E->>B: JSON · show choices and retain session
+
+    Note over B,C: The choice «التانية» and each later turn carry the same session
+    alt Typed chat
+        B->>E: POST /api/chat · JSON text + session
+        E->>C: run_chat · text
+    else Browser speech or HTTP audio fallback
+        B-->>E: POST /api/voice/turn · multipart transcript or recorded audio + session
+        Note over B,E: Recognition may use a browser-managed service
+    else WebSocket voice with server ASR
+        B-->>E: WS /api/voice/ws · start with session, binary audio frames, end
+        Note over B,E: WS protocol also accepts JSON text
+    end
+    opt Recorded audio with server ASR
+        E-->>P: Raw audio before masking + language hint · Groq / OpenAI-compatible
+        P-->>E: Transcript and detection metadata · local faster-whisper is another option
+        E->>E: Mask recognized text · choose language from preference and signals
+        E-->>B: WS transcript event with masked text · HTTP includes it in final JSON
+    end
+    opt Voice text or transcribed voice
+        E-->>C: run_chat · voice flag + transcript
+    end
+    C->>C: Shared PII mask and language resolution
+    C->>S: Load stored turns, pending choice and facts by session
+    C->>C: Resolve «التانية» to property transfer · normalize topic and dates
+    opt Eligible novel wording or follow-up · configured model
+        C-->>P: Masked query + candidate reviewed wording / examples / references
+        P-->>C: Validated option IDs or clarification aspect · follow-up enum
+        Note over C,P: Optional embedding service receives query and candidate profiles for shortlisting
+    end
+    alt Candidate and applicable facts verify
+        C->>S: Recheck reviewed revision or built-in · active official HTTPS passage and exact excerpt
+        S->>C: Current evidence binding · check dates, scope and citation markers
+        C->>C: Return reviewed AR or EN wording with citations
+    else Ambiguous choice or missing applicable fact
+        C->>C: Ask one targeted clarification · save any pending choices
+    else Unsupported, withdrawn or no valid evidence
+        C->>C: Safe response without citations or a new tax claim
+    end
+    C->>S: Commit both turns and updated context after decision · conflict returns 409
+    C->>E: Completed answer + same session
+    alt Chat
+        E->>B: HTTPS JSON · completed reply
+    else Voice
+        opt WebSocket reply delivery
+            E-->>B: delta carries full final text once · answer carries full response
+        end
+        E-->>P: Final reply sentence and language · configured Groq TTS
+        P-->>E: WAV · local eSpeak may be configured instead
+        E-->>B: WS sequenced sentence audio or browser speak, then turn_end<br/>HTTP JSON bundles masked transcript, response and playback items
+        Note over B,E: Playback uses audio items or browser voices. No model-token stream.
+    end
+
+    Note over B,S: Same session · «طب لو البيع كان في ٢٠٢٤؟» records the year and returns a safe reply in the test fixture
+    B->>E: POST /api/chat · same session<br/>«لا البيع كان في ١٥ أغسطس ٢٠٢٦»
+    E->>C: Run the same mask, language and context pipeline
+    C->>S: Replace the previous transaction date with a fact tied to this turn<br/>Reverify evidence, then commit corrected context and answer
+    C->>E: Cited reply when the corrected date fits verified guidance
+    E->>B: JSON · same session
+    Note over B,S: «موضوع جديد. ما هي ضريبة الدمغة؟» resets prior topic facts in the tested fixture

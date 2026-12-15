@@ -1,0 +1,95 @@
+---
+title: "Publishing sources and reviewed answers"
+config:
+  theme: base
+  themeVariables:
+    fontFamily: "Arial"
+    fontSize: "16px"
+    lineColor: "#455467"
+    textColor: "#172531"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    htmlLabels: true
+    curve: linear
+    nodeSpacing: 28
+    rankSpacing: 43
+---
+flowchart TB
+  subgraph SOURCES["Source library · file, URL and prepared corpus"]
+    AUTH["محرّر البيانات — Data Editor<br/>Admin / Super Admin · server role check"]
+    INPUT["POST /api/admin/upload · multipart file<br/>POST /api/admin/url · JSON URL<br/>Editor sends draft=true"]
+    FILE["Extract document text<br/>PDF text layer · plain text · DOCX · HTML"]
+    OCR["OCR fallback · Arabic + English<br/>Tesseract · Poppler for scanned PDFs"]
+    META["Build custom source<br/>Metadata and page count · duplicate keys<br/>File, canonical URL, text fingerprints<br/>409 until duplicate is acknowledged"]
+    SUGGEST["Optional metadata suggestions<br/>Draft excerpts → model JSON<br/>Server checks excerpt and field<br/>Editor applies suggestions"]
+    DRAFT["Private source draft<br/>Edit metadata, URL and dates"]
+    REV["In review · ready for verified publication"]
+    PREVIEW["Private retrieval-preview endpoint<br/>Masked AR and EN queries<br/>Hybrid search over draft + active corpus<br/>Hide proposed predecessor<br/>Return rank and passages"]
+    PUBLISH["Verified publication transaction<br/>Embed draft passages · confirm indexed<br/>Recheck review/replacement and bump revision"]
+    DIRECT["Direct admin ingestion · draft=false<br/>Write active custom source, then reload<br/>API compatibility path"]
+    ARCHIVE["Archived custom source<br/>Remove active package and passages<br/>Keep workflow / replacement record"]
+    OFFICIAL["Official sources · ETA and others<br/>Prepared corpus import / startup load"]
+  end
+  INDEX["Active source packages + passages + vectors<br/>Official evidence eligible only with separate checks"]
+
+  subgraph ANSWERS["Reviewed answer · bilingual wording and evidence"]
+    AD["POST or PUT /api/reviewed-answers<br/>Server authorizes Admin / Super Admin<br/>AR / EN questions, replies and citations<br/>Passage ID · exact excerpt"]
+    AR["In review<br/>Submission checks evidence for both languages"]
+    AA["Approved revision<br/>Pin official source URLs · register question keys"]
+    AH["Audit history<br/>Actor, action, revision, note, snapshot"]
+    AW["Withdrawn<br/>Remove keys · retain managed topic ownership"]
+    BUILTIN["Built-in reviewed guidance<br/>Use when its topic has no managed override"]
+    CHECK["Serving gate for selected language<br/>Approved revision or built-in · active official passage<br/>Approved HTTPS URL and exact excerpt · markers<br/>Effective / expiry dates · applicable user facts"]
+    RELEASE["Serve reviewed wording in AR or EN<br/>Citations + supporting excerpts"]
+    CLOSED["Safe reply or targeted clarification<br/>No unverified tax claim"]
+  end
+
+  AUTH -->|"Authorized file / URL intake"| INPUT
+  INPUT -->|"File bytes or guarded HTTP(S) fetch"| FILE
+  FILE -.->|"Image or insufficient PDF text"| OCR
+  FILE -->|"Usable text"| META
+  OCR -.->|"Extracted text"| META
+  META -->|"Private snapshot"| DRAFT
+  META -.->|"Direct path when draft=false"| DIRECT
+  DRAFT -.->|"Draft excerpts"| SUGGEST
+  SUGGEST -.->|"Validated suggestions / manual apply"| DRAFT
+  DRAFT -->|"PATCH status → review"| REV
+  REV -->|"Return to draft"| DRAFT
+  DRAFT -->|"Private test query"| PREVIEW
+  REV -->|"Private test query"| PREVIEW
+  INDEX -->|"Read active snapshot for preview"| PREVIEW
+  REV -->|"PATCH status → published"| PUBLISH
+  PUBLISH -->|"Verified active source"| INDEX
+  PUBLISH -->|"Replacement archives predecessor atomically"| ARCHIVE
+  INDEX -->|"Archive active custom source"| ARCHIVE
+  DIRECT -.->|"Index reload"| INDEX
+  OFFICIAL -->|"Official HTTPS sources + extracted passages"| INDEX
+
+  INDEX -->|"Pick active official excerpt"| AD
+  AD -->|"Submit · verify both languages"| AR
+  AR -->|"Return for edits"| AD
+  AR -->|"Approve · verify again"| AA
+  AA -->|"Withdraw"| AW
+  AW -->|"Reopen as draft"| AD
+  AD -->|"Save event"| AH
+  AR -->|"Submit / return event"| AH
+  AA -->|"Approve event"| AH
+  AW -->|"Withdraw / reopen event"| AH
+  AA -->|"Question key, route or validated semantic match"| CHECK
+  BUILTIN -->|"Built-in candidate + source binding"| CHECK
+  INDEX -->|"Current passage text and URL"| CHECK
+  CHECK -->|"Verified wording and evidence"| RELEASE
+  CHECK -->|"Missing, inactive, expired or incompatible"| CLOSED
+
+  classDef card fill:#f5f8fa,stroke:#687f8e,color:#172531
+  classDef green fill:#e6f3ee,stroke:#2f6f5a,stroke-width:2px,color:#122f28
+  classDef conditional fill:#fff,stroke:#697886,stroke-dasharray:5 3,color:#172531
+  classDef archive fill:#f2eeea,stroke:#887569,color:#322c27
+  class AUTH,INPUT,FILE,META,DRAFT,REV,PREVIEW,OFFICIAL,AD,AR,AA,AH,BUILTIN card
+  class PUBLISH,INDEX,CHECK,RELEASE green
+  class OCR,SUGGEST,DIRECT conditional
+  class ARCHIVE,AW,CLOSED archive
+  style SOURCES fill:#f7fbfa,stroke:#4c7467
+  style ANSWERS fill:#f8faff,stroke:#72869c
+  LEGEND["Solid = standard workflow · Dashed = optional, fallback or direct API branch<br/>Private preview is separate from publication. Custom sources never become official evidence through editing."]
+  style LEGEND fill:#fff,stroke:#7b8792,color:#172531

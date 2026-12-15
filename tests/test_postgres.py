@@ -77,10 +77,14 @@ def test_postgres_migrates_and_searches_the_same_sources(tmp_path, postgres_url)
         assert not migrated.record_chat_exchange(followup, next_answer, 0, {})
         assert migrated.get_turns(session.id) == [question, answer]
         changed_state = {**state, "subject": "stamp"}
-        assert migrated.record_chat_exchange(followup, next_answer, 1, changed_state, before=state)
+        feedback = {"voice": False, "channel": "qa", "intent": "tax_query", "topic": "test", "reference": None, "source_ids": []}
+        assert migrated.record_chat_exchange(followup, next_answer, 1, changed_state, before=state, display={"_feedback": feedback})
+        assert migrated.set_answer_feedback(session.id, next_answer.id, "not_helpful", "source_issue")
+        assert migrated.answer_feedback_queue("open", 0)["items"][0]["turn_id"] == next_answer.id
         assert migrated.chat_context(session.id) == (2, changed_state)
         assert migrated.get_turns(session.id) == [question, answer, followup, next_answer]
         assert migrated.revert_chat_exchange(session.id, followup.id)
+        assert not migrated.answer_feedback_queue("open", 0)["items"]
         assert migrated.chat_context(session.id) == (3, state)
         assert migrated.get_turns(session.id) == [question, answer]
 
@@ -107,5 +111,11 @@ def test_postgres_migrates_and_searches_the_same_sources(tmp_path, postgres_url)
         with pytest.raises(ValueError, match="PostgreSQL contents differ"):
             migrate(sqlite_path, database_url)
         assert migrated.get_package(draft.id) is not None
+        assert migrated.delete_chat(session.id, "external")
+        assert migrated.public_session(session.id, "external") is None
+        assert migrated.get_turns(session.id) == []
+        assert migrated.chat_context(session.id) == (0, {})
+        assert not migrated.record_chat_exchange(followup, next_answer, 2, state)
+        assert migrated.get_ticket(ticket.id) is not None
     finally:
         migrated._db.close()

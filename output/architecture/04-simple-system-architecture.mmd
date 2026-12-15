@@ -1,0 +1,66 @@
+---
+title: "يُسْر (Yousr) — System Architecture"
+config:
+  theme: base
+  themeVariables:
+    fontFamily: Arial
+    lineColor: "#3d5960"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+---
+flowchart LR
+  subgraph BROWSER["People and browser"]
+    USER["Taxpayers and investors<br/>Arabic-first · English support<br/>Chat, documents and voice"]
+    STAFF["Authorized staff<br/>محرّر البيانات — Data Editor<br/>Customer Support<br/>Super Admin"]
+    PRIVATE["متابعة التذكرة<br/>Private ticket status"]
+  end
+  subgraph APP["FastAPI application"]
+    INPUT["Chat, attachment and voice APIs<br/>Text · file extraction / OCR<br/>Browser transcript or server ASR"]
+    ANSWER["Shared answer policy<br/>Mask PII · resolve language · load session<br/>Route to reviewed guidance · verify evidence<br/>Reply with citations, clarification or safe guidance"]
+    SEARCH["Source search and draft preview<br/>BM25 keywords + embedding vectors<br/>Public /api/search · private AR / EN preview"]
+    ROLE["Server role check<br/>Staff token and permissions"]
+    EDIT["Review and publish<br/>Source intake, drafts and replacement<br/>Approve or withdraw bilingual answers"]
+    SUPPORT["Support inbox<br/>Staff handling and private receipt<br/>Official contact options when appropriate"]
+    OPS["Health and aggregate analytics<br/>Super Admin statistics and staff accounts"]
+  end
+  subgraph DATA["Persistence"]
+    KB["Knowledge library<br/>Sources and passages<br/>Embedding vectors<br/>Reviewed answers · audit log"]
+    STORE["Operational data<br/>Masked turns and context<br/>Tickets · staff accounts · analytics"]
+    ENGINE["SQLite by default<br/>PostgreSQL + pgvector<br/>When configured"]
+  end
+  subgraph EXTERNAL["Sources and providers"]
+    OFFICIAL["Official material<br/>Egyptian tax authorities<br/>Laws, forms and guidance"]
+    SERVICES["Optional providers<br/>Embeddings · Ollama or OpenAI<br/>ASR · Groq or OpenAI-compatible<br/>Speech output · Groq<br/>LLM routing · Groq / OpenAI API<br/>Cloudflare fallback after Groq 429"]
+  end
+  USER -->|"HTTPS / WebSocket"| INPUT
+  INPUT -->|"Text or transcript"| ANSWER
+  ANSWER -->|"Reply or speech"| USER
+  USER -->|"Search query"| SEARCH
+  SEARCH -->|"Active passages"| KB
+  SEARCH -.->|"Text / vectors"| SERVICES
+  INPUT -.->|"Raw audio / transcript"| SERVICES
+  ANSWER -.->|"Masked question / routing result"| SERVICES
+  KB -->|"Official excerpt"| ANSWER
+  ANSWER -->|"Masked turns and context"| STORE
+  ANSWER -.->|"Human request when support is available"| SUPPORT
+  STAFF -->|"Role token"| ROLE
+  ROLE --> EDIT
+  ROLE --> SUPPORT
+  ROLE -->|"Staff controls"| OPS
+  EDIT -->|"Private preview"| SEARCH
+  EDIT -->|"Published sources and approvals"| KB
+  USER -->|"Private link"| PRIVATE
+  PRIVATE -->|"Receipt → status"| SUPPORT
+  SUPPORT --> STORE
+  OPS --> STORE
+  OFFICIAL -->|"Prepared corpus"| KB
+
+  classDef standard fill:#ffffff,stroke:#77918f,color:#193139
+  classDef focus fill:#e5f2eb,stroke:#347557,color:#193139,stroke-width:2px
+  classDef conditional fill:#ffffff,stroke:#738286,stroke-dasharray:6 4,color:#193139
+  class USER,STAFF,PRIVATE,INPUT,ROLE,EDIT,SUPPORT,OPS,STORE,ENGINE,OFFICIAL standard
+  class ANSWER,SEARCH,KB focus
+  class SERVICES conditional
+  LEGEND["Solid · standard path<br/>Dashed · optional or conditional<br/>Live settings unverified"]
+  class LEGEND standard

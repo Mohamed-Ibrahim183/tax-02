@@ -161,6 +161,116 @@ def test_edit_and_revert_sent_message(page):
     assert "What is property tax?" in page.locator("#messages .msg.user").inner_text()
 
 
+def test_delete_chat_removes_it_from_open_tabs_and_after_reload(page):
+    page.click('#langSeg button[data-ui="en"]')
+    ask(page, "Hello")
+    page.click("#newChat")
+    ask(page, "What is property tax?")
+    deleted = page.get_by_role("button", name="What is property tax?", exact=True)
+    hello = page.get_by_role("button", name="Hello", exact=True)
+    delete_button = page.get_by_role("button", name="Delete chat")
+    mirror = page.context.new_page()
+    mirror.goto(page.url)
+    mirror.get_by_role("button", name="What is property tax?", exact=True).wait_for()
+    hello.click()
+    assert delete_button.is_hidden()
+    deleted.click(button="right")
+    assert hello.get_attribute("aria-pressed") == "true"
+    assert delete_button.is_visible()
+    page.keyboard.press("Escape")
+    assert delete_button.is_hidden()
+    deleted.press("Shift+F10")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    delete_button.click()
+    assert deleted.is_visible()
+
+    def unavailable(route):
+        if route.request.method == "DELETE":
+            route.fulfill(status=503, json={"detail": "Temporarily unavailable"})
+        else:
+            route.continue_()
+
+    page.route("**/api/chat/history?*", unavailable)
+    deleted.click(button="right")
+    page.once("dialog", lambda dialog: dialog.accept())
+    delete_button.click()
+    page.get_by_text("Couldn’t delete the chat. Try again.").wait_for()
+    assert deleted.is_visible()
+    page.unroute("**/api/chat/history?*", unavailable)
+
+    deleted.click(button="right")
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(lambda response: response.request.method == "DELETE" and response.status == 204):
+        delete_button.click()
+    deleted.wait_for(state="detached")
+    mirror.get_by_role("button", name="What is property tax?", exact=True).wait_for(state="detached")
+    assert page.locator("#messages .message-text").all_inner_texts() == ["Hello"]
+    page.reload()
+    page.locator("#messages .message-text").wait_for()
+    assert deleted.count() == 0
+
+    hello.click(button="right")
+    page.once("dialog", lambda dialog: dialog.accept())
+    delete_button.click()
+    page.get_by_role("button", name="Untitled chat").wait_for()
+    assert page.locator("#messages .msg").count() == 0
+    assert page.locator("#input").is_enabled()
+    assert all("503" in error for error in page.errors), page.errors
+
+
+def test_answer_feedback_from_reply_to_review_queue(page, server_url, monkeypatch):
+    monkeypatch.setenv("TAX_AI_FEEDBACK_ENABLED", "1")
+    monkeypatch.setenv("TAX_AI_CONVERSATION_PILOT_PERCENT", "100")
+    reply = ask(page, "What is property tax?")
+    vote = reply.get_by_role("button", name="Not helpful", exact=True)
+    assert reply.locator(".feedback-reasons").is_hidden()
+    vote.click()
+    reply.get_by_role("button", name="Lost context").click()
+    reply.locator(".feedback-reasons").wait_for(state="hidden")
+    page.reload()
+    page.locator('.feedback-vote[data-vote="not_helpful"][aria-pressed="true"]').wait_for()
+
+    page.goto(server_url + "/data-editor?lang=en")
+    page.locator("#roleDevNote:not([hidden])").wait_for()
+    page.locator("#tokenForm button").click()
+    page.locator("#answerFeedbackQueue summary").click()
+    panel = page.locator("#feedbackQueueItems")
+    report = panel.get_by_role("listitem").filter(has_text="Lost context").first
+    report.get_by_role("button", name="Mark fixed").click()
+    page.locator("#feedbackQueueFilter").select_option("fixed")
+    panel.get_by_role("listitem").filter(has_text="Lost context").first.wait_for()
+
+
+def test_voice_feedback_only_appears_in_call_recap(browser, server_url, monkeypatch):
+    monkeypatch.setenv("TAX_AI_FEEDBACK_ENABLED", "1")
+    monkeypatch.setenv("TAX_AI_CONVERSATION_PILOT_PERCENT", "100")
+    context = browser.new_context()
+    context.add_init_script("""window.SpeechRecognition = class {
+      start() { window.activeRecognition = this; }
+      abort() {}
+    };""")
+    try:
+        page = context.new_page()
+        page.goto(server_url + "/?lang=ar")
+        page.click("#callBtn")
+        page.wait_for_function("() => Boolean(window.activeRecognition)")
+        page.evaluate("""() => {
+            const result = [{transcript: 'ما هي الضريبة العقارية؟'}]; result.isFinal = true;
+            window.activeRecognition.onresult({results: [result]}); window.activeRecognition.onend();
+        }""")
+        page.locator("#messages .msg.bot .answer-body").wait_for()
+        assert page.locator(".answer-feedback").count() == 0
+        page.click("#endCallBtn")
+        widget = page.locator(".call-feedback")
+        assert not widget.get_attribute("open")
+        widget.locator("summary").click()
+        widget.get_by_role("button", name="غير مفيد", exact=True).click()
+        with page.expect_response(lambda response: response.url.endswith("/feedback") and response.ok):
+            widget.get_by_role("button", name="فهم كلامي غلط").click()
+    finally:
+        context.close()
+
+
 def test_chat_switching_keeps_pending_replies_and_context_separate_after_reload(page):
     page.click('#langSeg button[data-ui="en"]')
     held = []

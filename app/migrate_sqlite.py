@@ -14,9 +14,9 @@ TABLES = (
     "facilitation_packages", "legal_citations", "document_chunks", "chat_sessions", "chat_context", "chat_turns",
     "escalation_tickets", "faq_analytics_events", "nav_events", "admin_sources", "knowledge_workflow",
     "knowledge_replacements", "knowledge_source_keys", "ticket_activity", "staff_accounts", "ticket_knowledge_gaps",
-    "reviewed_answers", "reviewed_answer_keys", "reviewed_answer_history",
+    "reviewed_answers", "reviewed_answer_keys", "reviewed_answer_history", "answer_feedback",
 )
-OPTIONAL_TABLES = {"chat_context", "reviewed_answers", "reviewed_answer_keys", "reviewed_answer_history"}
+OPTIONAL_TABLES = {"chat_context", "reviewed_answers", "reviewed_answer_keys", "reviewed_answer_history", "answer_feedback"}
 
 
 def _comparison_rows(columns, rows):

@@ -1,0 +1,96 @@
+---
+title: "يُسْر (Yousr) — System Architecture"
+config:
+  theme: base
+  themeVariables:
+    fontFamily: "Arial"
+    fontSize: "16px"
+    lineColor: "#485967"
+    textColor: "#172531"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    htmlLabels: true
+    curve: linear
+    nodeSpacing: 26
+    rankSpacing: 35
+---
+flowchart LR
+  subgraph Browser["Users and browser"]
+    PUBLIC["Taxpayers and investors<br/>Arabic-first · English support<br/>Chat · voice · attachments"]
+    STAFF["Authorized staff<br/>محرّر البيانات — Data Editor<br/>Customer Support · دعم الممولين<br/>Super Admin · مسؤول النظام"]
+    STATUS["متابعة التذكرة<br/>Private ticket status"]
+  end
+  subgraph App["FastAPI application"]
+    CHAT["POST /api/chat<br/>Text and session"]
+    UP["POST /api/chat/upload<br/>Document extraction<br/>OCR if needed and available"]
+    VOICE["Voice entry<br/>POST /api/voice/turn<br/>WS /api/voice/ws<br/>Browser or server ASR"]
+    STATE["Shared chat and voice<br/>Mask PII · resolve language<br/>Use server-owned context"]
+    ROUTE["Intent and review routing<br/>Rules and saved choices<br/>Optional semantic match"]
+    GATE["Official evidence gate<br/>Direct passage lookup<br/>Scope · dates · citations"]
+    RESP["Reply decision<br/>Cited AR or EN answer<br/>Targeted clarification<br/>Safe reply or support offer"]
+    SEARCH["GET /api/search<br/>Hybrid · BM25 + dense"]
+    ROLE["Server role check<br/>Token and permissions"]
+    EDIT["Source and answer review<br/>Private AR / EN search preview<br/>Draft and approved revisions"]
+    INBOX["Support inbox<br/>Staff ticket handling<br/>Private receipt lookup"]
+    OPS["Health and analytics<br/>Statistics · staff accounts"]
+    PILOT["Conversation-state pilot<br/>Uncommitted feedback pilot"]
+  end
+  subgraph DB["Persistence"]
+    KNOW["Knowledge library<br/>Sources · passages · vectors<br/>Reviewed answers<br/>Approval history"]
+    CONV["Operational store<br/>Masked turns and context<br/>Tickets · staff accounts<br/>Analytics events"]
+    ENGINE["Storage options<br/>SQLite by default<br/>PostgreSQL + pgvector<br/>when configured"]
+  end
+  subgraph Outside["External sources / providers"]
+    OFF["Official material<br/>Egyptian tax authorities<br/>Laws, guidance and forms"]
+    EXTLLM["Model · configured<br/>Groq or OpenAI-compatible<br/>Cloudflare on Groq 429"]
+    EXTSPEECH["Speech · configured<br/>ASR: Groq / OpenAI API<br/>TTS: Groq"]
+    EXTEM["Embeddings · configured<br/>Ollama/Qwen3 or OpenAI<br/>Passages, queries and profiles"]
+    CONTACT["Official contact options<br/>ETA links and phone<br/>Authority-specific guidance"]
+  end
+
+  PUBLIC -->|"HTTPS JSON"| CHAT
+  PUBLIC -->|"Multipart"| UP
+  PUBLIC -.->|"HTTPS / WSS"| VOICE
+  PUBLIC -->|"Search query"| SEARCH
+  CHAT -->|"Text"| STATE
+  UP -->|"Masked text"| STATE
+  VOICE -->|"Transcript"| STATE
+  STATE --> ROUTE
+  ROUTE -->|"Candidate"| GATE
+  ROUTE -->|"Clarify / recover"| RESP
+  KNOW -->|"Official excerpt"| GATE
+  GATE -->|"Verified / blocked"| RESP
+  RESP -.->|"Human request + support available"| INBOX
+  RESP -.->|"Contact guidance"| CONTACT
+  RESP -.->|"Final reply sentences"| EXTSPEECH
+  VOICE -.->|"Raw audio before masking"| EXTSPEECH
+  ROUTE -.->|"Masked question + options / IDs or intent"| EXTLLM
+  SEARCH -->|"Read active passages"| KNOW
+  SEARCH -.->|"Text / vectors"| EXTEM
+  STATE -->|"Load / commit turns and context"| CONV
+  STATE -.->|"Pilot enrollment"| PILOT
+  STAFF -->|"Role token"| ROLE
+  ROLE -->|"Admin"| EDIT
+  ROLE -->|"Support"| INBOX
+  ROLE -->|"Super Admin controls"| OPS
+  EDIT -->|"Preview, publish and approve"| KNOW
+  PUBLIC -->|"Private link"| STATUS
+  STATUS -->|"HTTPS receipt header"| INBOX
+  INBOX -->|"Ticket and receipt"| CONV
+  OPS -->|"Stats / accounts"| CONV
+  OFF -->|"Corpus import"| KNOW
+
+  classDef standard fill:#f6f8fa,stroke:#718290,color:#172531
+  classDef verified fill:#e6f3ee,stroke:#2f6f5a,stroke-width:2px,color:#122f28
+  classDef optional fill:#fff,stroke:#677382,stroke-dasharray:5 3,color:#172531
+  classDef data fill:#eaf0f7,stroke:#536a80,color:#172531
+  class PUBLIC,STAFF,STATUS,CHAT,UP,VOICE,STATE,ROUTE,SEARCH,ROLE,EDIT,INBOX,OPS,OFF,CONTACT standard
+  class GATE,RESP verified
+  class PILOT,EXTEM,EXTLLM,EXTSPEECH optional
+  class KNOW,CONV,ENGINE data
+  style Browser fill:#f7f9fb,stroke:#8b98a6
+  style App fill:#f5faf7,stroke:#4c7467,stroke-width:2px
+  style DB fill:#f7faff,stroke:#72869c
+  style Outside fill:#fffdf9,stroke:#9b8a74
+  LEGEND["Solid: standard · Dashed: conditional, fallback or pilot<br/>Live settings unverified"]
+  style LEGEND fill:#fff,stroke:#7b8792,color:#172531

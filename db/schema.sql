@@ -31,6 +31,13 @@ CREATE TABLE IF NOT EXISTS chat_turns (
     matched_ids TEXT, escalated INTEGER, created_at TEXT, seq BIGINT, display TEXT
 );
 ALTER TABLE chat_turns ADD COLUMN IF NOT EXISTS display TEXT;
+CREATE TABLE IF NOT EXISTS answer_feedback (
+    turn_id TEXT PRIMARY KEY REFERENCES chat_turns(id) ON DELETE CASCADE,
+    vote TEXT NOT NULL CHECK (vote IN ('helpful', 'not_helpful')),
+    reason TEXT, status TEXT NOT NULL CHECK (status IN ('open', 'fixed', 'dismissed')),
+    revision INTEGER NOT NULL, updated_at TEXT NOT NULL, reviewed_by TEXT, reviewed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS answer_feedback_queue ON answer_feedback(status, vote, updated_at);
 CREATE TABLE IF NOT EXISTS escalation_tickets (
     id TEXT PRIMARY KEY, session_id TEXT, created_at TEXT, status TEXT, reason TEXT,
     lang TEXT, mode TEXT, question TEXT, summary TEXT, crm_reference TEXT, seq BIGINT,

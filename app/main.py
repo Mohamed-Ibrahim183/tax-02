@@ -98,6 +98,16 @@ class AIChatRequest(BaseModel):
     request_id: uuid.UUID | None = None
 
 
+class AnswerFeedbackIn(BaseModel):
+    vote: Literal["helpful", "not_helpful"] | None
+    reason: Literal["wrong_answer", "lost_context", "source_issue", "no_answer", "misheard", "unclear"] | None = None
+
+
+class AnswerFeedbackReview(BaseModel):
+    revision: int = Field(ge=1)
+    status: Literal["open", "fixed", "dismissed"]
+
+
 class UrlIngestIn(BaseModel):
     url: str = Field(min_length=8, max_length=2000)
     title: str = Field(default="", max_length=200)
@@ -330,15 +340,18 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
         resp["offer_support"] = True
         if demo_support or store.list_staff("support", active_only=True):
             source = "voice" if voice else "chat"
-            ticket, receipt, record_turn = store.create_ticket(session_id=session.id, reason=resp["escalation_reason"],
+            created = store.create_ticket(session_id=session.id, reason=resp["escalation_reason"],
                 lang=resolved_lang, mode=mode, channel=source, question=redact_ticket_text(masked),
                 summary=redact_ticket_text(resp["escalation_summary"]), request_key=_request_key(request_id, source))
+            if created is None:
+                raise HTTPException(status_code=409, detail="The conversation was deleted while answering.")
+            ticket, receipt, record_turn = created
             resp["ticket"] = {**ticket.to_dict(), "receipt": receipt}
             text = ("اتسجّل طلبك في صندوق دعم الممولين. تقدر تتابع حالته من رابط التذكرة في المحادثة." if resolved_lang == "ar"
                     else "Your request was added to the Customer Support inbox. Use the ticket link in this conversation to check its status.")
             resp["answer"] = resp["escalation_message"] = text
             if not record_turn:
-                session = store.ensure_session(ticket.session_id, resolved_lang, mode)
+                session = store.public_session(ticket.session_id, mode) or session
         else:
             resp.update(escalate=False, escalation_summary=None, escalation_message=None)
     resp["pii"] = pii.as_dict()
@@ -351,6 +364,13 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
                                         date_followup=date_followup, awaiting_date=awaiting_date, restating=restating,
                                         assessment_updates=assessment_updates)
         display = {key: resp[key] for key in _CHAT_DISPLAY_FIELDS if key in resp}
+        if typed is not None and mode == "external" and allow_context and _feedback_enabled() and resp.get("intent") in {
+            "tax_query", "unsupported_tax", "needs_clarification", "unclear_audio", "out_of_scope",
+        }:
+            display["_feedback"] = {"voice": voice, "channel": voice_transport if voice else channel,
+                                    "intent": resp["intent"], "topic": resp.get("topic_id"),
+                                    "reference": reference or None,
+                                    "source_ids": [item["id"] for item in resp["citations"]]}
         if resp["ticket"]:
             display["ticket"] = {"id": resp["ticket"]["id"]}
         if attachment:
@@ -367,6 +387,8 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
         if not store.record_chat_exchange(user_turn, answer_turn, revision, state, display=display, before=before):
             raise HTTPException(status_code=409, detail="The conversation changed while answering. Please resend the question.")
         resp["user_turn_id"] = user_turn.id
+        if "_feedback" in display:
+            resp["feedback"] = {"turn_id": answer_turn.id, "voice": voice, "vote": None, "reason": None}
         if allow_context and os.environ.get("TAX_AI_CONVERSATION_SHADOW") == "1":
             transport = voice_transport if voice else "upload" if attachment else "ai_chat" if channel == "ai_chat" else "chat"
             _observe_conversation(answer_turn, original_query, today, interpreted, transport)
@@ -405,6 +427,10 @@ def _conversation_pilot_percent() -> int:
         return percent if 0 < percent <= 100 and not CONVERSATION_PILOT_STOP.exists() else 0
     except (ValueError, OSError):
         return 0
+
+
+def _feedback_enabled() -> bool:
+    return os.environ.get("TAX_AI_FEEDBACK_ENABLED") == "1" and _conversation_pilot_percent() > 0
 
 
 def _observe_conversation(
@@ -529,7 +555,7 @@ def embed_js() -> FileResponse:
 def health() -> dict:
     pkgs = store.list_packages()
     info = assistant.retrieval_info()
-    return {"status": "ok", "conversation_pilot_percent": _conversation_pilot_percent(),
+    return {"status": "ok", "conversation_pilot_percent": _conversation_pilot_percent(), "feedback_enabled": _feedback_enabled(),
             "packages": len(pkgs), "official_documents": sum(1 for p in pkgs if p.source == "official"),
             "llm": assistant.adapter.name, "llm_status": assistant.adapter.status(), "auth": auth.status(), "database": store.backend, "today": date.today().isoformat(),
             "retrieval_backend": info["retrieval_backend"], "embedding_provider": info["embedding_provider"],
@@ -573,7 +599,29 @@ def chat_history(request: Request, response: Response, mode: Literal["external",
     if not session:
         raise HTTPException(status_code=404, detail="Conversation not found")
     response.headers["Cache-Control"] = "no-store"
-    return store.chat_history(session.id, before)
+    return _feedback_chat_history(session.id, before)
+
+
+def _feedback_chat_history(session_id: str, before: int | None) -> dict:
+    history = store.chat_history(session_id, before)
+    enabled = _feedback_enabled()
+    for message in history["messages"]:
+        if enabled and "feedback" in message:
+            message["feedback"]["turn_id"] = message["id"]
+        else:
+            message.pop("feedback", None)
+    return history
+
+
+@app.delete("/api/chat/history", status_code=204)
+def delete_chat(request: Request, mode: Literal["external", "internal"] = "external",
+                x_chat_session: str = Header(default="", max_length=64),
+                x_role_token: str | None = Header(default=None)) -> Response:
+    if mode == "internal":
+        _answer_editor(request, x_role_token)
+    if not store.delete_chat(x_chat_session, mode):
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @app.delete("/api/chat/turns/{turn_id}")
@@ -589,7 +637,34 @@ def revert_chat_turn(turn_id: str, request: Request, response: Response,
     if not store.revert_chat_exchange(session.id, turn_id):
         raise HTTPException(status_code=409, detail="The conversation changed. Reload it before trying again.")
     response.headers["Cache-Control"] = "no-store"
-    return store.chat_history(session.id, None)
+    return _feedback_chat_history(session.id, None)
+
+
+@app.put("/api/chat/turns/{turn_id}/feedback")
+def answer_feedback(turn_id: str, body: AnswerFeedbackIn,
+                    x_chat_session: str = Header(default="", max_length=64)) -> dict:
+    if not _feedback_enabled() or not store.public_session(x_chat_session, "external"):
+        raise HTTPException(status_code=404, detail="Feedback is unavailable for this reply.")
+    if body.reason and body.vote != "not_helpful":
+        raise HTTPException(status_code=422, detail="Reasons apply to not-helpful votes.")
+    if not store.set_answer_feedback(x_chat_session, turn_id, body.vote, body.reason):
+        raise HTTPException(status_code=404, detail="Feedback is unavailable for this reply.")
+    return body.model_dump()
+
+
+@app.get("/api/admin/answer-feedback")
+def answer_feedback_queue(response: Response, status: Literal["open", "fixed", "dismissed"] = "open",
+                          offset: int = Query(default=0, ge=0), _: auth.StaffIdentity = Depends(_answer_editor)) -> dict:
+    response.headers["Cache-Control"] = "no-store"
+    return store.answer_feedback_queue(status, offset)
+
+
+@app.patch("/api/admin/answer-feedback/{turn_id}")
+def review_answer_feedback(turn_id: str, body: AnswerFeedbackReview,
+                           actor: auth.StaffIdentity = Depends(_answer_editor)) -> dict:
+    if not store.review_answer_feedback(turn_id, body.revision, body.status, actor.id):
+        raise HTTPException(status_code=409, detail="Feedback changed. Reload before reviewing it.")
+    return {"status": body.status, "revision": body.revision + 1}
 
 
 @app.post("/api/ai-chat")

@@ -48,6 +48,13 @@ CREATE TABLE IF NOT EXISTS chat_turns (
     id TEXT PRIMARY KEY, session_id TEXT, role TEXT, content TEXT, lang TEXT,
     matched_ids TEXT, escalated INTEGER, created_at TEXT, seq INTEGER, display TEXT
 );
+CREATE TABLE IF NOT EXISTS answer_feedback (
+    turn_id TEXT PRIMARY KEY REFERENCES chat_turns(id) ON DELETE CASCADE,
+    vote TEXT NOT NULL CHECK (vote IN ('helpful', 'not_helpful')),
+    reason TEXT, status TEXT NOT NULL CHECK (status IN ('open', 'fixed', 'dismissed')),
+    revision INTEGER NOT NULL, updated_at TEXT NOT NULL, reviewed_by TEXT, reviewed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS answer_feedback_queue ON answer_feedback(status, vote, updated_at);
 CREATE TABLE IF NOT EXISTS escalation_tickets (
     id TEXT PRIMARY KEY, session_id TEXT, created_at TEXT, status TEXT, reason TEXT,
     lang TEXT, mode TEXT, question TEXT, summary TEXT, crm_reference TEXT, seq INTEGER
@@ -825,6 +832,19 @@ class Store:
             row = self._db.execute("SELECT revision, state FROM chat_context WHERE session_id=?", (session_id,)).fetchone()
         return (row["revision"], json.loads(row["state"])) if row else (0, {})
 
+    def delete_chat(self, session_id: str, mode: str) -> bool:
+        with self._lock, self._write(immediate=True):
+            if not self.public_session(session_id, mode):
+                return False
+            self._db.execute("DELETE FROM answer_feedback WHERE turn_id IN (SELECT id FROM chat_turns WHERE session_id=?)",
+                             (session_id,))
+            self._db.execute("DELETE FROM chat_turns WHERE session_id=?", (session_id,))
+            self._db.execute("DELETE FROM chat_context WHERE session_id=?", (session_id,))
+            self._db.execute("DELETE FROM faq_analytics_events WHERE session_id=?", (session_id,))
+            self._db.execute("DELETE FROM nav_events WHERE session_id=?", (session_id,))
+            self._db.execute("DELETE FROM chat_sessions WHERE id=?", (session_id,))
+            return True
+
     def record_chat_exchange(self, user: ChatTurn, assistant: ChatTurn, revision: int, state: dict,
                              *, display: dict | None = None, before: dict | None = None) -> bool:
         """Persist both turns and their state together, without overwriting a concurrent turn."""
@@ -853,15 +873,19 @@ class Store:
             # A revert must advance the revision even when it removes the first turn.
             if not self._advance_chat_context(session_id, revision, before):
                 return False
+            if self.backend == "sqlite":
+                self._db.execute("DELETE FROM answer_feedback WHERE turn_id IN (SELECT id FROM chat_turns WHERE session_id=? AND seq>=?)",
+                                 (session_id, target["seq"]))
             self._db.execute("DELETE FROM chat_turns WHERE session_id=? AND seq>=?", (session_id, target["seq"]))
             return True
 
     def _advance_chat_context(self, session_id: str, revision: int, state: dict) -> bool:
         return bool(self._db.execute(
-            "INSERT INTO chat_context (session_id, revision, state) VALUES (?,?,?) "
+            "INSERT INTO chat_context (session_id, revision, state) "
+            "SELECT id, ?, ? FROM chat_sessions WHERE id=? "
             "ON CONFLICT (session_id) DO UPDATE SET revision=excluded.revision, state=excluded.state "
             "WHERE chat_context.revision=?",
-            (session_id, revision + 1, json.dumps(state, ensure_ascii=False), revision),
+            (revision + 1, json.dumps(state, ensure_ascii=False), session_id, revision),
         ).rowcount)
 
     def add_turn(self, turn: ChatTurn) -> None:
@@ -911,7 +935,8 @@ class Store:
         return [(self._chat_turn_from_row(row), json.loads(row["display"] or "{}")) for row in reversed(rows)]
 
     def chat_history(self, session_id: str, before: int | None, limit: int = 50) -> dict:
-        query = "SELECT id, seq, role, content, lang, escalated, display FROM chat_turns WHERE session_id=?"
+        query = ("SELECT t.id, t.seq, t.role, t.content, t.lang, t.escalated, t.display, f.vote, f.reason "
+                 "FROM chat_turns t LEFT JOIN answer_feedback f ON t.id=f.turn_id WHERE t.session_id=?")
         params: list[str | int] = [session_id]
         if before is not None:
             query += " AND seq<?"
@@ -922,9 +947,57 @@ class Store:
         for row in reversed(rows[:limit]):
             message = {"id": row["id"], "role": row["role"], "text": row["content"], "lang": row["lang"]}
             if row["role"] == "assistant":
-                message["display"] = {"escalate": bool(row["escalated"]), **json.loads(row["display"] or "{}")}
+                display = json.loads(row["display"] or "{}")
+                feedback = display.pop("_feedback", None)
+                message["display"] = {"escalate": bool(row["escalated"]), **display}
+                if feedback:
+                    message["feedback"] = {"voice": feedback["voice"], "vote": row["vote"], "reason": row["reason"]}
             messages.append(message)
         return {"messages": messages, "before": rows[limit - 1]["seq"] if len(rows) > limit else None}
+
+    def set_answer_feedback(self, session_id: str, turn_id: str, vote: str | None, reason: str | None) -> bool:
+        with self._lock, self._write(immediate=True):
+            lock = " FOR UPDATE" if self.backend == "postgresql" else ""
+            answer = self._db.execute("SELECT display FROM chat_turns WHERE id=? AND session_id=? AND role='assistant'" + lock,
+                                      (turn_id, session_id)).fetchone()
+            target = json.loads(answer["display"] or "{}").get("_feedback") if answer else None
+            if not target or (reason == "misheard" and not target["voice"]):
+                return False
+            if vote is None:
+                self._db.execute("DELETE FROM answer_feedback WHERE turn_id=?", (turn_id,))
+            else:
+                self._db.execute(
+                    "INSERT INTO answer_feedback VALUES (?,?,?,'open',1,?,NULL,NULL) ON CONFLICT (turn_id) DO UPDATE SET "
+                    "vote=excluded.vote, reason=excluded.reason, status='open', revision=answer_feedback.revision+1, "
+                    "updated_at=excluded.updated_at, reviewed_by=NULL, reviewed_at=NULL "
+                    "WHERE answer_feedback.vote<>excluded.vote OR COALESCE(answer_feedback.reason,'')<>COALESCE(excluded.reason,'')",
+                    (turn_id, vote, reason, now_iso()),
+                )
+            return True
+
+    def answer_feedback_queue(self, status: str, offset: int) -> dict:
+        with self._lock:
+            totals = self._db.execute("SELECT vote, status, COUNT(*) AS count FROM answer_feedback GROUP BY vote, status").fetchall()
+            rows = self._db.execute(
+                "SELECT f.turn_id, f.reason, f.revision, f.updated_at, t.lang, t.display "
+                "FROM answer_feedback f JOIN chat_turns t ON t.id=f.turn_id "
+                "WHERE f.vote='not_helpful' AND f.status=? ORDER BY f.updated_at DESC, f.turn_id LIMIT 26 OFFSET ?",
+                (status, offset),
+            ).fetchall()
+        items = []
+        for row in rows[:25]:
+            item = dict(row)
+            metadata = json.loads(item.pop("display"))["_feedback"]
+            items.append({**item, **metadata})
+        return {"items": items, "more": len(rows) > 25, "totals": [dict(row) for row in totals]}
+
+    def review_answer_feedback(self, turn_id: str, revision: int, status: str, actor_id: str) -> bool:
+        with self._lock, self._write(immediate=True):
+            return bool(self._db.execute(
+                "UPDATE answer_feedback SET status=?, revision=revision+1, reviewed_by=?, reviewed_at=? "
+                "WHERE turn_id=? AND revision=? AND vote='not_helpful'",
+                (status, actor_id, now_iso(), turn_id, revision),
+            ).rowcount)
 
     def new_turn(self, session_id: str, role: str, content: str, lang: str,
                  matched_ids: list[str] | None = None, escalated: bool = False) -> ChatTurn:
@@ -934,12 +1007,14 @@ class Store:
 
     # ---- escalation tickets ---------------------------------------------
     def create_ticket(self, *, session_id: str, reason: str, lang: str, mode: str, channel: str,
-                      question: str, summary: str, request_key: str | None) -> tuple[EscalationTicket, str, bool]:
+                      question: str, summary: str, request_key: str | None) -> tuple[EscalationTicket, str, bool] | None:
         request_hash = _digest("request:" + request_key) if request_key else None
         receipt = _digest("receipt:" + request_key) if request_key else secrets.token_urlsafe(32)
         ticket = EscalationTicket(_uid("esc"), session_id, now_iso(), "new", reason, lang, mode, question,
                                   summary, channel=channel)
         with self._lock, self._write(immediate=True):
+            if not self.public_session(session_id, mode):
+                return None
             if request_hash:
                 row = self._db.execute("SELECT * FROM escalation_tickets WHERE request_hash=?", (request_hash,)).fetchone()
                 if row:
@@ -1090,13 +1165,14 @@ class Store:
         return EscalationTicket(**d)
 
     # ---- analytics events -------------------------------------------------
-    def add_event(self, ev: FaqAnalyticsEvent) -> None:
-        with self._lock:
+    def add_event(self, ev: FaqAnalyticsEvent, *, active_chat_only: bool = False) -> None:
+        with self._lock, self._write(immediate=active_chat_only):
+            if active_chat_only and not self.public_session(ev.session_id, ev.mode):
+                return
             self._db.execute("INSERT INTO faq_analytics_events (id, created_at, session_id, lang, mode, topic_id, question, "
                              "escalated, expired_hit, channel) VALUES (?,?,?,?,?,?,?,?,?,?)",
                              (ev.id, ev.created_at, ev.session_id, ev.lang, ev.mode, ev.topic_id,
                               ev.question, int(ev.escalated), int(ev.expired_hit), ev.channel or "qa"))
-            self._db.commit()
 
     def list_events(self) -> list[FaqAnalyticsEvent]:
         with self._lock:
@@ -1112,7 +1188,7 @@ class Store:
 
     def new_event(self, **kw) -> FaqAnalyticsEvent:
         ev = FaqAnalyticsEvent(id=_uid("evt"), created_at=now_iso(), **kw)
-        self.add_event(ev)
+        self.add_event(ev, active_chat_only=True)
         return ev
 
     # ---- navigation events (no PII: role / event / target slugs only) ------

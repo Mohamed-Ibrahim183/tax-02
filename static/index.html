@@ -6,7 +6,7 @@
   <title>يُسْر · Yousr — مساعد التيسيرات الضريبية</title>
   <meta name="description" content="يُسْر، مساعد التيسيرات الضريبية. اسأل بالعربية أو الإنجليزية واطّلع على مصادر الإجابة. Yousr, a bilingual tax facilitation assistant.">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/styles.css?v=message-action-icons">
+  <link rel="stylesheet" href="/static/styles.css?v=answer-feedback">
 </head>
 <body>
   <a class="skip-link" href="#main" data-i18n="skip_main">انتقل إلى المحتوى</a>
@@ -116,6 +116,12 @@
           <div class="chathead" id="conversationTools">
             <div class="chat-switcher" id="chatSwitcher" role="group" aria-label="المحادثات" data-i18n-label="chat_list"></div>
             <button type="button" class="chat-new" id="newChat"><span aria-hidden="true">+</span> <span data-i18n="ai_new">محادثة جديدة</span></button>
+            <div class="chat-context-menu" id="chatContextMenu" popover>
+              <button type="button" class="chat-delete" id="deleteChat">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-.7 13H6.7L6 7m4 4v5m4-5v5"/></svg>
+                <span data-i18n="chat_delete">حذف المحادثة</span>
+              </button>
+            </div>
           </div>
           <div id="piiBanner" class="banner pii" role="status" hidden></div>
           <div class="chat-history" id="chatHistory" hidden>
@@ -264,6 +270,23 @@
           <span id="kbPage" role="status"></span>
           <button type="button" class="ghost" id="kbNext" data-i18n="source_next">التالي</button>
         </nav>
+        <details class="source-advanced" id="answerFeedbackQueue">
+          <summary data-i18n="feedback_queue">تقييمات الإجابات</summary>
+          <div class="feedback-queue-toolbar">
+            <select id="feedbackQueueFilter" data-i18n-label="th_status">
+              <option value="open" data-i18n="feedback_open">مفتوحة</option>
+              <option value="fixed" data-i18n="feedback_fixed">تم الإصلاح</option>
+              <option value="dismissed" data-i18n="feedback_dismissed">مستبعدة</option>
+            </select>
+            <button type="button" class="ghost" id="feedbackQueueRefresh" data-i18n="feedback_refresh">تحديث</button>
+          </div>
+          <p class="hint" id="feedbackQueueStatus" role="status"></p>
+          <ul class="feedback-queue-list" id="feedbackQueueItems"></ul>
+          <div class="feedback-queue-toolbar">
+            <button type="button" class="ghost" id="feedbackQueuePrev" data-i18n="feedback_previous" hidden>السابق</button>
+            <button type="button" class="ghost" id="feedbackQueueNext" data-i18n="feedback_next" hidden>التالي</button>
+          </div>
+        </details>
         <details class="source-advanced" id="knowledgeGaps" hidden>
           <summary data-i18n="knowledge_gaps">فجوات المحتوى التي أبلغ عنها الدعم</summary>
           <ul id="knowledgeGapCounts" class="list"></ul>
@@ -528,6 +551,6 @@
 
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="/static/reviewed_answers.js"></script>
-  <script src="/static/app.js?v=message-action-icons"></script>
+  <script src="/static/app.js?v=answer-feedback"></script>
 </body>
 </html>

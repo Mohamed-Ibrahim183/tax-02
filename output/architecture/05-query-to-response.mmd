@@ -1,0 +1,50 @@
+---
+title: "يُسْر (Yousr) — From Query to Response"
+config:
+  theme: base
+  themeVariables:
+    fontFamily: Arial
+    lineColor: "#3d5960"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+---
+flowchart TB
+  ASK["User asks in Arabic or English<br/>Chat message · attachment · voice"]
+  PREPARE["Prepare the input<br/>Text · document extraction / OCR<br/>Browser transcript or server ASR<br/>Remote ASR receives audio before masking"]
+  CONTEXT["Mask and load context<br/>Remove detected PII · resolve language<br/>Read server session, choices and facts"]
+  ROUTE["What does the user need?<br/>Resolve the question or saved choice<br/>Use the latest facts in this session"]
+  KNOWN["Known question or saved choice<br/>Select an approved or built-in answer"]
+  VECTOR["Unfamiliar wording · optional match<br/>Compare query and reviewed-answer vectors<br/>Model returns a candidate ID or intent"]
+  DIRECT["Clarification, scope or support<br/>Ask what is missing, give a safe reply<br/>or process a request to speak to a person"]
+  GATE["Verify official evidence<br/>Check active source, approved URL and exact excerpt<br/>Check citations, dates and applicability"]
+  SUPPORT["Human support, if available<br/>Create an inbox ticket and private receipt<br/>Otherwise show official contact options"]
+  DECIDE["Choose the response<br/>Verified answer with citations<br/>Targeted question or safe response"]
+  SAVE["Save the exchange<br/>Masked turns and updated session context"]
+  RETURN["Reply in the selected language<br/>Chat JSON or completed voice reply<br/>Optional sentence audio / browser playback"]
+  NOTE["Example<br/>الضريبة العقارية<br/>Ask: annual or transfer tax?<br/>Save the pending choices for the next turn."]
+  DEBUG["Separate source-search path<br/>/api/search and staff draft preview<br/>BM25 + dense passage vectors"]
+  LEGEND["Solid · standard path<br/>Dashed · optional or conditional"]
+
+  ASK -->|"HTTPS / WebSocket"| PREPARE
+  PREPARE -->|"Text or transcript"| CONTEXT
+  CONTEXT -->|"Masked query + context"| ROUTE
+  ROUTE --> KNOWN
+  ROUTE -.-> VECTOR
+  ROUTE --> DIRECT
+  KNOWN -->|"Reviewed candidate"| GATE
+  VECTOR -.->|"Selected candidate"| GATE
+  VECTOR -.->|"Ambiguous or unmatched"| DECIDE
+  DIRECT -->|"Clarify / safe response"| DECIDE
+  DIRECT -.->|"Human request"| SUPPORT
+  SUPPORT -.->|"Ticket status link or contacts"| DECIDE
+  GATE -->|"Verified or blocked"| DECIDE
+  DECIDE --> SAVE
+  SAVE -->|"Completed response + session"| RETURN
+
+  classDef standard fill:#ffffff,stroke:#77918f,color:#193139
+  classDef focus fill:#e5f2eb,stroke:#347557,color:#193139,stroke-width:2px
+  classDef conditional fill:#ffffff,stroke:#738286,stroke-dasharray:6 4,color:#193139
+  class ASK,PREPARE,CONTEXT,ROUTE,KNOWN,DIRECT,SAVE,NOTE,DEBUG,LEGEND standard
+  class GATE,DECIDE,RETURN focus
+  class VECTOR,SUPPORT conditional

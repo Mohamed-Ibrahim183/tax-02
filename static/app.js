@@ -377,6 +377,8 @@
   Object.assign(I18N.en, { chat_list: "Chats", chat_untitled: "Untitled chat", chat_older: "Load earlier messages",
     chat_loading: "Loading messages…", chat_load_error: "Couldn’t load these messages.", chat_retry: "Try again",
     chat_unavailable: "This conversation is unavailable. Start a new chat to continue.",
+    chat_delete: "Delete chat", chat_delete_confirm: "Permanently delete this chat and its messages? Submitted support tickets will be kept.",
+    chat_deleted: "Chat deleted.", chat_delete_error: "Couldn’t delete the chat. Try again.",
     call_chat_unready: "Load the conversation or start a new chat before calling.",
     call_chat_busy: "Wait for the current reply before calling.",
     message_edit: "Edit", message_revert: "Revert",
@@ -386,12 +388,39 @@
   Object.assign(I18N.ar, { chat_list: "المحادثات", chat_untitled: "محادثة بلا عنوان", chat_older: "عرض الرسائل السابقة",
     chat_loading: "جارٍ تحميل الرسائل…", chat_load_error: "تعذّر تحميل الرسائل.", chat_retry: "حاول مرة أخرى",
     chat_unavailable: "المحادثة غير متاحة. ابدأ محادثة جديدة للمتابعة.",
+    chat_delete: "حذف المحادثة", chat_delete_confirm: "تحذف المحادثة ورسائلها نهائيًا؟ طلبات الدعم اللي أرسلتها هتفضل موجودة.",
+    chat_deleted: "تم حذف المحادثة.", chat_delete_error: "تعذّر حذف المحادثة. حاول مرة تانية.",
     call_chat_unready: "حمّل المحادثة أو ابدأ محادثة جديدة قبل المكالمة.",
     call_chat_busy: "انتظر الرد الحالي قبل بدء المكالمة.",
     message_edit: "تعديل", message_revert: "تراجع",
     message_edit_confirm: "تحذف الرسالة وكل اللي بعدها وتعدّلها في خانة الكتابة؟",
     message_revert_confirm: "تحذف الرسالة وكل اللي بعدها من المحادثة؟",
     message_revert_error: "تعذّر التراجع عن الرسالة. أعد تحميل المحادثة وحاول مرة تانية." });
+
+  Object.assign(I18N.en, {
+    feedback_heading: "Reply feedback", feedback_helpful: "Helpful", feedback_not_helpful: "Not helpful",
+    feedback_saved: "Feedback saved", feedback_error: "Couldn’t save feedback. Try again.",
+    feedback_reason: "What went wrong? (optional)", feedback_wrong_answer: "Wrong answer",
+    feedback_lost_context: "Lost context", feedback_source_issue: "Source issue", feedback_no_answer: "No useful answer",
+    feedback_misheard: "Misheard me", feedback_unclear: "Unclear answer", feedback_call: "Give feedback on this call",
+    feedback_queue: "Answer feedback", feedback_open: "Open", feedback_fixed: "Fixed", feedback_dismissed: "Dismissed",
+    feedback_empty: "No reports in this view.", feedback_queue_error: "Couldn’t load feedback. Try refreshing.",
+    feedback_mark_fixed: "Mark fixed", feedback_dismiss: "Dismiss", feedback_reopen: "Reopen",
+    feedback_content: "Data Editor", feedback_engineering: "Engineering", feedback_no_reason: "No reason selected", feedback_chat: "Chat", feedback_voice: "Voice",
+    feedback_refresh: "Refresh", feedback_next: "Next", feedback_previous: "Previous"
+  });
+  Object.assign(I18N.ar, {
+    feedback_heading: "تقييم الرد", feedback_helpful: "مفيد", feedback_not_helpful: "غير مفيد",
+    feedback_saved: "تم حفظ التقييم", feedback_error: "تعذّر حفظ التقييم. حاول مرة أخرى.",
+    feedback_reason: "إيه المشكلة؟ (اختياري)", feedback_wrong_answer: "الإجابة غلط",
+    feedback_lost_context: "نسي سياق المحادثة", feedback_source_issue: "مشكلة في المصدر", feedback_no_answer: "مفيش إجابة مفيدة",
+    feedback_misheard: "فهم كلامي غلط", feedback_unclear: "الإجابة مش واضحة", feedback_call: "قيّم ردود المكالمة",
+    feedback_queue: "تقييمات الإجابات", feedback_open: "مفتوحة", feedback_fixed: "تم الإصلاح", feedback_dismissed: "مستبعدة",
+    feedback_empty: "مفيش بلاغات في القائمة دي.", feedback_queue_error: "تعذّر تحميل التقييمات. حاول تحدّث القائمة.",
+    feedback_mark_fixed: "تم الإصلاح", feedback_dismiss: "استبعاد", feedback_reopen: "إعادة الفتح",
+    feedback_content: "محرّر البيانات", feedback_engineering: "الفريق التقني", feedback_no_reason: "من غير سبب محدد", feedback_chat: "كتابة", feedback_voice: "مكالمة",
+    feedback_refresh: "تحديث", feedback_next: "التالي", feedback_previous: "السابق"
+  });
 
   var state = { ui: "ar", mode: "external", tickets: [], health: null,
     sources: [], replacements: [], replacementTarget: null, sourceId: null, sourceLoad: "idle", sourceRequest: 0, statsRequest: 0,
@@ -578,9 +607,9 @@
   }
 
   /* ---------- chat ---------- */
-  function savedChats() {
+  function savedChats(value = recall(chatStorageKey, state.staff || state.embed)) {
     try {
-      var saved = JSON.parse(recall(chatStorageKey, state.staff || state.embed));
+      var saved = JSON.parse(value);
       if (Array.isArray(saved?.items)) {
         saved.items = saved.items.filter(function (entry) {
           return /^ses-[0-9a-f]{32}$/.test(entry?.session) && typeof entry.title === "string";
@@ -590,13 +619,13 @@
     } catch (e) {}
     return { items: [] };
   }
-  function saveChats() {
+  function saveChats({ updated, removed } = {}) {
     // Keep only session references and short masked titles in browser storage.
     var entries = new Map(savedChats().items.map(function (item) { return [item.session, item]; }));
-    chats.forEach(function (chat) {
-      if (chat.session) entries.set(chat.session, { session: chat.session, title: chat.title });
-    });
-    store(chatStorageKey, JSON.stringify({ items: Array.from(entries.values()), active: activeChat.session }), state.staff || state.embed);
+    if (removed) entries.delete(removed);
+    if (updated?.session) entries.set(updated.session, { session: updated.session, title: updated.title });
+    var active = activeChat?.session;
+    store(chatStorageKey, JSON.stringify({ items: Array.from(entries.values()), active: entries.has(active) ? active : null }), state.staff || state.embed);
   }
   function makeChat(entry) {
     return { session: entry?.session || null, title: entry?.title || "", messages: document.createDocumentFragment(),
@@ -611,6 +640,7 @@
     switchChat(selected);
   }
   function renderChatSwitcher(reveal) {
+    $("#chatContextMenu").hidePopover();
     var group = $("#chatSwitcher"), focused = document.activeElement.dataset.chatIndex;
     group.replaceChildren(...chats.map(function (chat, index) {
       var button = el("button", null, chat.title || t("chat_untitled"));
@@ -621,12 +651,22 @@
       button.setAttribute("aria-pressed", chat === activeChat);
       button.disabled = call.on;
       button.onclick = function () { switchChat(chat, true); };
+      button.oncontextmenu = function (event) {
+        event.preventDefault();
+        openChatContextMenu(chat, button, event.clientX, event.clientY);
+      };
+      button.onkeydown = function (event) {
+        if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+        event.preventDefault();
+        var bounds = button.getBoundingClientRect();
+        openChatContextMenu(chat, button, state.ui === "ar" ? bounds.right : bounds.left, bounds.bottom);
+      };
       return button;
     }));
     if (focused != null) group.children[focused]?.focus({ preventScroll: true });
     if (reveal) group.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  function switchChat(chat, reveal) {
+  function switchChat(chat, reveal, removed) {
     if (call.on || chat === activeChat) return;
     var messages = $("#messages");
     if (activeChat) {
@@ -642,12 +682,13 @@
     messages.scrollTop = chat.scroll ?? messages.scrollHeight;
     renderChatSwitcher(reveal);
     refreshChatControls();
-    saveChats();
+    saveChats({ removed });
     if (!chat.loaded) loadChatHistory(chat);
   }
   function chatBox(chat) { return chat === activeChat ? $("#messages") : chat.messages; }
   function refreshChatControls() {
     $("#newChat").disabled = call.on;
+    if (call.on) $("#chatContextMenu").hidePopover();
     $("#input").disabled = call.on || !activeChat.loaded;
     $("#sendBtn").disabled = call.on || activeChat.busy || !activeChat.loaded;
     $$("#messages .message-actions button").forEach(function (button) {
@@ -681,6 +722,7 @@
       var params = new URLSearchParams({ mode: state.mode });
       if (chat.before) params.set("before", chat.before);
       var history = await api("/api/chat/history?" + params, { headers: { "X-Chat-Session": chat.session }, cache: "no-store" });
+      if (!chats.includes(chat)) return;
       var rendered = renderHistory(history, chat);
       var box = chatBox(chat);
       var previousHeight = box.scrollHeight;
@@ -707,7 +749,8 @@
         addMessageActions(chat, bubble, message.id);
         fragment.appendChild(bubble);
       } else if (message.role === "assistant") {
-        latestReply = Object.assign({ answer: message.text, lang: message.lang }, message.display);
+        latestReply = Object.assign({ answer: message.text, lang: message.lang, feedback: message.feedback,
+          session_id: chat.session }, message.display);
         fragment.appendChild(botMessage(latestReply));
       }
     });
@@ -744,6 +787,7 @@
       var history = await api("/api/chat/turns/" + encodeURIComponent(turnId) + "?mode=" + encodeURIComponent(state.mode), {
         method: "DELETE", headers: { "X-Chat-Session": chat.session }
       });
+      if (!chats.includes(chat)) return;
       var rendered = renderHistory(history, chat);
       chatBox(chat).replaceChildren(rendered.fragment);
       chat.privacy = rendered.latestReply?.pii;
@@ -756,7 +800,7 @@
         $("#input").focus();
         scrollDown();
       }
-      saveChats();
+      saveChats({ updated: chat });
       renderChatSwitcher();
     } catch (error) { toast(t("message_revert_error")); }
     finally {
@@ -812,6 +856,7 @@
 
   function renderBot(r, chat, pending) {
     chat = chat || activeChat;
+    if (!chats.includes(chat)) return;
     if (r.session_id) {
       chat.session = r.session_id;
       if (!chat.title && r.masked_message) {
@@ -820,7 +865,7 @@
         chat.title = chars.slice(0, 48).join("") + (chars.length > 48 ? "…" : "");
       }
       if (r.ticket?.receipt) store("tax02.receipt." + r.ticket.id, r.ticket.receipt, true);
-      saveChats();
+      saveChats({ updated: chat });
       renderChatSwitcher();
     }
     var msg = botMessage(r);
@@ -874,7 +919,131 @@
     }
     if (r.attachment && r.attachment.extraction === "ocr") msg.appendChild(el("p", "hint", t("ocr_used") + " · " + r.attachment.filename));
     if (isAdmin() && r.llm_used) msg.appendChild(el("p", "modelnote", t("answered_by") + " " + (r.answered_by || r.model)));
+    if (r.feedback && !r.feedback.voice && !state.embed) msg.appendChild(answerFeedbackControls(r, copyFor));
     return msg;
+  }
+  function answerFeedbackControls(r, labels) {
+    var target = r.feedback;
+    var panel = el("div", "answer-feedback"), votes = el("div", "feedback-votes");
+    votes.setAttribute("role", "group");
+    votes.setAttribute("aria-label", labels.feedback_heading);
+    var reasons = el("div", "feedback-reasons"), status = el("span", "sr-only");
+    status.setAttribute("role", "status");
+    reasons.hidden = true;
+    reasons.appendChild(el("span", "hint", labels.feedback_reason));
+    var thumbs = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 10v10H3V10zm0 9h11a2 2 0 0 0 2-1.6l1-5A2 2 0 0 0 19 10h-5l.6-3.8A2.7 2.7 0 0 0 12 3L7 10"/></svg>';
+    ["helpful", "not_helpful"].forEach(function (vote) {
+      var button = el("button", "feedback-vote" + (vote === "not_helpful" ? " feedback-down" : ""));
+      button.type = "button";
+      button.dataset.vote = vote;
+      button.title = labels["feedback_" + vote];
+      button.setAttribute("aria-label", button.title);
+      button.innerHTML = thumbs;
+      button.onclick = function () {
+        if (target.vote === vote && vote === "not_helpful") {
+          reasons.hidden = !reasons.hidden;
+          updateSelection();
+          return;
+        }
+        save(target.vote === vote ? null : vote, null, vote === "not_helpful");
+      };
+      votes.appendChild(button);
+    });
+    var options = ["wrong_answer", "lost_context", "source_issue", "no_answer", "unclear"];
+    if (target.voice) options.unshift("misheard");
+    options.forEach(function (reason) {
+      var button = el("button", "chip", labels["feedback_" + reason]);
+      button.type = "button";
+      button.dataset.reason = reason;
+      button.onclick = function () { save("not_helpful", reason, false); };
+      reasons.appendChild(button);
+    });
+    function updateSelection() {
+      votes.querySelectorAll("button").forEach(function (button) {
+        button.setAttribute("aria-pressed", String(target.vote === button.dataset.vote));
+        if (button.dataset.vote === "not_helpful") button.setAttribute("aria-expanded", String(!reasons.hidden));
+      });
+      reasons.querySelectorAll("button").forEach(function (button) {
+        button.setAttribute("aria-pressed", String(target.reason === button.dataset.reason));
+      });
+    }
+    async function save(vote, reason, reveal) {
+      var buttons = panel.querySelectorAll("button");
+      buttons.forEach(function (button) { button.disabled = true; });
+      status.textContent = "";
+      try {
+        Object.assign(target, await api("/api/chat/turns/" + encodeURIComponent(target.turn_id) + "/feedback", {
+          method: "PUT", headers: { "Content-Type": "application/json", "X-Chat-Session": r.session_id },
+          body: JSON.stringify({ vote: vote, reason: reason })
+        }));
+        reasons.hidden = !reveal;
+        status.textContent = labels.feedback_saved;
+      } catch (error) {
+        toast(labels.feedback_error);
+      } finally {
+        buttons.forEach(function (button) { button.disabled = false; });
+        updateSelection();
+      }
+    }
+    panel.append(votes, reasons, status);
+    updateSelection();
+    return panel;
+  }
+  var feedbackOffset = 0;
+  async function loadAnswerFeedbackQueue() {
+    var details = $("#answerFeedbackQueue");
+    if (!details.open || !isAdmin()) return;
+    var filter = $("#feedbackQueueFilter"), status = $("#feedbackQueueStatus"), list = $("#feedbackQueueItems");
+    var refresh = $("#feedbackQueueRefresh"), next = $("#feedbackQueueNext"), previous = $("#feedbackQueuePrev");
+    if (refresh.disabled) return;
+    [refresh, filter, next, previous].forEach(function (button) { button.disabled = true; });
+    try {
+      var result = await api("/api/admin/answer-feedback?status=" + filter.value + "&offset=" + feedbackOffset, { cache: "no-store" });
+      var total = vote => result.totals.filter(item => item.vote === vote).reduce((count, item) => count + item.count, 0);
+      status.textContent = t("feedback_helpful") + " " + total("helpful") + " · " + t("feedback_not_helpful") + " " + total("not_helpful");
+      list.replaceChildren();
+      if (!result.items.length) list.appendChild(el("li", "hint", t("feedback_empty")));
+      result.items.forEach(function (item) {
+        var row = el("li"), controls = el("div", "feedback-queue-toolbar");
+        var engineering = ["lost_context", "misheard"].includes(item.reason);
+        row.append(el("strong", null, t(item.reason ? "feedback_" + item.reason : "feedback_no_reason")),
+          el("p", "hint", t(engineering ? "feedback_engineering" : "feedback_content") + " · " +
+             t(item.voice ? "feedback_voice" : "feedback_chat") + " · " + item.lang.toUpperCase()));
+        var metadata = [item.topic || item.intent, item.reference, ...item.source_ids].filter(Boolean);
+        var identifiers = el("p", "hint", Array.from(new Set(metadata)).join(" · "));
+        identifiers.dir = "auto";
+        row.appendChild(identifiers);
+        var transitions = filter.value === "open" ? [["fixed", "feedback_mark_fixed"], ["dismissed", "feedback_dismiss"]]
+          : [["open", "feedback_reopen"]];
+        transitions.forEach(function ([statusValue, label]) {
+          var button = el("button", "ghost", t(label));
+          button.type = "button";
+          button.onclick = async function () {
+            controls.querySelectorAll("button").forEach(function (control) { control.disabled = true; });
+            try {
+              await api("/api/admin/answer-feedback/" + encodeURIComponent(item.turn_id), {
+                method: "PATCH", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ revision: item.revision, status: statusValue })
+              });
+              await loadAnswerFeedbackQueue();
+            } catch (error) {
+              toast(t("feedback_queue_error"));
+              controls.querySelectorAll("button").forEach(function (control) { control.disabled = false; });
+            }
+          };
+          controls.appendChild(button);
+        });
+        row.appendChild(controls);
+        list.appendChild(row);
+      });
+      previous.hidden = feedbackOffset === 0;
+      next.hidden = !result.more;
+    } catch (error) {
+      list.replaceChildren();
+      status.textContent = t("feedback_queue_error");
+    } finally {
+      [refresh, filter, next, previous].forEach(function (button) { button.disabled = false; });
+    }
   }
   function appendGuidance(message, heading, items, fallback) {
     var section = el("section", "guidance");
@@ -1401,6 +1570,20 @@
         button.onclick = function () { copy(exportLines.join("\n")); };
         card.appendChild(button);
       }
+      var ratedTurns = Array.from(recap.turns.values()).filter(function (entry) { return entry.response?.feedback; });
+      if (ratedTurns.length && !state.embed) {
+        var feedback = el("details", "call-feedback");
+        feedback.appendChild(el("summary", null, labels.feedback_call));
+        var list = el("ul");
+        ratedTurns.forEach(function (entry) {
+          var item = el("li"), question = el("span", null, recapExcerpt(entry.question));
+          question.dir = "auto";
+          item.append(question, answerFeedbackControls(entry.response, labels));
+          list.appendChild(item);
+        });
+        feedback.appendChild(list);
+        card.appendChild(feedback);
+      }
       scrollDown();
     } catch (error) {
       var retry = el("button", "ghost", labels.recap_retry);
@@ -1408,6 +1591,57 @@
       retry.onclick = function () { renderCallRecap(recap); };
       card.replaceChildren(el("p", null, labels.recap_failed), retry);
     }
+  }
+
+  function removeChat(chat, removed) {
+    var index = chats.indexOf(chat);
+    if (index < 0) return;
+    chats.splice(index, 1);
+    if (chat === activeChat) {
+      if (call.on) endCall();
+      activeChat = null;
+      $("#messages").replaceChildren();
+      if (!chats.length) chats.push(makeChat());
+      switchChat(chats[Math.min(index, chats.length - 1)], true, removed);
+    } else {
+      if (removed) saveChats({ removed });
+      renderChatSwitcher();
+    }
+  }
+
+  function openChatContextMenu(chat, trigger, x, y) {
+    var menu = $("#chatContextMenu"), button = $("#deleteChat");
+    menu.hidePopover();
+    trigger.focus({ preventScroll: true });
+    button.disabled = chat.busy || call.on;
+    button.onclick = function () { menu.hidePopover(); deleteChat(chat); };
+    menu.showPopover();
+    var left = state.ui === "ar" ? x - menu.offsetWidth : x;
+    menu.style.left = Math.max(4, Math.min(left, document.documentElement.clientWidth - menu.offsetWidth - 4)) + "px";
+    menu.style.top = Math.max(4, Math.min(y, document.documentElement.clientHeight - menu.offsetHeight - 4)) + "px";
+    button.focus({ preventScroll: true });
+  }
+
+  async function deleteChat(chat) {
+    if (!chats.includes(chat) || chat.busy || call.on || !window.confirm(t("chat_delete_confirm"))) return;
+    chat.busy = true;
+    refreshChatControls();
+    try {
+      if (chat.session) {
+        await api("/api/chat/history?mode=" + state.mode, { method: "DELETE", headers: { "X-Chat-Session": chat.session } });
+      }
+    } catch (error) {
+      if (error.status !== 404) {
+        chat.busy = false;
+        if (chat === activeChat) refreshChatControls();
+        toast(t("chat_delete_error"));
+        return;
+      }
+    }
+    var selected = chat === activeChat;
+    removeChat(chat, chat.session);
+    if (selected) $("#chatSwitcher [aria-pressed=true]")?.focus({ preventScroll: true });
+    toast(t("chat_deleted"));
   }
 
   function newChat() {
@@ -2730,10 +2964,23 @@
       ($("#sourceEdit") || $("#sourceTitle")).focus();
     };
     $("#newChat").onclick = newChat;
+    window.addEventListener("storage", function (event) {
+      if (!activeChat || event.key !== chatStorageKey || !event.newValue) return;
+      var available = new Set(savedChats(event.newValue).items.map(function (item) { return item.session; }));
+      var removed = new Set(savedChats(event.oldValue).items.filter(function (item) {
+        return !available.has(item.session);
+      }).map(function (item) { return item.session; }));
+      chats.slice().forEach(function (chat) { if (removed.has(chat.session)) removeChat(chat, chat.session); });
+    });
     $("#chatHistoryButton").onclick = function () {
       if (activeChat.historyError === "unavailable") newChat();
       else loadChatHistory(activeChat);
     };
+    $("#answerFeedbackQueue").ontoggle = loadAnswerFeedbackQueue;
+    $("#feedbackQueueFilter").onchange = function () { feedbackOffset = 0; loadAnswerFeedbackQueue(); };
+    $("#feedbackQueueRefresh").onclick = loadAnswerFeedbackQueue;
+    $("#feedbackQueuePrev").onclick = function () { feedbackOffset = Math.max(0, feedbackOffset - 25); loadAnswerFeedbackQueue(); };
+    $("#feedbackQueueNext").onclick = function () { feedbackOffset += 25; loadAnswerFeedbackQueue(); };
     $("#callBtn").onclick = function () {
       if (call.on) { $("#callMute").focus(); return; }
       $("#inputOptions").open = false;
