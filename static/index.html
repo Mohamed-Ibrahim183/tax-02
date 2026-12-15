@@ -6,7 +6,7 @@
   <title>يُسْر · Yousr — مساعد التيسيرات الضريبية</title>
   <meta name="description" content="يُسْر، مساعد التيسيرات الضريبية. اسأل بالعربية أو الإنجليزية واطّلع على مصادر الإجابة. Yousr, a bilingual tax facilitation assistant.">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=message-action-icons">
 </head>
 <body>
   <a class="skip-link" href="#main" data-i18n="skip_main">انتقل إلى المحتوى</a>
@@ -113,10 +113,15 @@
           <p data-i18n="service_name">مساعد التيسيرات الضريبية</p>
         </section>
         <div class="chatcol">
-          <div class="chathead" id="conversationTools" hidden>
-            <button type="button" class="text-action" id="newChat" data-i18n="ai_new">محادثة جديدة</button>
+          <div class="chathead" id="conversationTools">
+            <div class="chat-switcher" id="chatSwitcher" role="group" aria-label="المحادثات" data-i18n-label="chat_list"></div>
+            <button type="button" class="chat-new" id="newChat"><span aria-hidden="true">+</span> <span data-i18n="ai_new">محادثة جديدة</span></button>
           </div>
           <div id="piiBanner" class="banner pii" role="status" hidden></div>
+          <div class="chat-history" id="chatHistory" hidden>
+            <span id="chatHistoryStatus" role="status"></span>
+            <button type="button" class="text-action" id="chatHistoryButton"></button>
+          </div>
           <div id="messages" class="messages" role="log" aria-relevant="additions" aria-label="المحادثة" data-i18n-label="conversation"></div>
           <div class="composer-dock">
             <form id="composer" class="composer" autocomplete="off">
@@ -523,6 +528,6 @@
 
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="/static/reviewed_answers.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=message-action-icons"></script>
 </body>
 </html>

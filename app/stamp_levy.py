@@ -4,7 +4,6 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from .models import FacilitationPackage
 from .tax_answers import ReviewedAnswer, question_key
 
 _STAMP = ("law", 111, 1980)
@@ -120,8 +119,3 @@ def stamp_levy_answer(key: str, instruments: frozenset[tuple[str, int, int]], to
     if _HISTORICAL.search(key) or years - {2026, *(year for _, _, year in instruments)}:
         return None
     return provision if provision.applies(today) else None
-
-
-def matches_stamp_levy_source(entry: ReviewedAnswer, package: FacilitationPackage | None) -> bool:
-    return bool(package and package.source == "official" and entry.url.partition("#")[0] == package.source_url
-                and all(excerpt in package.details_ar for excerpt in entry.excerpts))

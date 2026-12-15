@@ -4,7 +4,6 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from .models import FacilitationPackage
 from .tax_answers import ReviewedAnswer
 
 VAT = ("law", 67, 2016)
@@ -107,8 +106,3 @@ def vat_amendment_answer(
     else:
         return None
     return entry if entry.applies(today) else None
-
-
-def matches_vat_amendment_source(entry: ReviewedAnswer, package: FacilitationPackage | None) -> bool:
-    return bool(package and package.source == "official" and entry.url.partition("#")[0] == package.source_url
-                and all(excerpt in package.details_ar for excerpt in entry.excerpts))

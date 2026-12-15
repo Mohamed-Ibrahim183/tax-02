@@ -5,17 +5,23 @@ import re
 from calendar import monthrange
 from dataclasses import asdict, dataclass, field, replace
 from datetime import date
+from typing import Literal
 
 from .models import ChatTurn
 from .tax_answers import question_key
-from .tax_dialogue import _subject as dialogue_subject
+from .tax_dialogue import RESIDENTIAL_PROPERTY, STANDALONE_PROPERTY, _subject as dialogue_subject
 from .treasury import MONTH_NAMES_PATTERN, transaction_period
 
 
 CONTEXT_MESSAGES = 8
+ASSESSMENT_FIELDS = frozenset({"assessed_rent", "taxable_base", "annual_tax_due"})
 _RESET = re.compile(r"^(?:new (?:topic|question)|(?:a )?different (?:topic|question)|سوال تاني|موضوع (?:تاني|جديد)|سوال جديد)\b")
 _RESET_PREFIX = re.compile(r"^\s*(?:new (?:topic|question)|(?:a )?different (?:topic|question)|"
                            r"س[ؤو]ال (?:تاني|جديد)|موضوع (?:تاني|جديد))\b", re.I)
+_RESUME = re.compile(r"^(?:back to|return to|going back to|نرجع|ارجع|بالرجوع)\b")
+_NEGATION = re.compile(r"\b(?:not|neither|isn t|wasn t|isnt|wasnt|مش|ليست?|غير|موش)\b")
+_NON_RESIDENTIAL = re.compile(r"\b(?:non residential|غير سكني(?:ه)?)\b")
+_DATE_ALTERNATIVE = re.compile(r"\b(?:or|او|ام)\b")
 _EXTRA_SUBJECTS = {
     "treasury": r"treasury (?:bills?|bonds?)|t bills?|(?:اذون|سندات) الخزانه",
     "stamp": r"stamp (?:tax|dut(?:y|ies))|(?:ضريبه )?الدمغه",
@@ -23,7 +29,8 @@ _EXTRA_SUBJECTS = {
     "levy": r"development levy|development fee|رسم (?:التنميه|تنميه الموارد)",
     "dispute": r"customs dispute|dispute settlement|(?:نزاع|منازعه) جمركيه",
 }
-_TRANSACTION = re.compile(r"\b(?:sold|sale|transfer|transaction|trade|بيع|بعت|معامله|تصرف|اتعملت|تمت)\b")
+_TRANSACTION = re.compile(r"\b(?:sold|sale|transfer|transaction|trade|"
+                          r"(?:[وف]?ال)?(?:بيع|معامله|تصرف)|بعت|اتعملت|تمت)\b")
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _RELATIVE_DATE = r"yesterday|last (?:week|month|year)|(?:امبارح|امس)|(?:السنه|الشهر|الاسبوع) (?:اللي فات|الماضيه?|السابقه?)"
 _RANGE = re.compile(r"\b(?:before|after|prior to|قبل|بعد)\b")
@@ -47,6 +54,7 @@ _ORDINALS = (
     ("3", "3rd", "third", "the third", "the third one", "option three", "option 3", "الثالث", "الثالثه", "التالته"),
     ("4", "4th", "fourth", "the fourth", "the fourth one", "option four", "option 4", "الرابع", "الرابعه"),
 )
+_OPTION_PREFIX = re.compile(r"^(?:(?:the )?option|الخيار|الاختيار)\b")
 
 
 @dataclass(frozen=True)
@@ -112,6 +120,12 @@ class Fact:
 
 
 @dataclass(frozen=True)
+class FactObservation:
+    value: str
+    status: Literal["confirmed", "withdrawn", "conflicting", "unknown"]
+
+
+@dataclass(frozen=True)
 class AnswerHandle:
     turn_id: str
     topic_id: str
@@ -127,6 +141,8 @@ class SessionMemory:
     pending: tuple[Choice, ...] = ()
     last_answer: AnswerHandle | None = None
     awaiting_date: bool = False
+    prior_dates: dict[str, Fact] = field(default_factory=dict)
+    prior_assessment: dict[str, Fact] = field(default_factory=dict)
 
     @classmethod
     def load(cls, row: dict) -> SessionMemory:
@@ -138,10 +154,21 @@ class SessionMemory:
             AnswerHandle(answer["turn_id"], answer["topic_id"], tuple(answer["sources"]),
                          answer.get("reference", "")) if answer else None,
             row.get("awaiting_date", False),
+            {key: Fact(**value) for key, value in row.get("prior_dates", {}).items()},
+            {key: Fact(**value) for key, value in row.get("prior_assessment", {}).items() if key in ASSESSMENT_FIELDS},
         )
 
     def dump(self) -> dict:
         return asdict(self)
+
+    def without_topic(self) -> SessionMemory:
+        prior_dates = self.prior_dates
+        if self.subject in {"transfer", "treasury"} and "transaction_date" in self.facts:
+            prior_dates = {**prior_dates, self.subject: self.facts["transaction_date"]}
+        prior_assessment = self.prior_assessment
+        if self.subject == "built":
+            prior_assessment = {name: fact for name, fact in self.facts.items() if name in ASSESSMENT_FIELDS}
+        return SessionMemory(prior_dates=prior_dates, prior_assessment=prior_assessment)
 
     def choice(self, key: str) -> Choice | None:
         for i, aliases in enumerate(_ORDINALS[:len(self.pending)]):
@@ -151,6 +178,12 @@ class SessionMemory:
         matching = [choice for choice in self.pending
                     if key in map(question_key, (choice.ar, choice.en, *choice.aliases))]
         return matching[0] if len(matching) == 1 else None
+
+    def awaiting_property_choice(self, key: str) -> bool:
+        """Keep an unresolved tax choice open across an unrecognized option or date correction."""
+        return (self.pending in (CHOICES["property-tax"], CHOICES["property"])
+                and topic_request(key) == "ordinary" and not subject_for(key)
+                and bool(_OPTION_PREFIX.match(key) or _DATE_FOLLOWUP.fullmatch(key)))
 
     def period(self) -> tuple[date, date] | None:
         fact = self.facts.get("transaction_date")
@@ -187,49 +220,101 @@ def subject_for_answer(topic_id: str) -> str | None:
     return next((subject for prefix, subject in prefixes if topic_id.startswith(prefix)), None)
 
 
+def topic_request(key: str) -> Literal["new", "resume", "ordinary"]:
+    if _RESET.search(key):
+        return "new"
+    if _RESUME.search(key):
+        return "resume"
+    return "ordinary"
+
+
 def context_start(memory: SessionMemory, question: str, turn_id: str, today: date) -> tuple[SessionMemory, bool, bool]:
     """Start a topic and accept only bounded, attributable facts from the current user message."""
     key = question_key(question)
     subject = subject_for(key)
-    reset = bool(_RESET.search(key) or (subject and memory.subject and subject != memory.subject
+    request = topic_request(key)
+    fresh = request == "new"
+    reset = bool(fresh or (subject and memory.subject and subject != memory.subject
                                        and (subject != "property" or not memory.pending)))
     if reset:
-        memory = SessionMemory()
+        memory = memory.without_topic()
     if subject and not memory.subject:
         memory = replace(memory, subject=subject, anchor=turn_id)
+        prior_date = memory.prior_dates.get(subject)
+        if prior_date and fresh:
+            memory = replace(memory, prior_dates={name: fact for name, fact in memory.prior_dates.items()
+                                                  if name != subject})
+        elif prior_date:
+            # An explicit return resumes the earlier transaction. An implicit
+            # return could concern a different one and needs a date.
+            fact = prior_date if request == "resume" else Fact("", turn_id)
+            memory = replace(memory, facts={"transaction_date": fact})
+        if subject == "built" and request == "resume":
+            memory = replace(memory, facts={**memory.facts, **memory.prior_assessment})
+        elif subject == "built":
+            memory = replace(memory, prior_assessment={})
+
+    observations, date_followup = observe_user_facts(key, memory.subject, today, reset=reset)
+    if observations:
+        facts = {name: Fact(observation.value, turn_id) for name, observation in observations.items()}
+        invalidated_type = any(not fact.value for name, fact in facts.items() if name != "transaction_date")
+        memory = replace(memory, facts={**memory.facts, **facts},
+                         last_answer=None if invalidated_type else memory.last_answer)
+    return memory, reset, date_followup
+
+
+def observe_user_facts(
+    key: str, subject: str | None, today: date, *, reset: bool = False,
+) -> tuple[dict[str, FactObservation], bool]:
+    """Extract normalized updates from this turn alone, without consulting saved facts."""
     fact_patterns = {
         "built": ("property_type", {
-            "residential": r"residential|apartment building|(?:ال)?سكني(?:ه)?",
-            "standalone": r"(?:standalone|stand alone|independent|مستقل(?:ه)?).*(?:commercial|administrative|تجاري|اداري)|"
-                          r"(?:commercial|administrative|تجاري(?:ه)?|اداري(?:ه)?).*(?:standalone|stand alone|independent|مستقل(?:ه)?)",
+            "residential": RESIDENTIAL_PROPERTY,
+            "standalone": rf"(?:{STANDALONE_PROPERTY}).*(?:commercial|administrative|تجاري|اداري)|"
+                          rf"(?:commercial|administrative|تجاري(?:ه)?|اداري(?:ه)?).*(?:{STANDALONE_PROPERTY})|"
+                          r"separate(?: \w+){0,3} (?:commercial|administrative) building",
         }),
         "rental": ("rental_type", {"furnished": r"furnished|مفروش(?:ه|ا)?",
                                    "fixed_term": r"fixed term|محدد(?:ه)? المده"}),
     }
-    if memory.subject in fact_patterns and not re.search(r"\b(?:not|neither|مش|ليست?|غير)\b", key):
-        name, patterns = fact_patterns[memory.subject]
+    if subject in fact_patterns:
+        name, patterns = fact_patterns[subject]
         values = [value for value, pattern in patterns.items() if re.search(r"\b(?:" + pattern + r")\b", key)]
-        if len(values) == 1:
-            memory = replace(memory, facts={**memory.facts, name: Fact(values[0], turn_id)})
-    if memory.subject not in {"transfer", "treasury"}:
-        return memory, reset, False
+        if values:
+            fact_key = _NON_RESIDENTIAL.sub(" ", key) if name == "property_type" else key
+            if fact_key != key:
+                values = [value for value in values if re.search(r"\b(?:" + patterns[value] + r")\b", fact_key)]
+            if len(values) > 1:
+                return {name: FactObservation("", "conflicting")}, False
+            if not values or _NEGATION.search(fact_key):
+                return {name: FactObservation("", "withdrawn")}, False
+            return {name: FactObservation(values[0], "confirmed")}, False
+    if subject not in {"transfer", "treasury"}:
+        return {}, False
 
     relative = re.search(rf"\b(?:{_RELATIVE_DATE})\b", key)
-    is_followup = bool(not reset and (_DATE_FOLLOWUP.fullmatch(key) or (relative and len(key.split()) <= 7))
-                       and not re.search(r"\b(?:law|decree|article|قانون|قرار|ماده)\b", key))
+    years = _YEAR.findall(key)
+    instrument = re.search(r"\b(?:law|decree|article|قانون|قرار|ماده)\b", key)
+    competing = bool(not instrument and years and (len(years) > 1 or _DATE_ALTERNATIVE.search(key)))
+    withdrawn = bool(not instrument and years and _NEGATION.search(key))
+    uncertain = competing or withdrawn
+    is_followup = bool(not reset and not instrument and (
+        _DATE_FOLLOWUP.fullmatch(key) or (relative and len(key.split()) <= 7) or uncertain
+    ))
     explicit_date = (is_followup or (_TRANSACTION.search(key) and (relative or
                      re.search(r"\b(?:in|on|during|في|بتاريخ|عام|سنه|قبل|بعد|before|after) "
                                r"[^0-9]{0,16}(?:19|20)\d{2}\b", key))))
     if explicit_date:
-        period = None if relative or _RANGE.search(key) else transaction_period(key, frozenset(), today)
+        period = None if uncertain or relative or _RANGE.search(key) else transaction_period(key, frozenset(), today)
         value = ""
         if period:
             start, end = period
             # Keep a normalized date range, never the user's unbounded message.
             value = (start.isoformat() if start == end else
                      str(start.year) if start.month == 1 and end.month == 12 else start.strftime("%Y-%m"))
-        memory = replace(memory, facts={**memory.facts, "transaction_date": Fact(value, turn_id)})
-    return memory, reset, is_followup
+        status = "confirmed" if value else "conflicting" if competing else "withdrawn" if withdrawn else "unknown"
+        return {"transaction_date": FactObservation(value, status)}, is_followup
+    return {}, is_followup
 
 
 def related_payment(question: str) -> bool:

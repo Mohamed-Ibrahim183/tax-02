@@ -153,7 +153,7 @@ def test_newly_approved_answer_is_semantically_available_until_withdrawn(client,
     _, package, content = workspace
     adapter = OpenAIAdapter("fixture", "https://example.invalid", "fixture")
     monkeypatch.setattr(main.assistant, "adapter", adapter)
-    monkeypatch.setattr(adapter, "complete", lambda *args, **kwargs: "[1]")
+    monkeypatch.setattr(adapter, "complete", lambda *args, **kwargs: '{"intent":"answer","options":[1]}')
     paraphrase = "Has the December window for declaring my premises closed?"
     draft = client.post(BASE, headers=EDITOR, json=content).json()
     assert not ask(client, paraphrase, "en")["citations"]

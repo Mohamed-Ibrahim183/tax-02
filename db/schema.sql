@@ -28,8 +28,9 @@ CREATE TABLE IF NOT EXISTS chat_context (
 );
 CREATE TABLE IF NOT EXISTS chat_turns (
     id TEXT PRIMARY KEY, session_id TEXT, role TEXT, content TEXT, lang TEXT,
-    matched_ids TEXT, escalated INTEGER, created_at TEXT, seq BIGINT
+    matched_ids TEXT, escalated INTEGER, created_at TEXT, seq BIGINT, display TEXT
 );
+ALTER TABLE chat_turns ADD COLUMN IF NOT EXISTS display TEXT;
 CREATE TABLE IF NOT EXISTS escalation_tickets (
     id TEXT PRIMARY KEY, session_id TEXT, created_at TEXT, status TEXT, reason TEXT,
     lang TEXT, mode TEXT, question TEXT, summary TEXT, crm_reference TEXT, seq BIGINT,

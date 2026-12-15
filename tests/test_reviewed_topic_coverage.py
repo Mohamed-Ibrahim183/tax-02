@@ -11,12 +11,13 @@ from app.embeddings import HashingEmbedder
 from app.investment import reviewed_investment_answers
 from app.llm_adapter import OpenAIAdapter
 from app.migrate_eta_answers import migrate_eta_answers
-from app.migrate_property_answers import migrate_property_answers
-from app.official import document_to_package, load_corpus
+from app.migrate_property_answers import migrate_property_answers, prepare_legacy_answer
+from app.official import document_to_package, load_corpus, reviewed_corpus_package
 from app.property_answers import PROPERTY_REVIEW_CATALOG
+from app.reviewed_answers import AnswerTransition
 from app.semantic_answers import _options, match_reviewed_answer
 from app.store import Store
-from app.tax_answers import ETA_REVIEWED_ANSWERS
+from app.tax_answers import ETA_REVIEWED_ANSWERS, _TRANSFER
 from test_llm_voice import _call, wav_bytes
 
 
@@ -285,6 +286,105 @@ def check_transports(client, monkeypatch, question, lang, *, session_id=None):
     return chat
 
 
+@pytest.fixture(params=("builtin", "editor-approved"))
+def transfer_catalogue(request, monkeypatch):
+    store = Store()
+    for source in (_TRANSFER, *_TRANSFER.supporting_sources):
+        store.upsert_package(reviewed_corpus_package(source.source_id))
+    if request.param == "editor-approved":
+        content = prepare_legacy_answer(store, _TRANSFER, _TRANSFER, _TRANSFER.questions)
+        draft = store.save_reviewed_answer(content, "editor", "Editor")
+        submitted = store.transition_reviewed_answer(
+            draft["id"], AnswerTransition(revision=draft["revision"], action="submit"), "editor", "Editor",
+        )
+        store.transition_reviewed_answer(
+            draft["id"], AnswerTransition(revision=submitted["revision"], action="approve"), "reviewer", "Reviewer",
+        )
+    monkeypatch.setattr(main, "store", store)
+    monkeypatch.setattr(main, "assistant", rag.Assistant(store, embedder=HashingEmbedder(tokenizer=rag.tokenize)))
+    monkeypatch.setattr(rag, "date", AuditDate)
+    yield store
+    store._db.close()
+
+
+@pytest.mark.parametrize(("lang", "question", "historical", "ambiguous"), [
+    ("en", "What is the property transfer tax rate?", "Actually the sale was in 2024", "Actually the sale was in 2026"),
+    ("ar", "كام ضريبة التصرفات العقارية؟", "البيع كان في ٢٠٢٤", "البيع كان في ٢٠٢٦"),
+])
+def test_both_catalogue_origins_check_transaction_applicability(
+    client, transfer_catalogue, monkeypatch, lang, question, historical, ambiguous,
+):
+    supported = check_transports(client, monkeypatch, question, lang)
+    assert supported["answered_by"] == "verified-source" and len(supported["citations"]) == 2
+    unusable = check_transports(client, monkeypatch, historical, lang, session_id=supported["session_id"])
+    assert unusable["intent"] == "unsupported_tax" and not unusable["citations"] and not unusable["evidence"]
+    needs_date = check_transports(client, monkeypatch, ambiguous, lang, session_id=supported["session_id"])
+    assert needs_date["intent"] == "needs_clarification" and not needs_date["citations"] and not needs_date["evidence"]
+
+
+@pytest.mark.parametrize(("lang", "question"), [
+    ("en", "What is the property transfer tax rate?"), ("ar", "كام ضريبة التصرفات العقارية؟"),
+])
+@pytest.mark.parametrize("failure", ["missing-passage", "moved-url", "expired-source", "future-support"])
+def test_both_catalogue_origins_require_every_active_source(
+    client, transfer_catalogue, monkeypatch, lang, question, failure,
+):
+    supported = check_transports(client, monkeypatch, question, lang)
+    assert supported["answered_by"] == "verified-source"
+    source = _TRANSFER.supporting_sources[0]
+    if failure == "future-support":
+        monkeypatch.setattr(AuditDate, "today", classmethod(lambda cls: date(2026, 8, 1)))
+    else:
+        with transfer_catalogue._write(immediate=True):
+            if failure == "missing-passage":
+                transfer_catalogue._db.execute("DELETE FROM document_chunks WHERE package_id=?", (source.source_id,))
+            elif failure == "moved-url":
+                transfer_catalogue._db.execute("UPDATE facilitation_packages SET source_url=? WHERE id=?",
+                                               ("https://eta.gov.eg/replaced-gazette", source.source_id))
+            else:
+                transfer_catalogue._db.execute("UPDATE facilitation_packages SET expiry_date=? WHERE id=?",
+                                               ("2026-12-01", source.source_id))
+    blocked = check_transports(client, monkeypatch, question, lang)
+    assert blocked["intent"] == "unsupported_tax" and not blocked["citations"] and not blocked["evidence"]
+
+
+@pytest.mark.parametrize("editor_approved", [False, True], ids=["builtin", "editor-approved"])
+def test_catalogue_revalidates_the_language_that_will_be_served(client, monkeypatch, editor_approved):
+    ar, en = PROPERTY_REVIEW_CATALOG["assessment"]
+    question_ar = "الضريبة السنوية على العقارات المبنية بتتحسب إزاي؟"
+    question_en = "How do I calculate the annual tax on buildings?"
+    store = Store()
+    try:
+        for entry in (ar, en):
+            store.upsert_package(document_to_package({
+                "id": entry.source_id, "category": "real_estate_tax", "url": entry.url,
+                "title_ar": entry.reference_ar, "title_en": entry.reference_en,
+                "text": "\n\n".join(entry.excerpts),
+            }))
+        if editor_approved:
+            content = prepare_legacy_answer(store, ar, en, (question_ar, question_en))
+            draft = store.save_reviewed_answer(content, "editor", "Editor")
+            submitted = store.transition_reviewed_answer(
+                draft["id"], AnswerTransition(revision=draft["revision"], action="submit"), "editor", "Editor",
+            )
+            store.transition_reviewed_answer(
+                draft["id"], AnswerTransition(revision=submitted["revision"], action="approve"), "reviewer", "Reviewer",
+            )
+        monkeypatch.setattr(main, "store", store)
+        monkeypatch.setattr(main, "assistant", rag.Assistant(store, embedder=HashingEmbedder(tokenizer=rag.tokenize)))
+        monkeypatch.setattr(rag, "date", AuditDate)
+        assert check_transports(client, monkeypatch, question_ar, "ar")["citations"][0]["id"] == ar.source_id
+        assert check_transports(client, monkeypatch, question_en, "en")["citations"][0]["id"] == en.source_id
+        with store._write(immediate=True):
+            store._db.execute("DELETE FROM document_chunks WHERE package_id=?", (ar.source_id,))
+        arabic = check_transports(client, monkeypatch, question_ar, "ar")
+        english = check_transports(client, monkeypatch, question_en, "en")
+        assert not arabic["citations"] and not arabic["evidence"]
+        assert english["answered_by"] == "verified-source" and english["citations"][0]["id"] == en.source_id
+    finally:
+        store._db.close()
+
+
 @pytest.mark.parametrize(("lang", "question", "followup", "starts"), [
     ("ar", "قولي تفاصيل قانون ضريبة الدمغة", "اشرحلي بطريقة مبسطة أكتر", "ببساطة، فيه أوراق"),
     ("ar", "ايه تفاصيل قانون ضريبة الدمغة ؟", "اشرحلي بطريقة أسهل", "ببساطة، فيه أوراق"),
@@ -425,16 +525,18 @@ def semantic_adapter(audit_assistant, monkeypatch):
     return adapter
 
 
-def semantic_selection(monkeypatch, adapter, *needles, followup=None):
+def semantic_selection(monkeypatch, adapter, *needles, followup=None, aspect=None):
     def complete(messages, max_tokens):
         payload = json.loads(messages[-1]["content"])
         if "message" in payload:
             assert set(payload) == {"message"}
             return json.dumps({"intent": followup}) if followup else None
-        return json.dumps([
+        indices = [
             next(option["option"] for option in payload["options"] if needle in option["reviewed_reply"])
             for needle in needles
-        ])
+        ]
+        return json.dumps({"intent": "clarify", "options": indices, "aspect": aspect} if aspect else
+                          {"intent": "answer", "options": indices})
     monkeypatch.setattr(adapter, "complete", complete)
 
 
@@ -456,7 +558,8 @@ def test_novel_phrasings_use_reviewed_text_in_all_transports(
 
 
 def test_competing_semantic_matches_ask_without_claims(audit_client, semantic_adapter, monkeypatch):
-    semantic_selection(monkeypatch, semantic_adapter, "form for a residential flat", "standalone non-residential units")
+    semantic_selection(monkeypatch, semantic_adapter, "form for a residential flat", "standalone non-residential units",
+                       aspect="scope")
     reply = check_transports(audit_client, monkeypatch, "Where is the tax declaration for my building?", "en")
     assert reply["intent"] == "needs_clarification"
     assert "Which did you mean?" in reply["clarifying_question"] and reply["clarifying_question"].count("\n") == 2
@@ -469,12 +572,29 @@ def test_competing_semantic_matches_ask_without_claims(audit_client, semantic_ad
     assert selected["citations"] and selected["evidence"]
 
 
-def test_general_assessment_does_not_inherit_notice_scope(audit_client, semantic_adapter, monkeypatch):
-    semantic_selection(monkeypatch, semantic_adapter, "the floor area alone is insufficient",
-                       "The assessed annual rental value is the starting point")
+def test_general_assessment_uses_the_general_review(audit_client, semantic_adapter, monkeypatch):
+    semantic_selection(monkeypatch, semantic_adapter, "the floor area alone is insufficient")
     reply = check_transports(audit_client, monkeypatch, PARAPHRASES["assessment"][2], "en")
     assert reply["answer"] == PROPERTY_REVIEW_CATALOG["assessment"][1].answer_en
     assert reply["citations"] and reply["evidence"]
+
+
+@pytest.mark.parametrize(("question", "lang"), [
+    ("قولي تفاصيل عن قانون الضريبة العقارية", "ar"),
+    ("ما هي تفاصيل قانون الضريبة العقارية؟", "ar"),
+    ("Can you tell me about Egypt's property tax law?", "en"),
+])
+def test_broad_property_tax_asks_which_tax_even_offline(audit_client, monkeypatch, question, lang):
+    reply = check_transports(audit_client, monkeypatch, question, lang)
+    assert reply["intent"] == "needs_clarification" and len(reply["follow_ups"]) == 2
+    assert not reply["citations"] and not reply["evidence"] and not reply["offer_support"]
+
+
+def test_broad_overview_cannot_publish_a_narrow_model_selection(audit_client, semantic_adapter, monkeypatch, reviewed_options):
+    option = reviewed_options["investment-sector-rates"]
+    semantic_selection(monkeypatch, semantic_adapter, option.reviewed_text)
+    reply = check_transports(audit_client, monkeypatch, "عايز أفهم موضوع التسهيلات المرتبطة بالاستثمار من الأول", "ar")
+    assert reply["intent"] == "needs_clarification" and not reply["citations"] and not reply["evidence"]
 
 
 def test_semantic_match_cannot_skip_source_validation(audit_client, audit_store, semantic_adapter, monkeypatch):
@@ -489,7 +609,11 @@ def test_semantic_match_cannot_skip_source_validation(audit_client, audit_store,
     assert reply["answered_by"] != "verified-source" and not reply["citations"] and not reply["evidence"]
 
 
-@pytest.mark.parametrize("completion", ['{"answer":"The amount is 999% [99]"}', "[true, 999]", None])
+@pytest.mark.parametrize("completion", [
+    '{"answer":"The amount is 999% [99]"}', "[true, 999]", None,
+    '{"intent":"answer","options":[true]}', '{"intent":"clarify","options":[1],"aspect":"999%"}',
+    '{"intent":"clarify","options":[1],"aspect":"scope","question":"The rate is 999%."}',
+])
 def test_invalid_semantic_output_stays_unpublished(audit_client, semantic_adapter, monkeypatch, completion):
     monkeypatch.setattr(semantic_adapter, "complete", lambda *args, **kwargs: completion)
     reply = check_transports(audit_client, monkeypatch, "How are stamp duties classified in Egypt?", "en")
@@ -547,3 +671,13 @@ def test_paraphrase_semantic_candidates_and_transport_parity(
     assert followup["topic_id"] == response["topic_id"]
     assert followup["answer"] == semantic.entry.plain_text(lang)
     assert followup["citations"] == expected_citations and followup["evidence"] == response["evidence"]
+
+    # For every catalog option, the same candidate can be relevant but insufficient.
+    # A clarify decision must never publish even a fully verified singleton.
+    semantic_selection(monkeypatch, semantic_adapter, option.reviewed_text, aspect="document")
+    broad = ("محتاج أعرف تفاصيل أكتر عن الموضوع ده.",
+             "أود الاستفسار عن الإطار الضريبي لهذه المسألة.",
+             "I would like guidance on this area of taxation.")[variant]
+    clarification = check_transports(audit_client, monkeypatch, broad, lang)
+    assert clarification["intent"] == "needs_clarification"
+    assert not clarification["citations"] and not clarification["evidence"] and not clarification["offer_support"]

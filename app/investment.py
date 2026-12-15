@@ -5,7 +5,6 @@ import re
 from dataclasses import replace
 from datetime import date
 
-from .models import FacilitationPackage
 from .tax_answers import ReviewedAnswer
 
 _LAW = ("law", 72, 2017)
@@ -99,8 +98,6 @@ def investment_answer(key: str, instruments: frozenset[tuple[str, int, int]], to
     elif ((_REGULATIONS in instruments and re.search(r"\b(?:article 10|الماده 10)\b", key))
           or _GEOGRAPHICAL.search(key)):
         entry = _GEOGRAPHY_B if sectors == ["B"] else _GEOGRAPHY
-        if entry is _GEOGRAPHY and _TABLES["A"].applies(today):
-            entry = replace(entry, supporting_sources=(_TABLES["A"],))
     elif re.search(r"\b(?:paid up capital|seven years|cap|maximum|السقف|الحد الاقصي|راس المال المدفوع|مده الخصم)\b", key):
         entry = _LIMITS
     elif _CLASSIFICATIONS not in instruments and re.search(r"\b(?:article 11(?! bis)|الماده 11(?! مكرر)|"
@@ -112,7 +109,6 @@ def investment_answer(key: str, instruments: frozenset[tuple[str, int, int]], to
 
 
 def reviewed_investment_answers(today: date) -> tuple[ReviewedAnswer, ...]:
-    geography = replace(_GEOGRAPHY, supporting_sources=(_TABLES["A"],)) if _TABLES["A"].applies(today) else _GEOGRAPHY
     limits = replace(_LIMITS, questions=(
         "أقصى خصم للحافز الاستثماري من رأس المال المدفوع ولمدة قد إيه؟",
         "الحافز بتاع الاستثمار ليه سقف من رأس المال وبيفضل لحد كام سنة؟",
@@ -120,9 +116,5 @@ def reviewed_investment_answers(today: date) -> tuple[ReviewedAnswer, ...]:
     ))
     activity_answers = tuple(replace(entry, supporting_sources=(_RATES,))
                              for entry in (*_TABLES.values(), *_DATE_PROCESSING.values()))
-    return (_RATES, limits, geography, _GEOGRAPHY_B, *activity_answers)
-
-
-def matches_investment_source(entry: ReviewedAnswer, package: FacilitationPackage | None) -> bool:
-    return bool(package and package.source == "official" and package.source_url == entry.url.partition("#")[0]
-                and all(excerpt in package.details_ar for excerpt in entry.excerpts))
+    return tuple(entry for entry in (_RATES, limits, _GEOGRAPHY, _GEOGRAPHY_B, *activity_answers)
+                 if entry.applies(today))

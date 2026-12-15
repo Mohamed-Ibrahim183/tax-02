@@ -1,0 +1,42 @@
+[
+  {
+    "name": "transfer_date", "lang": "en", "turns": [
+      {"input": "What is property tax?", "intent": "needs_clarification"},
+      {"input": "The second one.", "topic": "eta-law-no-151-of-2026", "sources": ["eta-law-no-151-of-2026", "eta-gazette-correction-149-150-151-of-2026"]},
+      {"input": "Actually the sale was in 2024.", "spoken": "Actually the sale was in twenty twenty-four.", "intent": "unsupported_tax"},
+      {"input": "Actually the sale was on 15 August 2026.", "spoken": "Actually the sale was on the fifteenth of August twenty twenty-six.", "topic": "eta-law-no-151-of-2026", "sources": ["eta-law-no-151-of-2026", "eta-gazette-correction-149-150-151-of-2026"]},
+      {"input": "New topic. What is stamp duty?", "topic": "stamp-tax-types", "sources": ["eta-law-no-111-of-1980"]},
+      {"input": "Back to the property transfer tax. When do I pay?", "topic": "eta-law-no-151-of-2026", "sources": ["eta-law-no-151-of-2026", "eta-gazette-correction-149-150-151-of-2026"]}
+    ]
+  },
+  {
+    "name": "transfer_date", "lang": "ar", "turns": [
+      {"input": "الضريبة العقارية.", "intent": "needs_clarification"},
+      {"input": "الخيار التاني.", "topic": "eta-law-no-151-of-2026", "sources": ["eta-law-no-151-of-2026", "eta-gazette-correction-149-150-151-of-2026"]},
+      {"input": "البيع كان في سنة ٢٠٢٤.", "spoken": "البيع كان في سنة ألفين وأربعة وعشرين.", "intent": "unsupported_tax"},
+      {"input": "لا، البيع كان في ١٥ أغسطس ٢٠٢٦.", "spoken": "لا، البيع كان في خمسة عشر أغسطس ألفين وستة وعشرين.", "topic": "eta-law-no-151-of-2026", "sources": ["eta-law-no-151-of-2026", "eta-gazette-correction-149-150-151-of-2026"]},
+      {"input": "موضوع جديد. ما هي ضريبة الدمغة؟", "topic": "stamp-tax-types", "sources": ["eta-law-no-111-of-1980"]},
+      {"input": "نرجع لضريبة التصرفات العقارية. أدفع إمتى؟", "topic": "eta-law-no-151-of-2026", "sources": ["eta-law-no-151-of-2026", "eta-gazette-correction-149-150-151-of-2026"]}
+    ]
+  },
+  {
+    "name": "property_type", "lang": "en", "turns": [
+      {"input": "Which form should I use for annual built property tax?", "intent": "needs_clarification"},
+      {"input": "A residential unit.", "topic": "real-estate-residential-form", "sources": ["real-estate-rta-returns-b794c2ca2"]},
+      {"input": "Actually it's not residential.", "intent": "needs_clarification"},
+      {"input": "It is a standalone commercial property.", "topic": "real-estate-commercial-form", "sources": ["real-estate-rta-returns-d21b0989a"]},
+      {"input": "New topic. What are the conditions of the simplified tax regime?", "topic": "simplified-regime-sme", "sources": ["eta-law-no-6-of-2025"]},
+      {"input": "Back to annual built property tax. Which form should I use?", "topic": "real-estate-commercial-form", "sources": ["real-estate-rta-returns-d21b0989a"]}
+    ]
+  },
+  {
+    "name": "property_type", "lang": "ar", "turns": [
+      {"input": "أقدم أنهي نموذج للضريبة العقارية السنوية؟", "intent": "needs_clarification"},
+      {"input": "وحدة سكنية.", "topic": "real-estate-residential-form", "sources": ["real-estate-rta-returns-b794c2ca2"]},
+      {"input": "لا، مش سكنية.", "intent": "needs_clarification"},
+      {"input": "عقار تجاري مستقل.", "topic": "real-estate-commercial-form", "sources": ["real-estate-rta-returns-d21b0989a"]},
+      {"input": "موضوع جديد. ما شروط النظام الضريبي المبسط؟", "topic": "simplified-regime-sme", "sources": ["eta-law-no-6-of-2025"]},
+      {"input": "نرجع للضريبة العقارية السنوية. أقدم أنهي نموذج؟", "topic": "real-estate-commercial-form", "sources": ["real-estate-rta-returns-d21b0989a"]}
+    ]
+  }
+]

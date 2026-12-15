@@ -46,12 +46,15 @@ _ANNUAL_ASSESSMENT = _mof_pair(ReviewedAnswer(
     "Do you have the assessment notice? If so, share the assessed annual rental value or the annual tax shown on it, without personal details.",
     ("يتم تقدير القيمة الإيجارية السنوية للوحدات السكنية وغير السكنية", "الضريبة السنوية 10% وعاء الضريبة"),
     (),
+    plain_ar="مصلحة الضرائب العقارية بتقدّر قيمة إيجار العقار في السنة. الضريبة ١٠٪ من وعاء الضريبة قبل الحوافز [1]. لو معاك الإخطار، قلّي الرقم واسم الخانة اللي جنبه من غير بيانات شخصية.",
+    plain_en="The authority estimates the property's yearly rental value. The tax is 10% of the taxable amount before incentives [1]. If you have the notice, tell me the figure and its label without sharing personal details.",
 ), MOF_GUIDE, "Annual tax 10% taxable amount")
 
 _ASSESSMENT_NOTICE = tuple(
     replace(entry,
             answer_ar="القيمة الإيجارية السنوية المقدّرة هي بداية الحساب. دليل وزارة المالية بيوضح إن نسبة ١٠٪ بتتطبق على وعاء الضريبة بعد الخصومات المقررة، قبل أي حوافز [1]. هل الإخطار كاتب وعاء الضريبة أو المبلغ السنوي المستحق؟",
-            answer_en="The assessed annual rental value is the starting point. The Ministry of Finance guide applies 10% to the taxable amount after applicable deductions and before incentives [1]. Does the notice list the taxable amount or the annual tax due?")
+            answer_en="The assessed annual rental value is the starting point. The Ministry of Finance guide applies 10% to the taxable amount after applicable deductions and before incentives [1]. Does the notice list the taxable amount or the annual tax due?",
+            plain_ar="", plain_en="")
     for entry in _ANNUAL_ASSESSMENT
 )
 
@@ -170,6 +173,17 @@ _TOPIC_BY_QUESTION = {
 
 def managed_property_topic(key: str, inferred: str | None) -> str | None:
     return _TOPIC_BY_QUESTION.get(key) or (inferred if inferred in PROPERTY_REVIEW_CATALOG else None)
+
+
+def reviewed_property_scope(entry: ReviewedAnswer) -> str | None:
+    """Recognize a curated route or an editor review of its approved aliases."""
+    for scope in ("transfer_rate", "residential_form", "commercial_form"):
+        if entry.topic_id == PROPERTY_REVIEW_CATALOG[scope][0].topic_id:
+            return scope
+    scopes = {_TOPIC_BY_QUESTION.get(question_key(question)) for question in entry.questions}
+    if len(scopes) == 1:
+        return next(iter(scopes))
+    return None
 
 
 def reviewed_property_answer(key: str, today: date, language: str, *, topic: str | None = None) -> ReviewedAnswer | None:

@@ -9,15 +9,18 @@ import sqlite3
 import threading
 import uuid
 from contextlib import contextmanager, nullcontext
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Callable, TypeVar
+from urllib.parse import urldefrag
 
 from .language import group_passages
 from .models import (ChatSession, ChatTurn, DocumentChunk, EscalationTicket, FacilitationPackage,
                      FaqAnalyticsEvent, LegalCitation, now_iso, parse_date)
-from .reviewed_answers import IMPORTED_ANSWER_PREFIXES, AnswerContent, AnswerTransition, ReviewError, evidence_matches
-from .tax_answers import ReviewedAnswer
+from .reviewed_answers import (IMPORTED_ANSWER_PREFIXES, AnswerContent, AnswerTransition, ReviewError,
+                               evidence_for_language, evidence_matches, original_excerpt)
+from .tax_answers import ReviewedAnswer, review_applies
 from .source_identity import SourceIdentity, text_identity, url_identity
 
 _SCHEMA = """
@@ -43,7 +46,7 @@ CREATE TABLE IF NOT EXISTS chat_context (
 );
 CREATE TABLE IF NOT EXISTS chat_turns (
     id TEXT PRIMARY KEY, session_id TEXT, role TEXT, content TEXT, lang TEXT,
-    matched_ids TEXT, escalated INTEGER, created_at TEXT, seq INTEGER
+    matched_ids TEXT, escalated INTEGER, created_at TEXT, seq INTEGER, display TEXT
 );
 CREATE TABLE IF NOT EXISTS escalation_tickets (
     id TEXT PRIMARY KEY, session_id TEXT, created_at TEXT, status TEXT, reason TEXT,
@@ -155,6 +158,10 @@ class Store:
         self._db.row_factory = sqlite3.Row
         with self._lock:
             self._db.executescript(_SCHEMA)
+            with self._write(immediate=True):
+                turn_cols = {r[1] for r in self._db.execute("PRAGMA table_info(chat_turns)")}
+                if "display" not in turn_cols:
+                    self._db.execute("ALTER TABLE chat_turns ADD COLUMN display TEXT")
             package_cols = {r[1] for r in self._db.execute("PRAGMA table_info(facilitation_packages)")}
             if "document_type" not in package_cols:
                 self._db.execute("ALTER TABLE facilitation_packages ADD COLUMN document_type TEXT NOT NULL DEFAULT ''")
@@ -470,21 +477,77 @@ class Store:
             return {**self._reviewed_record(row),
                     "history": [{**dict(event), "snapshot": json.loads(event["snapshot"])} for event in history]}
 
-    def _check_answer_evidence(self, record: dict, *, today: date | None = None) -> list[FacilitationPackage]:
+    def _resolve_answer_evidence(
+        self, source_id: str, excerpt: str, *, passage_id: str | None = None,
+        approved_url: str | None = None, today: date | None = None,
+        effective: date | None = None, expiry: date | None = None,
+    ) -> tuple[FacilitationPackage, str] | None:
+        if today is not None and not review_applies(effective, expiry, today):
+            return None
+        package = self.get_package(source_id)
+        if not package or package.source != "official":
+            return None
+        if approved_url and package.source_url != approved_url:
+            current, pinned = urldefrag(package.source_url), urldefrag(approved_url)
+            # Built-ins can add a page pointer to a document-wide URL.
+            if passage_id or current.url != pinned.url or current.fragment:
+                return None
+        query = "SELECT text FROM document_chunks WHERE package_id=? AND position>=0"
+        args = (source_id, passage_id) if passage_id else (source_id,)
+        rows = self._db.execute(query + (" AND id=?" if passage_id else " ORDER BY position, id"), args).fetchall()
+        for row in rows:
+            if evidence_matches(package, row["text"], excerpt, today=today):
+                return package, excerpt
+        if not passage_id:
+            for row in rows:
+                quote = original_excerpt(row["text"], excerpt)
+                if quote and evidence_matches(package, row["text"], quote, today=today):
+                    return package, quote
+        return None
+
+    def _check_answer_evidence(
+        self, record: dict, *, today: date | None = None, lang: str | None = None,
+    ) -> list[FacilitationPackage]:
+        content = record["content"]
+        for language in ((lang,) if lang else ("ar", "en")):
+            if not any(evidence_for_language(content, language)):
+                raise ReviewError("Both answer languages need approved evidence.")
         packages = []
-        for index, evidence in enumerate(record["content"]["evidence"], 1):
-            package = self.get_package(evidence["source_id"])
-            row = self._db.execute(
-                "SELECT text FROM document_chunks WHERE id=? AND package_id=? AND position>=0",
-                (evidence["passage_id"], evidence["source_id"]),
-            ).fetchone()
-            if not row or not evidence_matches(package, row["text"], evidence["excerpt"], today=today):
-                raise ReviewError(f"Citation [{index}] needs an exact excerpt from an active official passage.")
-            approved_url = evidence.get("approved_url")
-            if approved_url and package.source_url != approved_url:
-                raise ReviewError(f"The official URL for citation [{index}] changed. Review the answer again.")
+        for index, evidence in evidence_for_language(content, lang):
+            if today is not None and not evidence.get("approved_url"):
+                raise ReviewError(f"Citation [{index}] needs an approved URL.")
+            binding = self._resolve_answer_evidence(evidence["source_id"], evidence["excerpt"],
+                                                   passage_id=evidence["passage_id"],
+                                                   approved_url=evidence.get("approved_url"), today=today,
+                                                   effective=parse_date(evidence.get("citation_effective_date")),
+                                                   expiry=parse_date(evidence.get("citation_expiry_date")))
+            if not binding:
+                raise ReviewError(f"Citation [{index}] needs an exact excerpt from an active official passage at the approved URL.")
+            package = binding[0]
+            fragment = urldefrag(package.source_url).fragment
+            if evidence.get("page") and fragment.startswith("page=") and fragment != f"page={evidence['page']}":
+                raise ReviewError(f"Citation [{index}] refers to a different page from the approved source.")
             packages.append(package)
         return packages
+
+    def verified_builtin_answer(self, entry: ReviewedAnswer, today: date, lang: str) -> tuple[ReviewedAnswer, list[dict]] | None:
+        if not entry.applies(today):
+            return None
+        excerpts = []
+        citations = []
+        with self._lock, (self._db.snapshot() if self.backend == "postgresql" else nullcontext()):
+            for source in (entry, *entry.supporting_sources):
+                if not source.url or not source.excerpts:
+                    return None
+                for excerpt in source.excerpts:
+                    binding = self._resolve_answer_evidence(source.source_id, excerpt,
+                                                           approved_url=source.url, today=today,
+                                                           effective=source.effective, expiry=source.through)
+                    if not binding:
+                        return None
+                    excerpts.append(binding[1])
+                citations.append(source.citation(lang))
+        return replace(entry, excerpts=tuple(excerpts), supporting_sources=()), citations
 
     def _answer_event(self, record: dict, action: str, actor_id: str, actor_name: str, note: str = "") -> None:
         self._db.execute("INSERT INTO reviewed_answer_history VALUES (?,?,?,?,?,?,?,?)", (
@@ -580,23 +643,26 @@ class Store:
                 inserted.append(answer_id)
         return inserted
 
-    def _active_review(self, row, today: date) -> tuple[dict, list[FacilitationPackage]] | None:
+    def _active_review(self, row, today: date, lang: str | None) -> tuple[dict, list[FacilitationPackage]] | None:
         if not row or row["status"] != "approved":
             return None
         record = self._reviewed_record(row)
         start, end = record["content"]["effective_date"], record["content"]["expiry_date"]
-        if (start and today.isoformat() < start) or (end and today.isoformat() > end):
+        if not review_applies(parse_date(start), parse_date(end), today):
             return None
         try:
-            # An imported answer already carries its reviewed legal window. The publication
-            # date of a supporting Gazette correction can be later than that legal start.
-            source_day = None if record["id"].startswith(IMPORTED_ANSWER_PREFIXES) else today
-            return record, self._check_answer_evidence(record, today=source_day)
+            return record, self._check_answer_evidence(record, today=today, lang=lang)
         except ReviewError:
             return None
 
     def published_reviewed_answer(self, question: str, today: date, *,
-                                  route_id: str | None = None) -> tuple[dict, list[FacilitationPackage]] | None:
+                                  route_id: str | None = None, lang: str | None = None) -> tuple[dict, list[FacilitationPackage]] | None:
+        return self.select_reviewed_record(question, today, route_id=route_id, lang=lang)[1]
+
+    def select_reviewed_record(self, question: str, today: date, *,
+                               route_id: str | None = None, lang: str | None = None,
+                               ) -> tuple[bool, tuple[dict, list[FacilitationPackage]] | None]:
+        """Retain catalogue ownership when a selected editor revision fails validation."""
         with self._lock, (self._db.snapshot() if self.backend == "postgresql" else nullcontext()):
             row = self._db.execute(
                 "SELECT a.* FROM reviewed_answer_keys k JOIN reviewed_answers a ON a.id=k.answer_id "
@@ -604,7 +670,7 @@ class Store:
             ).fetchone()
             if not row and route_id:
                 row = self._db.execute("SELECT * FROM reviewed_answers WHERE id=?", (route_id,)).fetchone()
-            return self._active_review(row, today)
+            return row is not None, self._active_review(row, today, lang)
 
     def reviewed_answer_is_managed(self, answer_id: str) -> bool:
         with self._lock:
@@ -759,30 +825,56 @@ class Store:
             row = self._db.execute("SELECT revision, state FROM chat_context WHERE session_id=?", (session_id,)).fetchone()
         return (row["revision"], json.loads(row["state"])) if row else (0, {})
 
-    def record_chat_exchange(self, user: ChatTurn, assistant: ChatTurn, revision: int, state: dict) -> bool:
+    def record_chat_exchange(self, user: ChatTurn, assistant: ChatTurn, revision: int, state: dict,
+                             *, display: dict | None = None, before: dict | None = None) -> bool:
         """Persist both turns and their state together, without overwriting a concurrent turn."""
         with self._lock, self._write(immediate=True):
-            changed = self._db.execute(
-                "INSERT INTO chat_context (session_id, revision, state) VALUES (?,?,?) "
-                "ON CONFLICT (session_id) DO UPDATE SET revision=excluded.revision, state=excluded.state "
-                "WHERE chat_context.revision=?",
-                (user.session_id, revision + 1, json.dumps(state, ensure_ascii=False), revision),
-            ).rowcount
-            if not changed:
+            if not self._advance_chat_context(user.session_id, revision, state):
                 return False
-            self._insert_turn(user)
-            self._insert_turn(assistant)
+            self._insert_turn(user, {"context_before": before} if before is not None else None)
+            self._insert_turn(assistant, display)
             return True
+
+    def revert_chat_exchange(self, session_id: str, turn_id: str) -> bool:
+        """Remove a user turn and all later turns, restoring the context before it."""
+        with self._lock, self._write(immediate=True):
+            revision, current = self.chat_context(session_id)
+            target = self._db.execute(
+                "SELECT seq, display FROM chat_turns WHERE session_id=? AND id=? AND role='user'",
+                (session_id, turn_id),
+            ).fetchone()
+            if not target:
+                return False
+            before = json.loads(target["display"] or "{}").get("context_before")
+            if before is None:
+                before = {"reset_after_revert": True}
+                if "typed_conversation" in current:
+                    before["typed_conversation"] = None
+            # A revert must advance the revision even when it removes the first turn.
+            if not self._advance_chat_context(session_id, revision, before):
+                return False
+            self._db.execute("DELETE FROM chat_turns WHERE session_id=? AND seq>=?", (session_id, target["seq"]))
+            return True
+
+    def _advance_chat_context(self, session_id: str, revision: int, state: dict) -> bool:
+        return bool(self._db.execute(
+            "INSERT INTO chat_context (session_id, revision, state) VALUES (?,?,?) "
+            "ON CONFLICT (session_id) DO UPDATE SET revision=excluded.revision, state=excluded.state "
+            "WHERE chat_context.revision=?",
+            (session_id, revision + 1, json.dumps(state, ensure_ascii=False), revision),
+        ).rowcount)
 
     def add_turn(self, turn: ChatTurn) -> None:
         with self._lock, self._write():
             self._insert_turn(turn)
 
-    def _insert_turn(self, turn: ChatTurn) -> None:
+    def _insert_turn(self, turn: ChatTurn, display: dict | None = None) -> None:
         seq = self._db.execute("SELECT COALESCE(MAX(seq),0)+1 AS seq FROM chat_turns").fetchone()["seq"]
-        self._db.execute("INSERT INTO chat_turns VALUES (?,?,?,?,?,?,?,?,?)",
+        self._db.execute("INSERT INTO chat_turns (id, session_id, role, content, lang, matched_ids, escalated, created_at, seq, display) "
+                         "VALUES (?,?,?,?,?,?,?,?,?,?)",
                          (turn.id, turn.session_id, turn.role, turn.content, turn.lang,
-                          json.dumps(turn.matched_ids), int(turn.escalated), turn.created_at, seq))
+                          json.dumps(turn.matched_ids), int(turn.escalated), turn.created_at, seq,
+                          json.dumps(display, ensure_ascii=False) if display else None))
 
     def chat_turn(self, session_id: str, turn_id: str) -> ChatTurn | None:
         with self._lock:
@@ -795,6 +887,7 @@ class Store:
     def _chat_turn_from_row(row) -> ChatTurn:
         data = dict(row)
         data.pop("seq")
+        data.pop("display", None)
         data["matched_ids"] = json.loads(data["matched_ids"] or "[]")
         data["escalated"] = bool(data["escalated"])
         return ChatTurn(**data)
@@ -805,6 +898,33 @@ class Store:
                 "SELECT * FROM (SELECT * FROM chat_turns WHERE session_id=? ORDER BY seq DESC LIMIT ?) AS recent ORDER BY seq",
                 (session_id, limit)).fetchall()
         return [self._chat_turn_from_row(row) for row in rows]
+
+    def replay_turns(self, session_id: str, through: str, limit: int) -> list[tuple[ChatTurn, dict]]:
+        """Read a stable upper bound even if another turn has committed since the caller answered."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM chat_turns WHERE session_id=? "
+                "AND seq<=(SELECT seq FROM chat_turns WHERE session_id=? AND id=?) "
+                "ORDER BY seq DESC LIMIT ?",
+                (session_id, session_id, through, limit),
+            ).fetchall()
+        return [(self._chat_turn_from_row(row), json.loads(row["display"] or "{}")) for row in reversed(rows)]
+
+    def chat_history(self, session_id: str, before: int | None, limit: int = 50) -> dict:
+        query = "SELECT id, seq, role, content, lang, escalated, display FROM chat_turns WHERE session_id=?"
+        params: list[str | int] = [session_id]
+        if before is not None:
+            query += " AND seq<?"
+            params.append(before)
+        with self._lock:
+            rows = self._db.execute(query + " ORDER BY seq DESC LIMIT ?", (*params, limit + 1)).fetchall()
+        messages = []
+        for row in reversed(rows[:limit]):
+            message = {"id": row["id"], "role": row["role"], "text": row["content"], "lang": row["lang"]}
+            if row["role"] == "assistant":
+                message["display"] = {"escalate": bool(row["escalated"]), **json.loads(row["display"] or "{}")}
+            messages.append(message)
+        return {"messages": messages, "before": rows[limit - 1]["seq"] if len(rows) > limit else None}
 
     def new_turn(self, session_id: str, role: str, content: str, lang: str,
                  matched_ids: list[str] | None = None, escalated: bool = False) -> ChatTurn:

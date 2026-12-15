@@ -274,7 +274,21 @@ def test_health_exposes_vector_retrieval(client):
     assert "asr" in j and "ocr" in j and "official_documents" in j
 
 
-def test_search_score_cannot_authorize_an_answer(client):
+@pytest.fixture
+def starter_search(monkeypatch):
+    from app import main
+
+    store = Store()
+    store.seed_from_json(SEED)
+    monkeypatch.setattr(main, "store", store)
+    monkeypatch.setattr(main, "assistant", Assistant(store, embedder=HashingEmbedder(tokenizer=tokenize)))
+    try:
+        yield
+    finally:
+        store._db.close()
+
+
+def test_search_score_cannot_authorize_an_answer(client, starter_search):
     question = "How can I get late payment penalties waived?"
     top = client.get("/api/search", params={"q": question}).json()["hits"][0]
     assert top["dense"] > 0.2 and top["bm25"] > 0 and top["score"] >= top["bm25"]
@@ -282,7 +296,7 @@ def test_search_score_cannot_authorize_an_answer(client):
     assert response["intent"] == "unsupported_tax" and not response["citations"]
 
 
-def test_search_endpoint_ranks_by_hybrid_score(client):
+def test_search_endpoint_ranks_by_hybrid_score(client, starter_search):
     j = client.get("/api/search", params={"q": "غرامات التأخير 29001011234567"}).json()
     assert "29001011234567" not in j["query"]
     assert j["hits"][0]["id"] == "late-fee-penalty-cap-waiver"

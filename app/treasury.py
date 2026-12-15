@@ -7,6 +7,7 @@ from dataclasses import replace
 from datetime import date
 
 from .models import FacilitationPackage
+from .official import reviewed_corpus_package
 from .tax_answers import ReviewedAnswer
 
 _PAYMENT = "eta-treasury-payment-guide-2021"
@@ -232,9 +233,10 @@ def treasury_answer(key: str, instruments: frozenset[tuple[str,int,int]], today:
 
 
 def treasury_citation(entry: ReviewedAnswer, package: FacilitationPackage | None) -> ReviewedAnswer | None:
-    if not package or package.source != "official" or not all(x in package.details_ar for x in entry.excerpts):
+    if not package:
         return None
-    return replace(entry, url=package.source_url + entry.url)
+    source = reviewed_corpus_package(entry.source_id)
+    return replace(entry, url=source.source_url + entry.url) if source else None
 
 
 def treasury_period_needs_date(key: str, instruments: frozenset[tuple[str, int, int]], today: date) -> bool:

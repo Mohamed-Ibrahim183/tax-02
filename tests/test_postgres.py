@@ -49,7 +49,8 @@ def test_postgres_migrates_and_searches_the_same_sources(tmp_path, postgres_url)
     question = ChatTurn("test-question", session.id, "user", "Find the official tax source.", "en")
     answer = ChatTurn("test-answer", session.id, "assistant", "Which tax?", "en")
     state = {"anchor": question.id, "subject": "simplified"}
-    assert original.record_chat_exchange(question, answer, 0, state)
+    display = {"follow_ups": ["Stamp duty", "Property tax"]}
+    assert original.record_chat_exchange(question, answer, 0, state, display=display)
     assert migrate(sqlite_path, database_url)["facilitation_packages"] == 1
     assert migrate(sqlite_path, database_url)["chat_turns"] == 2
 
@@ -66,14 +67,22 @@ def test_postgres_migrates_and_searches_the_same_sources(tmp_path, postgres_url)
         assert after[0].dense == pytest.approx(before[0].dense, abs=1e-6)
         assert migrated.list_citations() == original.list_citations()
         assert migrated.get_turns(session.id) == original.get_turns(session.id)
+        assert migrated.chat_history(session.id, None) == original.chat_history(session.id, None)
+        history = migrated.chat_history(session.id, None, limit=1)
+        assert history["messages"][0]["display"]["follow_ups"] == display["follow_ups"]
+        assert migrated.chat_history(session.id, history["before"])["messages"][0]["text"] == question.content
         assert migrated.chat_context(session.id) == (1, state)
         followup = replace(question, id="new-question", content="Which source did you use?")
         next_answer = replace(answer, id="new-answer")
         assert not migrated.record_chat_exchange(followup, next_answer, 0, {})
         assert migrated.get_turns(session.id) == [question, answer]
-        assert migrated.record_chat_exchange(followup, next_answer, 1, state)
-        assert migrated.chat_context(session.id) == (2, state)
+        changed_state = {**state, "subject": "stamp"}
+        assert migrated.record_chat_exchange(followup, next_answer, 1, changed_state, before=state)
+        assert migrated.chat_context(session.id) == (2, changed_state)
         assert migrated.get_turns(session.id) == [question, answer, followup, next_answer]
+        assert migrated.revert_chat_exchange(session.id, followup.id)
+        assert migrated.chat_context(session.id) == (3, state)
+        assert migrated.get_turns(session.id) == [question, answer]
 
         draft = replace(official, id="draft-source", source="custom", category="admin_upload",
                         source_url="https://example.test/draft.pdf")

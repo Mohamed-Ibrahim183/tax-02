@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from functools import cache
 from pathlib import Path
 
 from .language import detect_lang, group_passages
@@ -152,6 +153,21 @@ def load_corpus(store, path: str | Path) -> int:
         store.upsert_package(document_to_package(doc))
         n += 1
     return n
+
+
+@cache
+def _registered_documents() -> dict[str, dict]:
+    path = Path(__file__).resolve().parents[1] / "data" / "official_corpus.json"
+    if not path.exists():
+        return {}
+    return {doc["id"]: doc for doc in json.loads(path.read_text(encoding="utf-8"))["documents"]}
+
+
+@cache
+def reviewed_corpus_package(source_id: str) -> FacilitationPackage | None:
+    """Read the reviewed source identity independently of the live search library."""
+    document = _registered_documents().get(source_id)
+    return document_to_package(document) if document else None
 
 
 def index_public_corpus(store, path: str | Path, embedder) -> dict[str, int]:

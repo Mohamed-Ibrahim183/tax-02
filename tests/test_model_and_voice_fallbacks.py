@@ -11,7 +11,7 @@ import pytest
 
 import app.main as main
 from app import asr, tts
-from app.llm_adapter import GroqAdapter
+from app.llm_adapter import CloudflareAdapter, GroqAdapter, GroqWithCloudflareFallback, get_adapter
 from app.rag import llm_meta
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -94,6 +94,58 @@ def test_rate_limit_note_says_why_the_fallback_model_answered(monkeypatch):
     a = _adapter(handler, fallback_model="openai/gpt-oss-20b")
     out = a.chat(history=[], message="q", lang="en", mode="external", contexts=["c"])
     assert out.model == "openai/gpt-oss-20b" and "HTTP 429" in a.notice and "rate_limit_exceeded" in a.notice
+
+
+def test_cloudflare_answers_after_both_groq_models_hit_limit(monkeypatch):
+    monkeypatch.setattr("app.llm_adapter.time.sleep", lambda s: None)
+    calls = []
+
+    def groq(request):
+        calls.append(("groq", json.loads(request.content)["model"]))
+        return httpx.Response(429, json={"error": {"message": "Rate limit reached"}})
+
+    def cloudflare(request):
+        assert request.url.path.endswith("/ai/v1/chat/completions")
+        assert request.headers["Authorization"] == "Bearer cf-secret"
+        calls.append(("cloudflare", json.loads(request.content)["model"]))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "verified [1]"}}]})
+
+    cf = CloudflareAdapter("cf-secret", "https://api.cloudflare.com/client/v4/accounts/account/ai/v1",
+                           "@cf/openai/gpt-oss-20b", transport=httpx.MockTransport(cloudflare))
+    a = GroqWithCloudflareFallback(SECRET, "https://api.groq.com/openai/v1", "openai/gpt-oss-120b",
+                                  fallback_model="openai/gpt-oss-20b", transport=httpx.MockTransport(groq), cloudflare=cf)
+    reply = a.chat(history=[], message="question", lang="en", mode="external", contexts=["source"])
+    assert reply == "verified [1]" and reply.provider == "cloudflare"
+    assert [provider for provider, _ in calls] == ["groq", "groq", "groq", "groq", "cloudflare"]
+    assert llm_meta(a, reply)["llm_provider"] == "cloudflare"
+    assert "Groq reached its limit" in a.notice
+    assert "cf-secret" not in json.dumps(a.status())
+
+
+def test_cloudflare_stream_starts_only_after_groq_limit(monkeypatch):
+    monkeypatch.setattr("app.llm_adapter.time.sleep", lambda s: None)
+    cf = CloudflareAdapter("cf-secret", "https://api.cloudflare.com/client/v4/accounts/account/ai/v1",
+                           "@cf/openai/gpt-oss-20b", transport=httpx.MockTransport(
+                               lambda request: httpx.Response(200, text='data: {"choices":[{"delta":{"content":"answer [1]"}}]}\n\ndata: [DONE]\n\n')))
+    a = GroqWithCloudflareFallback(SECRET, "https://api.groq.com/openai/v1", "openai/gpt-oss-120b",
+                                  fallback_model=None, transport=httpx.MockTransport(
+                                      lambda request: httpx.Response(429, json={"error": {"message": "limited"}})), cloudflare=cf)
+    deltas = []
+    reply = a.chat(history=[], message="question", lang="en", mode="external", contexts=["source"], on_delta=deltas.append)
+    assert reply.provider == "cloudflare" and deltas == ["answer [1]"]
+
+
+def test_cloudflare_fallback_requires_both_credentials(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", SECRET)
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-secret")
+    monkeypatch.delenv("CLOUDFLARE_ACCOUNT_ID", raising=False)
+    assert type(get_adapter()) is GroqAdapter
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "account")
+    adapter = get_adapter()
+    assert isinstance(adapter, GroqWithCloudflareFallback)
+    assert adapter.status()["cloudflare_fallback"]["model"] == "@cf/openai/gpt-oss-20b"
+    assert "cf-secret" not in json.dumps(adapter.status())
 
 
 def test_dotenv_with_crlf_and_bom_loads_clean_values(tmp_path):

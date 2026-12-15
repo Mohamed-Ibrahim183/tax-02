@@ -17,11 +17,41 @@ Use **Staff sign-in** at `/staff`. Data Editors open the Source Library at `/dat
 
 In **Data Editor → Reviewed answers**, create a bilingual draft with one supported question per line, an effective date, and excerpts selected from indexed official sources. Use numbered citations in both answers. Save the draft, submit it for review, then explicitly approve it to publish. The approval history records who acted, when, and any review note. Chat and voice use editor-published answers for the approved question variants while their date range and evidence remain valid. Withdraw an approved answer to take it out of use.
 
+Built-in and editor-approved answers use the same serving checks. Each citation in the requested language needs its approved URL and an active official passage containing the supporting excerpt. Both paths check the reviewed effective dates, citation numbers and applicable facts for known routes such as property type and transfer date. Editor approval requires evidence for both languages. Built-in wording ships with the app and is available when its supporting passages are present in the active library.
+
 With Groq or an OpenAI-compatible provider configured, chat and voice also match unfamiliar phrasings to reviewed answers. The provider receives the masked question and reviewed options and returns candidate numbers. يُسْر checks the selected answer's approval, dates, and official evidence before displaying or speaking it. If several options fit, it asks which the taxpayer means. Exact and rule-based matching remain available when the provider is unavailable.
 
-Chat and calls share an anonymous server-owned conversation. The store keeps masked conversation turns, the active topic, relevant user-provided facts, pending choices, and a reference to the last reviewed reply. Routing uses a bounded window of recent turns and those references. For follow-up intent classification, the configured model receives only the current masked message. The server uses the returned intent to recheck approval, effective dates, and official excerpts before publishing a reviewed answer. Common requests can still work when the model is unavailable. A correction updates the relevant fact for the current topic. Choosing **New conversation** starts a fresh session. Treat the conversation ID as private.
+Chat and calls share an anonymous server-owned conversation. The store keeps masked conversation turns, the active topic, relevant user-provided facts, pending choices, and a reference to the last reviewed reply. Routing uses a bounded window of recent turns and those references. The semantic router distinguishes a complete reviewed match, a request that needs clarification, and a request the catalog cannot cover. Clarification uses server-written prompts and can offer verified choices from the current catalog. For follow-up intent classification, the configured model receives only the current masked message. The server checks approval, effective dates, and official excerpts before publishing a reviewed answer. Common requests can still work when the model is unavailable. A correction updates the relevant fact for the current topic. Choosing **New conversation** starts a fresh session. Treat the conversation ID as private.
+
+Select a chat title to return to its text and voice messages, citations, and follow-up options. The public assistant remembers saved chats in the same browser profile. Staff conversations are remembered in the current browser tab. Keep the browser profile private when using it for tax questions.
 
 To update an imported answer, withdraw it, reopen it as a draft, and submit the revision for approval. The same record retains its approval history and topic routing. On another PostgreSQL installation with the same official passages indexed, run `python -m app.migrate_property_answers` for the reviewed real estate answers and `python -m app.migrate_eta_answers` for the remaining reviewed ETA answers. Re-running either import preserves edits and withdrawals.
+
+### Conversation state shadow mode
+
+Set `TAX_AI_CONVERSATION_SHADOW=1` to compare typed topic state against the serving resolver after each committed turn. This is opt-in for chat and voice. It replays up to 64 committed messages through that reply and keeps up to eight topic frames in memory. The replay is read-only and uses known clarification options and published review IDs from earlier replies. Older turns and unrecognized options can limit what it resolves.
+
+Look for `conversation_shadow` in the server's INFO log. Events report the language, transport, transition, changed fact categories, differences in active subject or facts, and replay time. Logs omit messages, fact values, and session or turn IDs. Remove the setting to disable the comparison.
+
+### Conversation state pilot
+
+Set `TAX_AI_CONVERSATION_PILOT_PERCENT=5` before starting Yosr to enroll approximately 5% of new public conversations. Enrollment stays with the server-issued conversation ID across chat and both voice transports. The pilot stores typed topic frames with the existing session state and passes restored facts through the same reviewed-answer and evidence checks.
+
+Create an empty `.conversation-pilot-off` file in the project root to roll back immediately for subsequent turns on that checkout. `/api/health` reports an effective `conversation_pilot_percent` of zero while the marker is present. A pilot conversation that sends a turn during rollback continues on the existing resolver. Remove the marker to reopen enrollment. Setting the percentage to zero also disables the pilot when the server starts.
+
+### Production-like local staging
+
+`python -m scripts.staging_catalogue prepare` captures the local PostgreSQL catalogue from `.env.local` in a read-only transaction. It uses a role with `CREATEDB` to create a dedicated `yosr_stage_` database on the local server and writes a versioned catalogue manifest under `output/staging/`. The manifest records the source revision, row counts, and SHA-256 fingerprints. The copy includes official documents, pgvector embeddings, approved reviews, and the IDs of inactive managed reviews. It excludes conversations, tickets, accounts, unpublished wording, and review notes.
+
+Run `python -m scripts.staging_catalogue validate <manifest>` to check fingerprints and run the PostgreSQL integration tests. Validation uses temporary schemas for bilingual chat, HTTP voice, WebSocket voice, source and approval changes, and SQLite-to-PostgreSQL migration. Voice checks use fixtures. PostgreSQL and Qwen3 retrieval use the local services.
+
+Run `python -m scripts.staging_catalogue serve <manifest>` for a loopback preview on port 8004. The preview uses the staging database, local Qwen3 embeddings and 5% typed-state enrollment. A `.conversation-pilot-off` file next to the manifest pauses only this staging pilot.
+
+#### Bilingual conversation and speech benchmark
+
+On Windows with Egyptian Arabic and US English speech voices and Chromium installed, run `python -m scripts.measure_conversations <manifest>`. The benchmark verifies the catalogue snapshot, runs scripted conversations on an isolated PostgreSQL schema with typed state enabled, then removes that schema. It sends the synthetic prompts and recordings to the configured Groq account for Whisper transcription and any language-model calls. The benchmark requires a Groq key in `.env`, the local PostgreSQL and Qwen3 services, and Playwright. It reads no user conversations.
+
+The JSON report alongside the manifest includes expected routes and citations, indexed excerpt checks, transcription coverage and normalized word error rate, time to first verified answer, time to first audio and playback, total response delivery time, and estimated provider charges. Use `--voice-only --scenario transfer_date --pace 7` to rerun one scenario per language over both voice transports at a lower request rate. Inter-turn pacing is excluded from measured latency. Windows voice synthesis supplies the fixtures and reply audio. Chromium confirms playback start with muted output. This baseline uses synthetic speech and does not measure microphone capture, full playback, or hosted synthesis.
 
 ### Customer Support pilot
 
@@ -168,6 +198,7 @@ pip install -r requirements-dev.txt && python -m playwright install chromium
 | `ASR_GROQ_MODEL` | `whisper-large-v3-turbo` | Groq Whisper model (`whisper-large-v3` = most accurate Arabic) |
 | `TTS_PROVIDER` | `browser` | Browser voices. `espeak` uses the local `espeak-ng` engine when installed. |
 | `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-20b` | answers when `GROQ_MODEL` is rate-limited (429) or down; empty = off |
+| `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_AI_MODEL` | (unset) / (unset) / `@cf/openai/gpt-oss-20b` | When both Cloudflare credentials are set, Workers AI answers after Groq chat models fail with HTTP 429. Create a Workers AI API token and copy the account ID in the Cloudflare dashboard. The fallback covers LLM requests, including voice answer text, reviewed-answer matching, and source metadata suggestions. |
 | `ASR_MODEL` | `tiny` | faster-whisper model (`small`/`medium` = better Egyptian Arabic) |
 | `OCR_LANG` | `ara+eng` | Tesseract languages |
 | `TAX_AI_LOAD_OFFICIAL` | `1` | index `data/official_corpus.json` at start-up |
@@ -219,6 +250,7 @@ Dockerfile · docker-compose.yml · requirements.txt · LICENSE (MIT)
 | `GET /api/health` | Status, packages, official docs, `retrieval_backend`, `embedding_provider`, vector index stats, ASR + OCR status |
 | `GET /api/search?q=` | Retrieval debug: hybrid / dense / BM25 scores per entry (PII-masked query) |
 | `POST /api/chat` | `{message, mode: external\|internal, lang: auto\|ar\|en, history?, session_id?}` → answer, `citations`, `is_expired`/`expiry_warning`, `disclaimer`, `follow_ups[3]`, `escalate`/`escalation_summary`/`ticket`, `structured` (internal), `pii`, `session_id` |
+| `GET /api/chat/history` | Use `X-Chat-Session` with the conversation ID. Returns masked messages and answer details. Pass `before` from the response to load earlier messages. `mode=internal` requires staff credentials. |
 | `POST /api/chat/upload` | multipart: `file` (.txt, .pdf, scanned .pdf, .png/.jpg/.jpeg/.webp/.tiff), `question`, `mode`, `lang`, `session_id` → `attachment.extraction` = plain-text / text-layer / ocr |
 | `POST /api/asr` | multipart `file` (.webm/.wav/.mp3/.m4a/.ogg), `lang` → `{text (PII-masked), provider, model, duration}`; 503 + setup hint if no ASR backend |
 | `POST /api/ai-chat` | Deprecated alias of `/api/chat` (same pipeline; `channel: "ai_chat"`) |

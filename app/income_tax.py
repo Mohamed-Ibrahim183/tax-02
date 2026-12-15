@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 
 from .models import FacilitationPackage
+from .official import reviewed_corpus_package
 from .tax_answers import ReviewedAnswer
 
 INCOME_LAW = ("law", 91, 2005)
@@ -27,11 +28,14 @@ class IncomeProvision:
     answer_en: str
 
     def answer(self, package: FacilitationPackage | None) -> ReviewedAnswer | None:
-        if not package or package.source != "official" or self.excerpt not in package.details_ar:
+        if not package:
+            return None
+        source = reviewed_corpus_package(self.source_id)
+        if not source:
             return None
         return ReviewedAnswer(
             f"{package.id}-provision-page-{self.page}",
-            package.id, f"{package.source_url}#page={self.page}",
+            source.id, f"{source.source_url}#page={self.page}",
             self.title_ar, self.title_en, None, self.answer_ar, self.answer_en, (self.excerpt,), (),
         )
 

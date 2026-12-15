@@ -1,7 +1,8 @@
-"""Payloads and evidence checks for editor-managed, bilingual answers."""
+"""Evidence bindings and dated approval checks for bilingual reviewed answers."""
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from datetime import date
 from typing import Annotated, Literal
 from urllib.parse import urlsplit, urlunsplit
@@ -26,6 +27,10 @@ Identifier = Annotated[str, StringConstraints(strip_whitespace=True, min_length=
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=400)]
 Answer = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=2400)]
 Excerpt = Annotated[str, StringConstraints(strip_whitespace=True, min_length=25, max_length=1600)]
+
+
+def cites_reviewed_sources(answer: str, count: int) -> bool:
+    return count > 0 and set(re.findall(r"\[([0-9]+)\]", answer)) == {str(number) for number in range(1, count + 1)}
 
 
 class AnswerEvidence(BaseModel):
@@ -79,7 +84,7 @@ class AnswerContent(BaseModel):
                     raise ValueError("Excerpts sharing a citation number must point to the same source and page.")
             if not groups or set(groups) != set(range(1, len(groups) + 1)):
                 raise ValueError("Each language needs consecutive citations starting at [1].")
-            if set(re.findall(r"\[([0-9]+)\]", answer)) != {str(number) for number in groups}:
+            if not cites_reviewed_sources(answer, len(groups)):
                 raise ValueError("Reference every source in both answers using [1], [2], and so on.")
         return self
 
@@ -112,7 +117,36 @@ def evidence_matches(package: FacilitationPackage | None, text: str, excerpt: st
         start, end = parse_date(package.effective_date), parse_date(package.expiry_date)
         if (start and start > today) or (end and end < today):
             return False
-    return " ".join(excerpt.split()) in " ".join(text.split())
+    quote = " ".join(excerpt.split())
+    return bool(quote and quote in " ".join(text.split()))
+
+
+def evidence_for_language(content: dict, lang: str | None) -> Iterator[tuple[int, dict]]:
+    for index, item in enumerate(content["evidence"], 1):
+        if lang is None or item.get("language") in (None, lang):
+            yield item.get("citation_number", index), item
+
+
+def original_excerpt(text: str, expected: str) -> str | None:
+    """Locate a legacy normalized quotation and retain the original indexed spelling."""
+    tokens = [(token, match.start(), match.end()) for match in re.finditer(r"[\w\u064b-\u065f\u0670]+", text)
+              for token in question_key(match[0]).split()]
+    expected_words = question_key(expected).split()
+    if not expected_words:
+        return None
+    words = [token for token, _, _ in tokens]
+    for index in range(len(words) - len(expected_words) + 1):
+        end = index + len(expected_words)
+        if words[index:end] != expected_words:
+            continue
+        first, last = index, end - 1
+        while len(text[tokens[first][1]:tokens[last][2]]) < 25 and (last + 1 < len(tokens) or first > 0):
+            if last + 1 < len(tokens):
+                last += 1
+            else:
+                first -= 1
+        return text[tokens[first][1]:tokens[last][2]]
+    return None
 
 
 def build_reply(record: dict, packages: list[FacilitationPackage], lang: str) -> tuple[ReviewedAnswer, list[dict]]:
@@ -120,11 +154,8 @@ def build_reply(record: dict, packages: list[FacilitationPackage], lang: str) ->
     effective = date.fromisoformat(content["effective_date"]) if content["effective_date"] else None
     expiry = date.fromisoformat(content["expiry_date"]) if content["expiry_date"] else None
     citations, excerpts = {}, []
-    for index, (evidence, package) in enumerate(zip(content["evidence"], packages), 1):
-        if evidence.get("language") not in (None, lang):
-            continue
+    for (number, evidence), package in zip(evidence_for_language(content, lang), packages, strict=True):
         excerpts.append(evidence["excerpt"])
-        number = evidence.get("citation_number", index)
         if number in citations:
             continue
         ar = evidence.get("reference_ar", package.title_ar)

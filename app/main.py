@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field, field_validator
 
 log = logging.getLogger("tax02")
 ROOT = Path(__file__).resolve().parent.parent
+CONVERSATION_PILOT_STOP = ROOT / ".conversation-pilot-off"
 if os.environ.get("TAX_AI_DOTENV", "1") == "1":  # .env settings (GROQ_*, LLM_PROVIDER, tokens); real env vars win
     try:
         from dotenv import load_dotenv
@@ -34,6 +35,7 @@ if os.environ.get("TAX_AI_DOTENV", "1") == "1":  # .env settings (GROQ_*, LLM_PR
         pass
 
 from . import analytics, asr, auth, ingest, ocr, tts  # noqa: E402
+from . import conversation_state  # noqa: E402
 from .llm_adapter import get_adapter  # noqa: E402
 from .models import ChatTurn, DocumentType, FacilitationPackage, parse_date  # noqa: E402
 from .official import load_corpus  # noqa: E402
@@ -41,8 +43,9 @@ from .privacy import mask_pii, redact_ticket_text  # noqa: E402
 from .rag import (DEFAULT_FOLLOW_UPS, DISCLAIMER, VOICE_REPEAT, Assistant, SearchVerificationError,  # noqa: E402
                   detect_lang, resolve_voice_language, tokenize)
 from .reviewed_answers import AnswerContent, AnswerEdit, AnswerTransition, ReviewError  # noqa: E402
-from .session_context import (CONTEXT_MESSAGES, AnswerHandle, SessionMemory, context_start,
+from .session_context import (ASSESSMENT_FIELDS, CONTEXT_MESSAGES, AnswerHandle, Fact, SessionMemory, context_start,
                               related_payment, strip_topic_request, subject_for_answer, turn_context)  # noqa: E402
+from .tax_dialogue import tax_dialogue  # noqa: E402
 from .tax_answers import question_key  # noqa: E402
 from .source_identity import SourceIdentity, file_identity, text_identity, url_identity  # noqa: E402
 from .source_library import index_totals, source_details  # noqa: E402
@@ -202,6 +205,10 @@ def _blank_response(lang: str, mode: str, answer: str) -> dict:
 
 
 _HAS_WORD = re.compile(r"\w")
+_CHAT_DISPLAY_FIELDS = (
+    "citations", "guidance", "greeting_ack", "sample_data_note", "expiry_warning", "is_expired", "structured",
+    "offer_support", "follow_ups", "clarifying_question", "llm_used", "answered_by", "model", "pii",
+)
 
 
 def _local_demo(connection: Request | WebSocket) -> bool:
@@ -258,7 +265,8 @@ def _request_key(value: str | uuid.UUID | None, channel: str) -> str | None:
 
 def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, session_id: str | None,
              query_override: str | None = None, extra_pii=None, channel: str = "qa", voice: bool = False,
-             *, request_id: str | uuid.UUID | None = None, demo_support: bool = False, allow_context: bool = True) -> dict:
+             *, request_id: str | uuid.UUID | None = None, demo_support: bool = False, allow_context: bool = True,
+             attachment: dict | None = None, voice_transport: str = "voice") -> dict:
     """Mask personal data before routing conversational replies or source-backed answers."""
     pii = mask_pii(message)
     if extra_pii is not None and extra_pii.detected:
@@ -268,36 +276,54 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
         pii.reminder_ar, pii.reminder_en = extra_pii.reminder_ar, extra_pii.reminder_en
     masked = pii.text
     resolved_lang = lang if lang in ("ar", "en") else detect_lang(_REDACTED.sub(" ", masked))
-    session = store.public_session(session_id, mode) or store.ensure_session(None, resolved_lang, mode)
+    existing = store.public_session(session_id, mode)
+    session = existing or store.ensure_session(None, resolved_lang, mode)
     revision, saved = store.chat_context(session.id)
     memory = SessionMemory.load(saved)
     user_turn = ChatTurn("trn-" + uuid.uuid4().hex, session.id, "user", masked, resolved_lang)
     query = _REDACTED.sub(" ", query_override if query_override is not None else masked).strip()
+    original_query = query
+    today = date.today()
+    typed, transition = _conversation_pilot(saved, user_turn, query, today,
+                                            admit=not existing and revision == 0 and allow_context and mode == "external",
+                                            allow_context=allow_context)
     choice = memory.choice(question_key(query)) if allow_context else None
     if choice and choice.question:
         query = choice.question
     if allow_context:
-        memory, reset, date_followup = context_start(memory, query, user_turn.id, date.today())
-        hist, remembered = _session_window(session.id, memory, reset)
+        memory, reset, date_followup = context_start(memory, query, user_turn.id, today)
+        resolved = conversation_state.serving_memory(typed, memory, resumed=transition == "resume") if typed else memory
+        if transition == "resume" and resolved.subject == "built":
+            facts = {name: fact for name, fact in memory.facts.items() if name not in ASSESSMENT_FIELDS}
+            facts.update({name: fact for name, fact in resolved.facts.items() if name in ASSESSMENT_FIELDS})
+            memory = replace(memory, facts=facts)
+        if saved.get("reset_after_revert"):
+            memory = replace(memory, anchor=user_turn.id)
+        hist, remembered = _session_window(session.id, resolved, reset or transition == "resume" or saved.get("reset_after_revert", False))
         if reset:
             query = strip_topic_request(query)
-        query = _contextual_query(query, session.id, memory, date_followup)
+        query = _contextual_query(query, session.id, resolved, date_followup)
     else:
+        resolved = None
         hist, remembered = [], None
     if not _HAS_WORD.search(query) and pii.detected:
         text = ("لم أستلم سؤالًا واضحًا. يرجى كتابة سؤالك عن التيسيرات الضريبية دون إرسال أرقام قومية أو أرقام تسجيل ضريبي."
                 if resolved_lang == "ar" else
                 "I did not receive a clear question. Please ask about tax facilitations without sharing national IDs or tax registration numbers.")
         resp = _blank_response(resolved_lang, mode, text)
+    elif transition == "clarify":
+        resp = assistant.clarify_topic_resume(resolved_lang, mode)
     else:
         resp = assistant.answer(query, mode=mode, lang=resolved_lang, history=hist, session_id=session.id,
-                                voice=voice, allow_context=allow_context, memory=memory if allow_context else None,
-                                remembered=remembered, choice_reference=choice.reference if choice else "")
+                                voice=voice, allow_context=allow_context, memory=resolved,
+                                remembered=remembered,
+                                choice_reference=choice.reference if choice and transition != "resume" else "")
 
     pending = resp.pop("_pending_choices", ())
     reference = resp.pop("_review_reference", "")
     awaiting_date = resp.pop("_awaiting_date", False)
     restating = resp.pop("_references_previous_answer", False)
+    assessment_updates = resp.pop("_assessment_updates", {})
     resp["ticket"] = None
     record_turn = True
     if resp["escalate"]:
@@ -315,22 +341,86 @@ def run_chat(message: str, mode: str, lang: str, history: list[dict] | None, ses
                 session = store.ensure_session(ticket.session_id, resolved_lang, mode)
         else:
             resp.update(escalate=False, escalation_summary=None, escalation_message=None)
+    resp["pii"] = pii.as_dict()
     if record_turn:
         answer_turn = ChatTurn("trn-" + uuid.uuid4().hex, session.id, "assistant", resp["answer"], resolved_lang,
                                [m["id"] for m in resp["matched"]], resp["escalate"])
+        interpreted = memory
         if allow_context:
             memory = _remember_exchange(memory, user_turn, answer_turn, resp, pending, reference,
-                                        date_followup=date_followup, awaiting_date=awaiting_date, restating=restating)
-        if not store.record_chat_exchange(user_turn, answer_turn, revision, memory.dump()):
+                                        date_followup=date_followup, awaiting_date=awaiting_date, restating=restating,
+                                        assessment_updates=assessment_updates)
+        display = {key: resp[key] for key in _CHAT_DISPLAY_FIELDS if key in resp}
+        if resp["ticket"]:
+            display["ticket"] = {"id": resp["ticket"]["id"]}
+        if attachment:
+            display["attachment"] = attachment
+        state = memory.dump()
+        if typed is not None:
+            if allow_context and transition != "clarify":
+                typed = conversation_state.observe_reply(typed, user_turn, answer_turn, display,
+                                                         assessment_updates=assessment_updates)
+            state[conversation_state.STATE_KEY] = conversation_state.dump_snapshot(typed)
+        before = saved
+        if typed is not None and conversation_state.STATE_KEY not in before:
+            before = {**before, conversation_state.STATE_KEY: conversation_state.dump_snapshot(conversation_state.ConversationState())}
+        if not store.record_chat_exchange(user_turn, answer_turn, revision, state, display=display, before=before):
             raise HTTPException(status_code=409, detail="The conversation changed while answering. Please resend the question.")
+        resp["user_turn_id"] = user_turn.id
+        if allow_context and os.environ.get("TAX_AI_CONVERSATION_SHADOW") == "1":
+            transport = voice_transport if voice else "upload" if attachment else "ai_chat" if channel == "ai_chat" else "chat"
+            _observe_conversation(answer_turn, original_query, today, interpreted, transport)
     if record_turn and resp.get("intent") in ("tax_query", "unsupported_tax", "human_request"):
         store.new_event(session_id=session.id, lang=resolved_lang, mode=mode, topic_id=resp["topic_id"],
                         question=masked, escalated=resp["escalate"], expired_hit=resp["is_expired"], channel=channel)
-    resp["pii"] = pii.as_dict()
     resp["masked_message"] = masked  # lets the UI replace the user's bubble with the PII-masked text
     resp["session_id"] = session.id
     resp["channel"] = channel
     return resp
+
+
+def _conversation_pilot(
+    saved: dict, user: ChatTurn, question: str, today: date, *, admit: bool, allow_context: bool,
+) -> tuple[conversation_state.ConversationState | None, conversation_state.Transition]:
+    try:
+        percent = _conversation_pilot_percent()
+        if not percent:
+            return None, "continue"
+        if conversation_state.STATE_KEY in saved:
+            snapshot = saved[conversation_state.STATE_KEY]
+            state = conversation_state.load_snapshot(snapshot) if snapshot is not None else conversation_state.ConversationState()
+        elif admit and conversation_state.pilot_admits(user.session_id, percent):
+            state = conversation_state.ConversationState()
+        else:
+            return None, "continue"
+        return conversation_state.apply_message(state, user, question, today) if allow_context else (state, "continue")
+    except (ValueError, OSError) as exc:
+        conversation_state.log.warning("conversation_pilot fallback error=%s", type(exc).__name__)
+        return None, "continue"
+
+
+def _conversation_pilot_percent() -> int:
+    try:
+        percent = int(os.environ.get("TAX_AI_CONVERSATION_PILOT_PERCENT", "0"))
+        return percent if 0 < percent <= 100 and not CONVERSATION_PILOT_STOP.exists() else 0
+    except (ValueError, OSError):
+        return 0
+
+
+def _observe_conversation(
+    answer: ChatTurn, question: str, today: date, legacy: SessionMemory, transport: str,
+) -> None:
+    started = time.perf_counter()
+    try:
+        limit = conversation_state.SHADOW_TURNS
+        turns = store.replay_turns(answer.session_id, answer.id, limit + 1)
+        comparison = conversation_state.compare_turn(turns[-limit:], question, today, legacy)
+        conversation_state.log_comparison(comparison, transport=transport, lang=answer.lang,
+                                          elapsed_ms=(time.perf_counter() - started) * 1000,
+                                          bounded=len(turns) > limit)
+    except Exception as exc:
+        # Shadow failures must not change the result of an already committed turn.
+        conversation_state.log.warning("conversation_shadow failed transport=%s error=%s", transport, type(exc).__name__)
 
 
 def _session_window(session_id: str, memory: SessionMemory, reset: bool) -> tuple[list[dict], dict | None]:
@@ -374,12 +464,13 @@ def _anchor_question(session_id: str, memory: SessionMemory) -> str:
 
 
 def _contextual_query(query: str, session_id: str, memory: SessionMemory, date_followup: bool) -> str:
-    if memory.subject == "transfer" and (
-        (date_followup and (memory.awaiting_date or (memory.last_answer
-                                                   and memory.last_answer.topic_id == "eta-law-no-151-of-2026")))
-        or related_payment(query)
-    ):
-        return "property transfer tax rate"
+    if memory.subject == "transfer":
+        answered_rate = memory.last_answer and memory.last_answer.topic_id == "eta-law-no-151-of-2026"
+        if related_payment(query) or (date_followup and (
+            memory.awaiting_date or answered_rate
+            or tax_dialogue(question_key(_anchor_question(session_id, memory)), []).answer == "transfer_rate"
+        )):
+            return "property transfer tax rate"
     if memory.subject == "treasury" and date_followup:
         return _anchor_question(session_id, memory) or query
     return query
@@ -387,23 +478,27 @@ def _contextual_query(query: str, session_id: str, memory: SessionMemory, date_f
 
 def _remember_exchange(
     memory: SessionMemory, user: ChatTurn, answer: ChatTurn, response: dict, pending: tuple, reference: str,
-    *, date_followup: bool, awaiting_date: bool, restating: bool,
+    *, date_followup: bool, awaiting_date: bool, restating: bool, assessment_updates: dict[str, str],
 ) -> SessionMemory:
     if response.get("smalltalk") or response.get("intent") in (None, "unclear_audio"):
         return memory
     memory = replace(memory, pending=pending, awaiting_date=awaiting_date)
+    if assessment_updates:
+        facts = {name: fact for name, fact in memory.facts.items() if name not in assessment_updates}
+        facts.update({name: Fact(value, user.id) for name, value in assessment_updates.items() if value})
+        return replace(memory, facts=facts)
     if response["answered_by"] == "verified-source" and response["topic_id"] and response["evidence"] and response["citations"]:
         topic = response["topic_id"]
         subject = subject_for_answer(topic) or memory.subject
         if memory.subject and subject != memory.subject:
-            memory = SessionMemory(subject=subject, anchor=user.id)
+            memory = replace(memory.without_topic(), subject=subject, anchor=user.id)
         if subject == "treasury" and not (date_followup or restating):
             memory = replace(memory, anchor=user.id)
         return replace(memory, subject=subject, anchor=memory.anchor or user.id, last_answer=AnswerHandle(
             answer.id, topic, tuple(citation["source_url"] for citation in response["citations"]), reference,
         ))
     if response["intent"] in {"out_of_scope", "human_request"}:
-        return SessionMemory()
+        return memory.without_topic()
     if not (date_followup or restating or related_payment(user.content)):
         return replace(memory, last_answer=None)
     return memory
@@ -434,7 +529,8 @@ def embed_js() -> FileResponse:
 def health() -> dict:
     pkgs = store.list_packages()
     info = assistant.retrieval_info()
-    return {"status": "ok", "packages": len(pkgs), "official_documents": sum(1 for p in pkgs if p.source == "official"),
+    return {"status": "ok", "conversation_pilot_percent": _conversation_pilot_percent(),
+            "packages": len(pkgs), "official_documents": sum(1 for p in pkgs if p.source == "official"),
             "llm": assistant.adapter.name, "llm_status": assistant.adapter.status(), "auth": auth.status(), "database": store.backend, "today": date.today().isoformat(),
             "retrieval_backend": info["retrieval_backend"], "embedding_provider": info["embedding_provider"],
             "retrieval": info, "asr_enabled": asr.is_enabled(), "asr": asr.status(), "ocr": ocr.status(),
@@ -464,6 +560,36 @@ def chat(req: ChatRequest, request: Request) -> dict:
     history = [h.model_dump() for h in req.history] if req.history is not None else None
     return run_chat(req.message, req.mode, req.lang, history, req.session_id,
                     request_id=req.request_id, demo_support=_local_demo(request))
+
+
+@app.get("/api/chat/history")
+def chat_history(request: Request, response: Response, mode: Literal["external", "internal"] = "external",
+                 before: int | None = Query(default=None, ge=1, le=2**63 - 1),
+                 x_chat_session: str = Header(default="", max_length=64),
+                 x_role_token: str | None = Header(default=None)) -> dict:
+    if mode == "internal":
+        _answer_editor(request, x_role_token)
+    session = store.public_session(x_chat_session, mode)
+    if not session:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    response.headers["Cache-Control"] = "no-store"
+    return store.chat_history(session.id, before)
+
+
+@app.delete("/api/chat/turns/{turn_id}")
+def revert_chat_turn(turn_id: str, request: Request, response: Response,
+                     mode: Literal["external", "internal"] = "external",
+                     x_chat_session: str = Header(default="", max_length=64),
+                     x_role_token: str | None = Header(default=None)) -> dict:
+    if mode == "internal":
+        _answer_editor(request, x_role_token)
+    session = store.public_session(x_chat_session, mode)
+    if not session:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if not store.revert_chat_exchange(session.id, turn_id):
+        raise HTTPException(status_code=409, detail="The conversation changed. Reload it before trying again.")
+    response.headers["Cache-Control"] = "no-store"
+    return store.chat_history(session.id, None)
 
 
 @app.post("/api/ai-chat")
@@ -534,7 +660,8 @@ async def chat_upload(request: Request, file: UploadFile = File(...), question: 
     query = q_masked if has_question else (q_masked + " " + doc_text[:800]).strip()
     shown = (q_masked or "(document)") + " [attached: %s]" % (file.filename or "file")
     resp = run_chat(shown, mode, lang, None, session_id, query_override=query, extra_pii=doc_pii,
-                    request_id=request_id, demo_support=_local_demo(request), allow_context=has_question)
+                    request_id=request_id, demo_support=_local_demo(request), allow_context=has_question,
+                    attachment={"filename": mask_pii(file.filename or "file").text, "extraction": method})
     resp["attachment"] = {"filename": file.filename, "chars": len(text), "preview": doc_text[:300],
                           "pii_in_document": doc_pii.detected, "extraction": method}
     return resp
@@ -703,7 +830,7 @@ async def voice_turn_http(request: Request, file: UploadFile | None = File(None)
         return {"no_speech": True, "prompt": _voice_repeat(hint)}
     out_lang = _voice_language(pii.text, lang, session_id, result.get("language"), mode=mode)
     resp = await run_in_threadpool(run_chat, pii.text, mode, out_lang, None, session_id, voice=True,
-                                   request_id=turn_id, demo_support=_local_demo(request))
+                                   request_id=turn_id, demo_support=_local_demo(request), voice_transport="http_voice")
     items = [await _voice_audio_item(snt, out_lang, seq)
              for seq, snt in enumerate(tts.split_sentences(resp.get("answer") or "", final=True)[0][:12])]
     return {"transcript": {"text": pii.text, "language": result.get("language") or out_lang, "provider": result.get("provider"),
@@ -761,7 +888,8 @@ async def _voice_turn(send, cfg: dict, *, audio: bytes | None = None, text: str 
     lang = _voice_language(text or "", cfg["lang"], cfg.get("session_id"), detected, mode=cfg["mode"])
     try:
         resp = await run_in_threadpool(run_chat, text, cfg["mode"], lang, None, cfg.get("session_id"),
-                                       voice=True, request_id=request_id, demo_support=cfg.get("demo_support", False))
+                                       voice=True, request_id=request_id, demo_support=cfg.get("demo_support", False),
+                                       voice_transport="websocket_voice")
     except Exception as exc:  # pragma: no cover - an unexpected failure in the shared answer path
         await send({"type": "error", "error": "chat_failed", "message": type(exc).__name__})
         await send({"type": "turn_end", "timings": {**timings, "total_ms": ms()}})

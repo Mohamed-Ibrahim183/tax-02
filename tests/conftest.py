@@ -1,4 +1,5 @@
 import os
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -20,7 +21,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.main import app  # noqa: E402
+from app.main import OFFICIAL_CORPUS, app, store  # noqa: E402
+from app.official import document_to_package  # noqa: E402
+
+# The reviewed answers exercised by the basic API and UI fixtures need their real
+# passages. Larger catalogue and sample-only search tests use their own stores.
+_REVIEW_FIXTURE_SOURCES = {
+    "eta-law-no-6-of-2025", "eta-law-no-151-of-2026", "eta-law-no-152-of-2026",
+    "eta-gazette-correction-149-150-151-of-2026",
+}
+for _source in json.loads(OFFICIAL_CORPUS.read_text(encoding="utf-8"))["documents"]:
+    if _source["id"] in _REVIEW_FIXTURE_SOURCES:
+        store.upsert_package(document_to_package(_source))
 
 
 @pytest.fixture(scope="session")

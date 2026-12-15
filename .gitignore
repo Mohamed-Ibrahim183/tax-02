@@ -10,6 +10,8 @@ node_modules/
 .env.local
 .env.postgres.local
 .env.postgres.local.*
+.conversation-pilot-off
+output/staging/
 
 
 # official ETA PDFs are re-downloadable (python data/ingest_eta.py download); the extracted text is committed

@@ -143,6 +143,67 @@ def test_language_toggle_ltr_and_back(page):
     assert page.errors == [], page.errors
 
 
+def test_edit_and_revert_sent_message(page):
+    ask(page, "What is property tax?")
+    ask(page, "Property transfer tax")
+    previous = page.locator("#messages .msg.user").last
+    page.once("dialog", lambda dialog: dialog.accept())
+    previous.locator('[data-i18n-label="message_edit"]').click()
+    page.wait_for_function("document.querySelector('#input').value === 'Property transfer tax'")
+    assert page.locator("#messages .msg.user").count() == 1
+    ask(page, "Annual tax on buildings")
+    page.reload()
+    page.locator("#messages .msg.user").last.locator('[data-i18n-label="message_revert"]').wait_for()
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(lambda response: response.request.method == "DELETE" and response.ok):
+        page.locator("#messages .msg.user").last.locator('[data-i18n-label="message_revert"]').click()
+    page.wait_for_function("document.querySelectorAll('#messages .msg.user').length === 1")
+    assert "What is property tax?" in page.locator("#messages .msg.user").inner_text()
+
+
+def test_chat_switching_keeps_pending_replies_and_context_separate_after_reload(page):
+    page.click('#langSeg button[data-ui="en"]')
+    held = []
+
+    def hold_first_question(route):
+        if route.request.post_data_json["message"] == "What is property tax?":
+            held.append(route)
+        else:
+            route.continue_()
+
+    page.route("**/api/chat", hold_first_question)
+    page.fill("#input", "What is property tax?")
+    page.click("#sendBtn")
+    page.locator("#messages .typing").wait_for()
+    page.click("#newChat")
+    assert page.locator("#messages .msg").count() == 0
+    ask(page, "Hello")
+    page.fill("#input", "A draft for the second chat")
+    with page.expect_response(lambda response: response.url.endswith("/api/chat")):
+        held[0].continue_()
+    chats = page.get_by_role("group", name="Chats")
+    property_chat = chats.get_by_role("button", name="What is property tax?")
+    property_chat.wait_for()
+    assert page.locator("#messages .msg.user .message-text").all_inner_texts() == ["Hello"]
+
+    property_chat.click()
+    assert page.locator("#messages .msg.user .message-text").all_inner_texts() == ["What is property tax?"]
+    assert page.locator("#messages .chip").count() == 2
+    chats.get_by_role("button", name="Hello", exact=True).click()
+    assert page.locator("#input").input_value() == "A draft for the second chat"
+
+    page.reload()
+    page.get_by_text("Hello", exact=True).and_(page.locator("#messages .msg.user .message-text")).wait_for()
+    assert ask(page, "The second one").locator(".pills").count() == 0
+    property_chat.click()
+    page.locator("#messages .chip").first.wait_for()
+    assert ask(page, "The second one").locator(".pills a").count() > 0
+    page.reload()
+    page.locator("#messages .pills a").first.wait_for()
+    assert page.locator("#messages .msg.user .message-text").all_inner_texts() == ["What is property tax?", "The second one"]
+    assert page.errors == [], page.errors
+
+
 def test_staff_sign_in_opens_at_shared_entry_point(page, server_url):
     page.goto(server_url + "/staff?lang=en")
     page.wait_for_selector("#roleScreen:not([hidden])")
@@ -290,7 +351,7 @@ def test_arabic_query_shows_answer_citation_disclaimer_and_followups(page):
     n = page.locator("#messages .msg.bot").count()
     chips.first.click()
     page.wait_for_function("n => document.querySelectorAll('#messages .msg.bot').length > n && !document.querySelector('.typing')", arg=n)
-    assert page.locator("#messages .msg.user").last.inner_text() == first_chip
+    assert page.locator("#messages .msg.user .message-text").last.inner_text() == first_chip
     assert page.errors == [], page.errors
 
 
@@ -399,11 +460,15 @@ def test_public_opens_directly_even_after_staff_sign_in(page):
     assert page.locator("#tabs").is_hidden()
     assert page.get_by_role("textbox", name="سؤالك الضريبي").is_visible()
     switch_role(page, "admin")
+    open_staff_tool(page, "chat")
+    ask(page, "What is stamp duty?")
     page.click(".public-link")
     assert page.locator("#roleScreen").is_hidden()
     assert page.locator("#tabs").is_hidden()
     assert page.locator("#embedSnippet").is_hidden()
-    assert page.locator("#newChat").is_hidden()
+    assert page.locator("#newChat").is_visible()
+    assert page.locator("#chatSwitcher button").all_inner_texts() == ["محادثة بلا عنوان"]
+    assert page.locator("#messages .msg").count() == 0
 
 
 @pytest.mark.parametrize("width", [320, 390, 430])
@@ -665,6 +730,38 @@ def server_recognition(monkeypatch):
     from app import asr
 
     monkeypatch.setattr(asr, "status", lambda: {"enabled": True, "provider": "test"})
+
+
+@pytest.mark.parametrize(("lang", "unavailable"), [
+    ("en", "This conversation is unavailable."),
+    ("ar", "المحادثة غير متاحة."),
+])
+def test_call_recovers_from_unavailable_saved_chat(browser, server_url, lang, unavailable):
+    context = browser.new_context()
+    context.add_init_script("""if (!localStorage.getItem('tax02.chats.public')) {
+      const session = 'ses-' + 'a'.repeat(32);
+      localStorage.setItem('tax02.chats.public', JSON.stringify({active: session,
+        items: [{session, title: 'Saved conversation'}]}));
+    }
+    window.SpeechRecognition = class {
+      start() { window.activeRecognition = this; }
+      abort() {}
+    };""")
+    try:
+        page = context.new_page()
+        page.goto(server_url + "/?lang=" + lang)
+        page.locator("#chatHistoryStatus").filter(has_text=unavailable).wait_for()
+        page.click("#callBtn")
+        page.locator("#toast").filter(has_text=unavailable).wait_for()
+        assert page.locator("#callPanel").is_hidden()
+        page.click("#chatHistoryButton")
+        assert page.locator("#input").is_enabled()
+        assert page.get_by_role("button", name="Saved conversation").count() == 1
+        page.click("#callBtn")
+        page.wait_for_function("() => Boolean(window.activeRecognition)")
+        assert page.locator("#callPanel").is_visible()
+    finally:
+        context.close()
 
 
 @pytest.mark.parametrize(("lang", "locale", "question"), [

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .tax_answers import AMBIGUOUS_PROPERTY, ANNUAL_PROPERTY, question_key
+from .tax_answers import ANNUAL_PROPERTY, ANNUAL_PROPERTY_OVERVIEWS, is_ambiguous_property, question_key
 
 
 def _words(pattern: str) -> re.Pattern[str]:
@@ -19,7 +19,8 @@ _SUBJECTS = {
                        r"(?:sold|selling|sell) (?:\w+ ){0,4}(?:flat|property|apartment|house)|"
                        r"(?:ال)?تصرفات العقاريه|(?:بيع|بعت|بعنا) (?:ال)?(?:عقار(?:ات)?|شقه|شقق)"),
     "built": _words(r"built propert(?:y|ies)|tax on buildings|(?:annual |yearly )?(?:real estate|property) tax|"
-                    r"عوايد|العوايد|العوائد|(?:ال)?ضرايب العقاريه|(?:ال)?ضرائب العقاريه|"
+                    r"real estate tax authority (?:forms?|declarations?)|"
+                    r"(?:ال|لل)?عوايد|العوائد|(?:ال)?ضرايب العقاريه|(?:ال)?ضرائب العقاريه|"
                     r"(?:(?:[وب]?ال)|لل)ضريبه العقاريه|العقارات المبنيه|"
                     r"annual tax declaration (?:for|applies to) (?:a )?standalone (?:commercial|administrative) property"),
     "simplified": _words(r"simplified (?:small business )?(?:tax |taxation )?(?:regime|scheme|system|treatment)|simplified taxation|"
@@ -34,6 +35,7 @@ _SUBJECTS = {
 _ACTIONS = {
     "form": _words(r"forms?|declarations?|which return|(?:ال)?نموذج|(?:ال)?استماره|(?:ال)?اقرار(?:ات)?"),
     "deadline": _words(r"deadlines?|extensions?|extended|due date|last day|when (?:do|is|must|can)|"
+                       r"end of (?:the )?(?:extra time|filing period)|"
                        r"ميعاد|موعد|امتي|متي|مهله|المد|(?:ال)?تمديد"),
     "amount": _words(r"how much|what rate|(?:tax |annual )?rates?|how (?:is|do i calculate)|how to calculate|"
                      r"work out (?:the )?annual assessment|annual assessment|"
@@ -60,8 +62,10 @@ _ASSESSMENT_VALUE = _words(r"assessed (?:annual )?rental value|ب?القيمه �
 _FURNISHED = _words(r"furnished|fixed term|مفروش(?:ه|ا)?|محدد(?:ه)? المده")
 _HOME = _words(r"(?:main|primary|principal) (?:home|residence)|live in|سكن (?:رئيسي|خاص)|"
                r"(?:ال)?مسكن الرئيسي|السكن الرئيسي|ساكن")
-_RESIDENTIAL = _words(r"residential|apartment building|(?:ال)?سكني(?:ه)?")
-_STANDALONE = _words(r"standalone|stand alone|independent|مستقل(?:ه)?|لوحده")
+RESIDENTIAL_PROPERTY = r"residential|apartment building|(?:ال)?سكني(?:ه)?|عماره شقق"
+_RESIDENTIAL = _words(RESIDENTIAL_PROPERTY)
+STANDALONE_PROPERTY = r"standalone|stand alone|independent|separate(?: \w+){0,4} building|مستقل(?:ه)?|لوحده"
+_STANDALONE = _words(STANDALONE_PROPERTY)
 _COMMERCIAL = _words(r"commercial|administrative|تجاري(?:ه)?|اداري(?:ه)?")
 _LOOKUP = _words(r"where|which|download|link|send me|i need|فين|منين|انهي|انزل|هات|محتاج")
 _EDGE_CASE = _words(r"inherit(?:ed|ance)?|gift|siblings?|sister|brother|exceptions?|nonresident|"
@@ -120,7 +124,7 @@ class TaxDialogue:
 
 
 def _subject(key: str) -> str | None:
-    if key in AMBIGUOUS_PROPERTY:
+    if is_ambiguous_property(key):
         return "property"
     hits = [topic for topic, pattern in _SUBJECTS.items() if pattern.search(key)]
     if "rental" in hits or "simplified" in hits or "payroll" in hits:
@@ -132,8 +136,22 @@ def _subject(key: str) -> str | None:
     return "built" if ANNUAL_PROPERTY.search(key) else None
 
 
-def _actions(key: str) -> set[str]:
+def tax_actions(key: str) -> set[str]:
     return {name for name, pattern in _ACTIONS.items() if pattern.search(key)}
+
+
+_OVERVIEW = _words(r"in general|general overview|big picture|from the beginning|"
+                   r"walk me through (?:my|the) options|what are (?:my|the) options|"
+                   r"بشكل عام|بصفه عامه|من الاول|الخطوط العريضه|ايه الخيارات|ما (?:هي )?الخيارات")
+_GEOGRAPHIC_SCOPE = _words(r"geograph\w*|governorates?|locations?|المحافظات|محافظات|النطاق (?:المكاني|الجغرافي)")
+
+
+def is_broad_overview(key: str) -> bool:
+    return bool(_OVERVIEW.search(key) and not _GEOGRAPHIC_SCOPE.search(key) and not tax_actions(key))
+
+
+def has_transfer_exception(key: str) -> bool:
+    return bool(_EDGE_CASE.search(key))
 
 
 def _recent_context(history: list[dict], topic: str | None) -> tuple[str | None, list[str]]:
@@ -154,11 +172,14 @@ def _recent_context(history: list[dict], topic: str | None) -> tuple[str | None,
     return topic, earlier
 
 
-def tax_dialogue(key: str, history: list[dict], *, following_property_question: bool = False) -> TaxDialogue:
+def tax_dialogue(key: str, history: list[dict], *, following_property_question: bool = False,
+                 property_type: str | None = None, rental_type: str | None = None) -> TaxDialogue:
+    if key in ANNUAL_PROPERTY_OVERVIEWS:
+        return TaxDialogue(answer="assessment")
     if _FOREIGN.search(key):
         return TaxDialogue()
     current = _subject(key)
-    actions = _actions(key)
+    actions = tax_actions(key)
     fresh = _TOPIC_RESET.search(key)
     last = history[-1] if history else {}
     asked = next((topic for topic, texts in QUESTIONS.items()
@@ -181,8 +202,9 @@ def tax_dialogue(key: str, history: list[dict], *, following_property_question: 
         or _COMMERCIAL.search(key) or _HOME.search(key) or _ASSESSMENT_VALUE.search(key)
     ):
         return TaxDialogue()
-    if current is None and not actions:
-        actions = next((found for text in earlier if (found := _actions(text))), set())
+    # Property details alone do not repeat an earlier request for the transfer rate.
+    if current is None and not actions and topic != "transfer":
+        actions = next((found for text in earlier if (found := tax_actions(text))), set())
     if topic == "property":
         return TaxDialogue(clarification="property")
     if topic == "built":
@@ -192,6 +214,10 @@ def tax_dialogue(key: str, history: list[dict], *, following_property_question: 
             years = next((found for text in [key, *earlier] if (found := set(re.findall(r"\b20\d{2}\b", text)))), set())
             return TaxDialogue(answer="filing_extension") if not years or years == {"2026"} else TaxDialogue()
         if "form" in actions and "exemption" not in actions and not _FORM_SPECIAL_CASE.search(context):
+            if property_type is not None:
+                if not property_type:
+                    return TaxDialogue(clarification="unit")
+                return TaxDialogue(answer={"standalone": "commercial_form", "residential": "residential_form"}[property_type])
             unit = next((text for text in [key, *earlier] if _RESIDENTIAL.search(text) or _COMMERCIAL.search(text)), "")
             if _STANDALONE.search(unit) and _COMMERCIAL.search(unit):
                 return TaxDialogue(answer="commercial_form")
@@ -206,7 +232,8 @@ def tax_dialogue(key: str, history: list[dict], *, following_property_question: 
         return TaxDialogue(clarification="built") if actions else TaxDialogue()
     if topic == "rental":
         if "report" in actions:
-            return TaxDialogue(answer="rental_notification") if _FURNISHED.search(context) else TaxDialogue(clarification="rental_type")
+            furnished = rental_type == "furnished" if rental_type is not None else _FURNISHED.search(context)
+            return TaxDialogue(answer="rental_notification") if furnished else TaxDialogue(clarification="rental_type")
         return TaxDialogue(clarification="rental") if not actions else TaxDialogue()
     if topic == "transfer":
         if "share" in actions:

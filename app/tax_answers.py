@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 from .models import FacilitationPackage
+from .official import reviewed_corpus_package
 
 
 def question_key(text: str) -> str:
@@ -32,7 +33,21 @@ AMBIGUOUS_PROPERTY = frozenset(map(question_key, (
     "الضريبة العقارية", "ضريبة عقارية", "ضريبة العقارات", "الضريبة العقاريه في مصر", "ما هي الضريبة العقارية",
     "كام الضريبة العقارية", "إيه الضريبة العقارية", "عايز أعرف الضريبة العقارية", "ممكن تشرح الضريبة العقارية",
     "property tax", "real estate tax", "what is property tax", "property tax in egypt", "what is the property tax in Egypt",
+    "I want to know all the details about the Egyptian tax on property",
+    "قوللي كل تفاصيل مشروع قانون الضريبة العقارية",
 )))
+
+_GENERAL_PROPERTY_REQUEST = re.compile(
+    r"(?:(?:(?:قولي|قول لي|ممكن اعرف|عايز اعرف|ايه|ما هي) )?(?:تفاصيل|معلومات|نبذه)(?: عن)? "
+    r"|(?:اشرح(?:لي| لي)?|فهمني|كلمني عن) )(?:قانون )?(?:الضريبه العقاريه|ضريبه العقارات)(?: في مصر)?"
+    r"|(?:(?:could you |can you )?(?:tell me about|explain|give me an overview of)|"
+    r"what can you tell me about) (?:egypt s |the )?(?:property|real estate) tax(?: law)?(?: in egypt)?"
+)
+
+
+def is_ambiguous_property(key: str) -> bool:
+    return key in AMBIGUOUS_PROPERTY or bool(_GENERAL_PROPERTY_REQUEST.fullmatch(key))
+
 
 ANNUAL_PROPERTY = re.compile(
     r"\b(?:العوايد|العوائد العقاريه|الضريبه السنويه علي العقار(?:ات)?|الضريبه علي العقارات المبنيه|"
@@ -40,7 +55,16 @@ ANNUAL_PROPERTY = re.compile(
     r"annual tax on (?:buildings|built property))\b"
 )
 ANNUAL_CHOICE = frozenset(map(question_key, ("الأولى", "الأول", "السنوية", "الضريبة السنوية", "first", "the first one", "annual")))
+ANNUAL_PROPERTY_OVERVIEWS = frozenset(map(question_key, (
+    "الضريبة على العقارات المبنية", "الضريبة السنوية على العقارات المبنية",
+    "ما هي الضريبة السنوية على العقارات المبنية؟", "Annual tax on buildings",
+    "Annual property tax", "What is the annual property tax?", "What is the annual tax on buildings?",
+)))
 TRANSFER_CHOICE = frozenset(map(question_key, ("التانية", "الثانية", "التاني", "الثاني", "التصرفات", "second", "the second one", "transfer")))
+
+
+def review_applies(effective: date | None, through: date | None, today: date) -> bool:
+    return (effective is None or effective <= today) and (through is None or today <= through)
 
 
 @dataclass(frozen=True)
@@ -62,7 +86,7 @@ class ReviewedAnswer:
     plain_en: str = ""
 
     def applies(self, today: date) -> bool:
-        return (self.effective is None or self.effective <= today) and (self.through is None or today <= self.through)
+        return review_applies(self.effective, self.through, today)
 
     def text(self, lang: str) -> str:
         return self.answer_ar if lang == "ar" else self.answer_en
@@ -78,6 +102,36 @@ class ReviewedAnswer:
                 "effective_date": self.effective.isoformat() if self.effective else None,
                 "expiry_date": self.through.isoformat() if self.through else None,
                 "is_expired": False, "source": "official"}
+
+
+_RETURN_CORRECTION = ReviewedAnswer(
+    "annual-return-correction", "eta-law-no-206-of-2020",
+    "https://eta.gov.eg/sites/default/files/2024-03/law_no.206-2020.pdf#page=19",
+    "المادة ٣٣ من قانون الإجراءات الضريبية الموحد", "Article 33 of the Unified Tax Procedures Law",
+    date(2020, 10, 20),
+    "لو بتصحح سهو أو خطأ في إقرار ضريبة الدخل السنوي، قدّم إقرارًا معدلًا بالبيانات الصحيحة. المادة ٣٣ تتناول اكتشاف الخطأ خلال السنة التالية لانتهاء ميعاد تقديم الإقرار. يسقط حق التعديل إذا تم إخطارك ببدء الفحص أو اكتُشفت حالة تهرب ضريبي [1].",
+    "To correct an error or omission in an annual income tax return, submit an amended return with the corrected information. Article 33 covers errors found within the year following the filing deadline. The right to amend lapses if you are notified that an examination is starting or if tax evasion is discovered [1].",
+    ("خلال السنة التالية لتازيخ انتهاء الميعاد'المحدد لتقديم الإقرار السنوى", "إقرار معدل فى:الحالتين الآتيتين",
+     "الإخطار بالبدء فى إجراءات الفحص"),
+    ("كيف أعدّل إقراري الضريبي؟", "إزاي أعدل إقراري الضريبي؟", "How do I amend my tax return?"),
+)
+_LATE_PAYMENT_RELIEF = ReviewedAnswer(
+    "late-payment-charge-relief", "eta-instructions-no-17-of-2025",
+    "https://www.eta.gov.eg/sites/default/files/2025-05/instructions.no_.17.of_.2025.pdf#page=3",
+    "تعليمات مصلحة الضرائب التنفيذية رقم ١٧ لسنة ٢٠٢٥", "ETA Executive Instructions No. 17 of 2025",
+    None,
+    "لو قصدك مقابل التأخير أو الضريبة الإضافية، توضح تعليمات المصلحة تطبيق سقف في حدود أصل الضريبة المستحقة، وتعدّ الوحدة المختصة تسوية لكل فترة ضريبية [1]. لو بتسأل عن إعفاء كامل، قلّي نوع الضريبة والفترة أو نوع المعاملة عشان نحدد الحكم المناسب.",
+    "If you mean late-payment charges or additional tax, the ETA instructions describe a cap at the underlying tax due. The responsible ETA unit recalculates the amount for each tax period [1]. For a full waiver, tell me the tax type and period or transaction so I can identify the applicable rule.",
+    ("في حدود أصل الضريبة اللممستحقة", "بإعداد تسويات جديدة تتضمن احتساب مقابل التأخير"),
+    ("كيف أستفيد من الإعفاء من غرامات التأخير؟", "إزاي أستفيد من الإعفاء من غرامات التأخير؟",
+     "How do I request late-payment relief?"),
+)
+REVIEWED_FILING_GUIDANCE = (_RETURN_CORRECTION, _LATE_PAYMENT_RELIEF)
+_FILING_QUESTIONS = {question_key(question): entry for entry in REVIEWED_FILING_GUIDANCE for question in entry.questions}
+
+
+def reviewed_filing_guidance(key: str) -> ReviewedAnswer | None:
+    return _FILING_QUESTIONS.get(key)
 
 
 _CORRECTION_ID = "eta-gazette-correction-149-150-151-of-2026"
@@ -233,10 +287,13 @@ _DISPUTE_CUSTOMS = re.compile(r"\b(?:customs|(?:ال)?جمركي(?:ه)?|(?:ال)
 _DISPUTE_DEADLINE = re.compile(r"\b(?:deadline|cut ?off|last (?:date|day)|"
                                r"(?:when|how long) .* (?:file|submit|apply|close|end|shut|expire)|"
                                r"اخر (?:موعد|ميعاد|يوم)|ميعاد|موعد|مهله|امتي|متي|لحد (?:اي|انهي) يوم|حتي اي تاريخ)\b")
+_TAX_DISPUTE_START = frozenset(map(question_key, ("كيف أنهي نزاعًا ضريبيًا؟", "How do I settle a tax dispute?")))
 
 
 def dispute_form_request(key: str, *, following_choice: bool = False) -> tuple[ReviewedAnswer | None, bool]:
     """Return the requested form or ask the user to identify the authority."""
+    if key in _TAX_DISPUTE_START:
+        return _DISPUTE_FORMS["tax"], False
     form_requested = _DISPUTE_FORM.search(key) or (_DISPUTE_APPLICATION.search(key) and not _DISPUTE_DEADLINE.search(key))
     if not (following_choice or (_DISPUTE_SCOPE.search(key) and form_requested)):
         return None, False
@@ -434,6 +491,9 @@ def small_project_form_id(key: str, *, scoped: bool) -> str | None:
 
 def small_project_form_answer(package: FacilitationPackage | None) -> ReviewedAnswer | None:
     if not package or package.source != "official" or package.document_type != "form":
+        return None
+    package = reviewed_corpus_package(package.id)
+    if not package or package.document_type != "form":
         return None
     excerpts = tuple(passage for passage in package.details_ar.splitlines() if package.title_ar in passage)[:1]
     if not excerpts:

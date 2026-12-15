@@ -7,7 +7,7 @@ import re
 from urllib.parse import urldefrag
 
 from .property_answers import PROPERTY_REVIEW_CATALOG
-from .reviewed_answers import MANAGED_PROPERTY_PREFIX, AnswerContent, AnswerEvidence, ReviewError
+from .reviewed_answers import MANAGED_PROPERTY_PREFIX, AnswerContent, AnswerEvidence, ReviewError, original_excerpt
 from .tax_answers import ReviewedAnswer, question_key
 
 
@@ -16,26 +16,6 @@ _ASSESSMENT_QUESTIONS = {
     "assessment_notice": ("My assessment notice shows an assessed annual rental value. What does it mean?",
                           "عندي إخطار فيه القيمة الإيجارية السنوية المقدرة للعقار، أعمل إيه؟"),
 }
-
-
-def original_excerpt(text: str, expected: str) -> str | None:
-    """Locate a legacy normalized quotation and retain the original indexed spelling."""
-    tokens = [(token, match.start(), match.end()) for match in re.finditer(r"[\w\u064b-\u065f\u0670]+", text)
-              for token in question_key(match[0]).split()]
-    expected_words = question_key(expected).split()
-    words = [token for token, _, _ in tokens]
-    for index in range(len(words) - len(expected_words) + 1):
-        end = index + len(expected_words)
-        if words[index:end] != expected_words:
-            continue
-        first, last = index, end - 1
-        while len(text[tokens[first][1]:tokens[last][2]]) < 25 and (last + 1 < len(tokens) or first > 0):
-            if last + 1 < len(tokens):
-                last += 1
-            else:
-                first -= 1
-        return text[tokens[first][1]:tokens[last][2]]
-    return None
 
 
 def build_legacy_evidence(store, entry: ReviewedAnswer, language: str | None = None) -> list[AnswerEvidence]:

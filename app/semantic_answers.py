@@ -4,22 +4,24 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from threading import RLock
 from typing import Callable
-from urllib.parse import urldefrag
 
 from .embeddings import EmbeddingProvider, HashingEmbedder, cosine_many
 from .income_tax import REVIEWED_INCOME_PROVISIONS
 from .investment import reviewed_investment_answers
 from .llm_adapter import LLMAdapter
-from .property_answers import PROPERTY_REVIEW_CATALOG
-from .reviewed_answers import MANAGED_ETA_PREFIX, MANAGED_PROPERTY_PREFIX, build_reply, evidence_matches
+from .property_answers import PROPERTY_REVIEW_CATALOG, reviewed_property_scope
+from .models import parse_date
+from .reviewed_answers import MANAGED_ETA_PREFIX, MANAGED_PROPERTY_PREFIX, build_reply
+from .session_context import subject_for, subject_for_answer
 from .stamp_levy import REVIEWED_STAMP_LEVY_ANSWERS
 from .store import Store
-from .tax_answers import ETA_REVIEWED_ANSWERS, SMALL_PROJECT_FORM_IDS, ReviewedAnswer, question_key, small_project_form_answer
-from .vat_amendments import REVIEWED_VAT_ANSWERS
+from .tax_answers import (ETA_REVIEWED_ANSWERS, REVIEWED_FILING_GUIDANCE, SMALL_PROJECT_FORM_IDS, ReviewedAnswer, question_key,
+                          review_applies, small_project_form_answer)
+from .vat_amendments import REVIEWED_VAT_ANSWERS, vat_amendment_answer
 
 
 _MANAGED_BUILTINS = {
@@ -28,6 +30,14 @@ _MANAGED_BUILTINS = {
 }
 _ASSESSMENT = MANAGED_PROPERTY_PREFIX + "assessment"
 _ASSESSMENT_NOTICE = MANAGED_PROPERTY_PREFIX + "assessment_notice"
+
+
+def is_property_assessment_reference(reference: str) -> bool:
+    return reference.startswith(f"{_ASSESSMENT}:") or any(
+        reference == builtin_reference(entry) for entry in PROPERTY_REVIEW_CATALOG["assessment"]
+    )
+
+
 _REVIEWED_TOPIC_SCOPES = {
     _ASSESSMENT: (
         "General calculation or valuation basis of the annual tax on buildings."
@@ -110,7 +120,8 @@ class SemanticMatch:
     citations: list[dict] | None = None
     choices: tuple[str, ...] = ()
     reference: str = ""
-    choice_refs: tuple[tuple[str, str, str], ...] = ()
+    choice_refs: tuple[tuple[str, str, str, str | None], ...] = ()
+    aspect: str = ""
 
 
 class ReviewedQuestionRanker:
@@ -153,22 +164,7 @@ class ReviewedQuestionRanker:
 
 
 def _active_window(content, today: date) -> bool:
-    day = today.isoformat()
-    start, end = content["effective_date"], content["expiry_date"]
-    return (not start or start <= day) and (not end or day <= end)
-
-
-def _verified_builtin(store: Store, entry: ReviewedAnswer, today: date) -> bool:
-    if not entry.applies(today):
-        return False
-    for citation in (entry, *entry.supporting_sources):
-        package = store.get_package(citation.source_id)
-        if not package or urldefrag(package.source_url).url != urldefrag(citation.url).url or not citation.excerpts:
-            return False
-        if not all(evidence_matches(package, package.extracted_text, excerpt, today=today)
-                   for excerpt in citation.excerpts):
-            return False
-    return True
+    return review_applies(parse_date(content["effective_date"]), parse_date(content["expiry_date"]), today)
 
 
 def _options(store: Store, today: date, lang: str) -> list[_Option]:
@@ -212,9 +208,10 @@ def _options(store: Store, today: date, lang: str) -> list[_Option]:
 def match_reviewed_answer(
     store: Store, adapter: LLMAdapter, ranker: ReviewedQuestionRanker, question: str, today: date, lang: str,
     *, instrument_references: Callable[[str], frozenset[tuple[str, int, int]]],
+    context_subject: str | None = None,
 ) -> SemanticMatch:
     key = question_key(question)
-    if not adapter.supports_reviewed_matching or len(key.split()) < 3 or len(question) > 1200:
+    if not adapter.supports_reviewed_matching or not key or len(question) > 1200:
         return SemanticMatch()
     instruments = instrument_references(question)
     articles, forms, years = _articles(key), set(_FORM.findall(key)), set(_YEAR.findall(key))
@@ -240,36 +237,58 @@ def match_reviewed_answer(
                 **({"scope": option.scope} if option.scope else {})}
                for i, option in enumerate(options, 1)]
     result = adapter.match_reviewed_questions(question, payload)
-    if not result or any(type(index) is not int or not 1 <= index <= len(options) for index in result):
+    if not result or result["intent"] == "unsupported":
         return SemanticMatch()
-    matches = [options[index - 1] for index in dict.fromkeys(result)]
+    subject = subject_for(key) or context_subject
+    matches = [options[index - 1] for index in result["options"]]
+    if result["intent"] == "answer":
+        # The assessment-notice reply requires a notice, even if the classifier selects it.
+        option = matches[0]
+        option_subject = subject_for_answer(option.topic_id)
+        if subject and subject != "property" and option_subject and subject != option_subject:
+            # A VAT amendment can explicitly address repeal of a stamp-tax rule.
+            amendment = vat_amendment_answer(key, instruments, today) if option_subject == "vat" else None
+            if not amendment or amendment.topic_id != option.topic_id:
+                return SemanticMatch()
+        if option.is_managed_route(_ASSESSMENT_NOTICE) and not _NOTICE_MENTION.search(key):
+            return SemanticMatch()
+        return _resolve_option(store, option, today, lang)
+
+    aspect = result["aspect"]
     # The notice reply repeats the general basis of assessment as context.
     # Without a notice or its value field, that overlap is not a second reading.
     if not _NOTICE_MENTION.search(key) and any(option.is_managed_route(_ASSESSMENT) for option in matches):
         matches = [option for option in matches if not option.is_managed_route(_ASSESSMENT_NOTICE)]
-    if len(matches) > 1:
-        unique = {option.label(lang): option for option in reversed(matches)}
-        unique_matches = [option for option in matches if unique[option.label(lang)] is option][:4]
-        # Ordinals are only safe when the displayed choices identify distinct records.
-        selectable = tuple((option.label_ar, option.label_en, option.reference()) for option in unique_matches
-                           ) if len(unique) == len(matches) else ()
-        return SemanticMatch(choices=tuple(option.label(lang) for option in unique_matches), choice_refs=selectable)
-
-    return _resolve_option(store, matches[0], today, lang)
+    unique = {option.label(lang): option for option in reversed(matches)}
+    unique_matches = [option for option in matches if unique[option.label(lang)] is option][:4]
+    if aspect not in {"scope", "action"} or len(unique_matches) < 2 or len(unique) != len(matches):
+        return SemanticMatch(aspect=aspect)
+    # Only currently verifiable options may be selected by ordinal.
+    available = [(option, match.entry) for option in unique_matches
+                 if (match := _resolve_option(store, option, today, lang)).entry]
+    if len(available) < 2:
+        return SemanticMatch(aspect=aspect)
+    selectable = tuple((option.label_ar, option.label_en, option.reference(), reviewed_property_scope(entry))
+                       for option, entry in available)
+    return SemanticMatch(choices=tuple(option.label(lang) for option, _ in available), choice_refs=selectable, aspect=aspect)
 
 
 def _resolve_option(store: Store, option: _Option, today: date, lang: str) -> SemanticMatch:
     if option.managed_id:
-        review = store.published_reviewed_answer("", today, route_id=option.managed_id)
+        review = store.published_reviewed_answer("", today, route_id=option.managed_id, lang=lang)
         if review and review[0]["revision"] == option.revision:
             entry, citations = build_reply(*review, lang)
+            if option.managed_id == _ASSESSMENT:
+                assessment = PROPERTY_REVIEW_CATALOG["assessment"][0]
+                if (entry.answer_ar, entry.answer_en) == (assessment.answer_ar, assessment.answer_en):
+                    entry = replace(entry, plain_ar=assessment.plain_ar, plain_en=assessment.plain_en)
             return SemanticMatch(entry, citations, reference=option.reference())
     elif option.entry:
         if any(store.reviewed_answer_is_managed(answer_id) for answer_id, pair in _MANAGED_BUILTINS.items()
                if option.entry is pair[0] or option.entry is pair[1]):
             return SemanticMatch()
-        if _verified_builtin(store, option.entry, today):
-            return SemanticMatch(option.entry, reference=option.reference())
+        if verified := store.verified_builtin_answer(option.entry, today, lang):
+            return SemanticMatch(*verified, reference=option.reference())
     return SemanticMatch()
 
 
@@ -277,11 +296,19 @@ def restate_reviewed_answer(
     store: Store, topic_id: str, previous_text: str, previous_lang: str, today: date, lang: str, *, reference: str = "",
 ) -> SemanticMatch:
     """Recheck the active answer and its evidence. History identifies the reply but cannot supply claims."""
+    for entry in REVIEWED_FILING_GUIDANCE:
+        handle = builtin_reference(entry)
+        if (entry.topic_id == topic_id and (not reference or reference == handle)
+                and previous_text.endswith((entry.text(previous_lang), entry.plain_text(previous_lang)))):
+            if verified := store.verified_builtin_answer(entry, today, lang):
+                return SemanticMatch(*verified, reference=handle)
     for option in _options(store, today, lang):
         if option.topic_id != topic_id or (reference and reference != option.reference()):
             continue
         match = _resolve_option(store, option, today, lang)
-        if match.entry and previous_text.endswith((match.entry.text(previous_lang), match.entry.plain_text(previous_lang))):
+        if match.entry and " ".join(previous_text.split()).endswith(tuple(
+            " ".join(text.split()) for text in (match.entry.text(previous_lang), match.entry.plain_text(previous_lang))
+        )):
             return match
     return SemanticMatch()
 

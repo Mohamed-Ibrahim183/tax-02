@@ -3,9 +3,10 @@ from datetime import date
 
 import pytest
 
-from app import main
 from app.models import FacilitationPackage
 from app.property_answers import reviewed_property_answer
+from app.rag import Assistant
+from app.store import Store
 from app.tax_dialogue import tax_dialogue
 from app.tax_answers import PROPERTY_QUESTION, question_key
 
@@ -20,29 +21,37 @@ def package_for(entry):
     )
 
 
+@pytest.fixture
+def catalogue():
+    store = Store()
+    yield store, Assistant(store)
+    store._db.close()
+
+
 @pytest.mark.parametrize(("query", "lang"), [
     ("Where is the declaration form for a residential flat?", "en"),
     ("أنا ساكن في شقتي الوحيدة في القاهرة، أعرف منين لو معفاة من العوايد السنوية؟", "ar"),
 ])
-def test_property_answer_requires_the_reviewed_published_evidence(monkeypatch, query, lang):
+def test_property_answer_requires_the_reviewed_published_evidence(catalogue, query, lang):
+    store, assistant = catalogue
     today = date(2026, 12, 14)
     entry = reviewed_property_answer(question_key(query), today, lang)
     package = package_for(entry)
-    monkeypatch.setattr(main.store, "get_package", lambda ident: package if ident == entry.source_id else None)
-
     def reply():
-        return main.assistant.answer(query, lang=lang, today=today)
+        return assistant.answer(query, lang=lang, today=today)
 
+    assert not reply()["citations"]
+    store.upsert_package(package)
     accepted = reply()
     assert accepted["answered_by"] == "verified-source"
     assert accepted["answer"] == entry.text(lang)
     assert accepted["citations"][0]["source_url"] == entry.url
 
-    package = replace(package, details_ar="Replacement publication without the reviewed passage")
+    store.upsert_package(replace(package, details_ar="Replacement publication without the reviewed passage"))
     assert not reply()["citations"]
-    package = replace(package_for(entry), source_url="https://example.com/unverified")
+    store.upsert_package(replace(package, source_url="https://example.com/unverified"))
     assert not reply()["citations"]
-    package = None
+    store.delete_package(package.id)
     assert not reply()["citations"]
 
 
@@ -61,14 +70,14 @@ def test_reviewed_filing_extension_has_an_end_date(lang):
     ("en", "I own a 180 m² flat. I don't live in it, I rent it out.",
      "How much do I have to pay per year?", "assessment notice"),
 ])
-def test_rented_flat_follow_up_asks_for_assessment(monkeypatch, lang, description, amount, notice):
+def test_rented_flat_follow_up_asks_for_assessment(catalogue, lang, description, amount, notice):
+    store, assistant = catalogue
     today = date(2026, 12, 14)
     entry = reviewed_property_answer("", today, lang, topic="assessment")
-    package = package_for(entry)
-    monkeypatch.setattr(main.store, "get_package", lambda ident: package if ident == entry.source_id else None)
+    store.upsert_package(package_for(entry))
     history = [{"role": "assistant", "content": PROPERTY_QUESTION[lang]}]
     for query, turns in ((description, history), (f"{description} {amount}", [])):
-        reply = main.assistant.answer(query, lang=lang, history=turns, today=today)
+        reply = assistant.answer(query, lang=lang, history=turns, today=today)
         assert reply["answered_by"] == "verified-source"
         assert notice in reply["answer"]
         assert "180" not in reply["answer"]
